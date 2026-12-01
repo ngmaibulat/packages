@@ -46,13 +46,43 @@ export function setMentionCandidates(candidates: MentionCandidate[]) {
 	mentionCandidates = candidates;
 }
 
+// Record links behind '[[': an ASYNC search instead of a preloaded list (there
+// are far too many records to ship with a page), inserting the same
+// `@[label](kind:id)` token a person mention uses — the consumer's renderer
+// decides what each kind looks like. Module-level and last-writer-wins for the
+// same reason as `mentionCandidates` above. `null` disables the trigger.
+type EntitySearch = (query: string) => Promise<MentionCandidate[]>;
+let entitySearch: EntitySearch | null = null;
+let entityLabel: (candidate: MentionCandidate) => string = (c) => c.kind ?? '[[';
+
+export function setEntitySearch(
+	search: EntitySearch | null,
+	labelFor?: (candidate: MentionCandidate) => string
+) {
+	entitySearch = search;
+	if (labelFor) entityLabel = labelFor;
+}
+
+// '[[' (the wiki-link convention) opens the record search, at the start of a
+// line or after whitespace — never glued to a word, where '[[' would be part of
+// something else. Not '#': consumers commonly give that to hashtags already.
+const ENTITY_TRIGGER_RE = /(?:^|\s)\[\[([^[\]\n]{0,60})$/;
+
 // The markdown token the completion inserts. An engineer is written as a bare
 // uuid, byte-identical to every mention stored before FR-81; only the newer
 // kinds carry a prefix (see MENTION_TOKEN_PATTERN in @siem/core's
 // sanitizeMarkdown.ts, which parses both).
 function mentionInsertText(candidate: MentionCandidate): string {
 	const prefix = !candidate.kind || candidate.kind === 'engineer' ? '' : `${candidate.kind}:`;
-	return `@[${candidate.name}](${prefix}${candidate.id})`;
+	return `@[${tokenLabel(candidate.name)}](${prefix}${candidate.id})`;
+}
+
+// The token's label cannot hold brackets or a line break, and consumers parse
+// at most 120 chars of it: a record titled "WAF [old]" would otherwise close
+// the label early and the token would never be recognized.
+function tokenLabel(name: string): string {
+	const flat = name.replace(/\[/g, '(').replace(/\]/g, ')').replace(/\s+/g, ' ').trim();
+	return flat.length > 120 ? `${flat.slice(0, 119)}…` : flat;
 }
 
 // "/" quick-formatting commands. Unlike @mentions these carry no per-page
@@ -102,6 +132,43 @@ export function ensureMonacoConfigured() {
 	// word-boundary heuristics — mentionable names may contain spaces, which
 	// Monaco's default "current word" detection would otherwise cut the
 	// query short at.
+	monaco.languages.registerCompletionItemProvider('markdown', {
+		triggerCharacters: ['['],
+		async provideCompletionItems(model, position) {
+			if (!entitySearch) return { suggestions: [], incomplete: true };
+			const lineUpToCursor = model
+				.getLineContent(position.lineNumber)
+				.slice(0, position.column - 1);
+			const m = ENTITY_TRIGGER_RE.exec(lineUpToCursor);
+			if (!m) return { suggestions: [], incomplete: true };
+			const query = m[1] ?? '';
+			const start = lineUpToCursor.length - query.length - 2;
+			const found: MentionCandidate[] = await entitySearch(query).catch(() => []);
+			// Monaco auto-closes brackets, so typing '[[' leaves ']]' after the
+			// cursor; the completion replaces those too, or the token would end
+			// in a stray ']]'.
+			const after = model.getLineContent(position.lineNumber).slice(position.column - 1);
+			const closing = /^\]{0,2}/.exec(after)?.[0].length ?? 0;
+			const range = new monaco.Range(
+				position.lineNumber,
+				start + 1,
+				position.lineNumber,
+				position.column + closing
+			);
+			return {
+				incomplete: true,
+				suggestions: found.slice(0, 12).map((c, i) => ({
+					label: { label: c.name, description: entityLabel(c) },
+					kind: monaco.languages.CompletionItemKind.Reference,
+					insertText: mentionInsertText(c),
+					filterText: `[[${query}`,
+					sortText: String(i).padStart(3, '0'),
+					range
+				}))
+			};
+		}
+	});
+
 	monaco.languages.registerCompletionItemProvider('markdown', {
 		triggerCharacters: ['@'],
 		provideCompletionItems(model, position) {

@@ -1,17 +1,29 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { ensureMonacoConfigured, monaco, setMentionCandidates } from './monacoSetup';
+	import {
+		ensureMonacoConfigured,
+		monaco,
+		setEntitySearch,
+		setMentionCandidates,
+		type MentionCandidate
+	} from './monacoSetup';
 
 	let {
 		value,
 		dark = false,
 		onChange,
-		mentionCandidates
+		mentionCandidates,
+		searchEntities,
+		entityLabel
 	}: {
 		value: string;
 		dark?: boolean;
 		onChange: (v: string) => void;
 		mentionCandidates?: { id: string; name: string; kind?: string }[];
+		/** Async record search behind '[['; absent ⇒ no '[[' suggestions. */
+		searchEntities?: (query: string) => Promise<MentionCandidate[]>;
+		/** Short label shown beside each '[[' hit, e.g. its kind prefix. */
+		entityLabel?: (candidate: MentionCandidate) => string;
 	} = $props();
 
 	let container: HTMLDivElement;
@@ -147,6 +159,10 @@
 
 	$effect(() => {
 		setMentionCandidates(mentionCandidates ?? []);
+	});
+
+	$effect(() => {
+		setEntitySearch(searchEntities ?? null, entityLabel);
 	});
 </script>
 

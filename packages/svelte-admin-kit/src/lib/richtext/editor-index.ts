@@ -10,3 +10,4 @@ export {
 	type RichtextLabelKey,
 	type RichtextLabels
 } from './labels.js';
+export type { MentionCandidate } from './suggestions.js';

@@ -8,6 +8,9 @@ export {
 	RICHTEXT_NODE_TYPES,
 	RICHTEXT_MARK_TYPES,
 	MENTION_PILL_CLASS,
+	ENTITY_LINK_CLASS,
+	DEFAULT_MENTION_KINDS,
+	type MentionKindStyle,
 	type RichtextKitOptions
 } from './extensions.js';
 export { Callout, CALLOUT_KINDS, type CalloutKind } from './callout.js';

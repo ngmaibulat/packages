@@ -2,11 +2,17 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { Editor } from '@tiptap/core';
 	import type { EditorView } from '@tiptap/pm/view';
-	import { buildRichtextExtensions } from './extensions.js';
+	import {
+		buildRichtextExtensions,
+		DEFAULT_MENTION_KINDS,
+		type MentionKindStyle
+	} from './extensions.js';
 	import {
 		buildEmojiSuggestion,
+		buildEntitySuggestion,
 		buildMentionSuggestion,
-		buildSlashExtension
+		buildSlashExtension,
+		type MentionCandidate
 	} from './suggestions.js';
 	import { resolveRichtextLabels, type RichtextLabels } from './labels.js';
 	import { richtextIcons, type RichtextIconName } from './icons.js';
@@ -19,6 +25,9 @@
 		dark = false,
 		onChange,
 		mentionCandidates,
+		mentionKinds,
+		searchEntities,
+		entityTrigger = '[[',
 		placeholder,
 		uploadImage,
 		labels
@@ -28,6 +37,17 @@
 		dark?: boolean;
 		onChange: (json: string) => void;
 		mentionCandidates?: { id: string; name: string; kind?: string }[];
+		/**
+		 * Render styles per mention kind (merged over DEFAULT_MENTION_KINDS). Pass
+		 * the same map to the server-side `buildRichtextExtensions`.
+		 */
+		mentionKinds?: Record<string, MentionKindStyle>;
+		/**
+		 * Async search behind a second trigger (`entityTrigger`, default '[[') that
+		 * inserts a mention of a non-person kind. Absent ⇒ no second trigger.
+		 */
+		searchEntities?: (query: string) => Promise<MentionCandidate[]>;
+		entityTrigger?: string;
 		placeholder?: string;
 		/** Absent ⇒ image paste/drop/picker is disabled (S3 not configured). */
 		uploadImage?: (file: File) => Promise<{ id: string; url: string }>;
@@ -151,6 +171,17 @@
 				...buildRichtextExtensions({
 					placeholder: placeholder ?? L.slashHint,
 					mentionSuggestion: buildMentionSuggestion(() => mentionCandidates ?? [], L),
+					extraMentionSuggestions: searchEntities
+						? [
+								buildEntitySuggestion((q) => searchEntities(q), L, {
+									char: entityTrigger,
+									adornmentFor: (c) =>
+										({ ...DEFAULT_MENTION_KINDS, ...(mentionKinds ?? {}) })[c.kind ?? '']?.prefix ??
+										entityTrigger
+								})
+							]
+						: [],
+					mentionKinds,
 					emojiSuggestion: buildEmojiSuggestion(L)
 				}),
 				buildSlashExtension(L, {

@@ -5,6 +5,38 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.4.0
+
+Mentions that are not people. A consumer can now link a record — a ticket, a
+host, a document — inline in rich text and markdown, through the same mention
+node and token a person mention already uses, without the kit learning what
+those records are.
+
+### Added
+
+- **`mentionKinds`** on `buildRichtextExtensions` and `RichTextEditor`: render
+  styles per mention `kind` (`routeBase`, `prefix`, `className`), merged over
+  `DEFAULT_MENTION_KINDS` (`engineer`, `user` — unchanged). Pass the same map on
+  the client and the server. New exports `DEFAULT_MENTION_KINDS`,
+  `ENTITY_LINK_CLASS` (a blue underlined link, for records), `MentionKindStyle`.
+- **A second, async mention trigger.** `RichTextEditor` takes
+  `searchEntities(query) => Promise<MentionCandidate[]>` and `entityTrigger`
+  (default `[[`, the wiki-link convention — `#` is commonly a hashtag already);
+  `MarkdownEditor` takes `searchEntities` and `entityLabel` (trigger `[[`), and
+  `setEntitySearch` is exported for direct Monaco users. The markdown token is
+  the existing `@[label](kind:id)`, with brackets in a label turned into
+  parentheses so the token stays parseable. A consumer that does choose `#` in
+  tiptap gets it suppressed at the start of a paragraph (a heading).
+- `buildEntitySuggestion` and `RichtextKitOptions.extraMentionSuggestions` for
+  wiring further triggers by hand; `MentionCandidate` is exported from both
+  editor entries.
+
+### Changed
+
+- A mention of an unknown `kind` still renders as an engineer, but its label
+  prefix and class now come from the kinds map (`@` and the pill by default),
+  so a stored document renders exactly as before unless a consumer adds kinds.
+
 ## 0.3.1
 
 Two `RecordCard` fixes, both found by looking at the rendered page rather than

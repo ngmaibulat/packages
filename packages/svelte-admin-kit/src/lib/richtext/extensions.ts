@@ -5,7 +5,7 @@ import { TableKit } from '@tiptap/extension-table';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details';
 import { Emoji, shortcodeToEmoji } from '@tiptap/extension-emoji';
-import Mention from '@tiptap/extension-mention';
+import Mention, { type MentionOptions } from '@tiptap/extension-mention';
 import { Placeholder } from '@tiptap/extensions';
 import type { SuggestionOptions } from '@tiptap/suggestion';
 import { Callout } from './callout.js';
@@ -73,10 +73,33 @@ export const MENTION_ROUTE_BASE: Record<string, string> = {
 	user: '/users'
 };
 
+/**
+ * How one mention `kind` renders: where it links, what precedes the label, and
+ * which classes the anchor wears. A person is a pill with `@`; a consumer can
+ * add kinds that are not people at all — a link to a record, say — by passing
+ * `mentionKinds` to `buildRichtextExtensions` (and the same map to
+ * RichTextEditor, so the editor and the server renderer agree).
+ */
+export interface MentionKindStyle {
+	routeBase: string;
+	/** Text before the label, e.g. '@' for a person or 'SRC:' for a record. */
+	prefix: string;
+	/** Anchor classes; defaults to MENTION_PILL_CLASS. */
+	className?: string;
+}
+
+// A record link reads as a link, not as a person: blue and underlined.
+export const ENTITY_LINK_CLASS =
+	'font-medium text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900 dark:text-blue-300 dark:decoration-blue-700 dark:hover:text-blue-200';
+
+export const DEFAULT_MENTION_KINDS: Record<string, MentionKindStyle> = {
+	engineer: { routeBase: MENTION_ROUTE_BASE.engineer, prefix: '@' },
+	user: { routeBase: MENTION_ROUTE_BASE.user, prefix: '@' }
+};
+
 /** Absent/unknown kind means engineer — every mention stored before FR-81. */
-function mentionHref(kind: unknown, id: string): string {
-	const base = MENTION_ROUTE_BASE[String(kind)] ?? MENTION_ROUTE_BASE.engineer;
-	return `${base}/${encodeURIComponent(id)}`;
+function mentionStyle(kinds: Record<string, MentionKindStyle>, kind: unknown): MentionKindStyle {
+	return kinds[String(kind)] ?? kinds.engineer ?? DEFAULT_MENTION_KINDS.engineer;
 }
 
 // Mention with pill rendering + round-trippable parseHTML. The node keeps
@@ -84,7 +107,13 @@ function mentionHref(kind: unknown, id: string): string {
 // profile route. `kind` defaults to 'engineer' rather than being required, so
 // a document written before FR-81 — where the attr simply doesn't exist —
 // keeps rendering exactly as it did, with no migration over stored content.
-const PillMention = Mention.extend({
+const PillMention = Mention.extend<MentionOptions & { kinds: Record<string, MentionKindStyle> }>({
+	addOptions() {
+		return {
+			...this.parent!(),
+			kinds: DEFAULT_MENTION_KINDS
+		};
+	},
 	addAttributes() {
 		return {
 			...this.parent?.(),
@@ -103,6 +132,7 @@ const PillMention = Mention.extend({
 	renderHTML({ node, HTMLAttributes }) {
 		const id = String(node.attrs.id ?? '');
 		const label = String(node.attrs.label ?? '');
+		const style = mentionStyle(this.options.kinds, node.attrs.kind);
 		return [
 			'a',
 			mergeAttributes(HTMLAttributes, {
@@ -110,14 +140,15 @@ const PillMention = Mention.extend({
 				'data-id': id,
 				'data-label': label,
 				'data-kind': String(node.attrs.kind ?? 'engineer'),
-				href: mentionHref(node.attrs.kind, id),
-				class: MENTION_PILL_CLASS
+				href: `${style.routeBase}/${encodeURIComponent(id)}`,
+				class: style.className ?? MENTION_PILL_CLASS
 			}),
-			`@${label}`
+			`${style.prefix}${label}`
 		];
 	},
 	renderText({ node }) {
-		return `@${String(node.attrs.label ?? node.attrs.id ?? '')}`;
+		const style = mentionStyle(this.options.kinds, node.attrs.kind);
+		return `${style.prefix}${String(node.attrs.label ?? node.attrs.id ?? '')}`;
 	}
 });
 
@@ -146,8 +177,32 @@ export interface RichtextKitOptions {
 	placeholder?: string;
 	/** Client-only @-mention suggestion wiring (omit on the server). */
 	mentionSuggestion?: Omit<SuggestionOptions, 'editor'>;
+	/**
+	 * Client-only extra mention triggers beside `@` — e.g. a `#` that searches
+	 * records (see buildEntitySuggestion). Each needs its own `char`.
+	 */
+	extraMentionSuggestions?: Omit<SuggestionOptions, 'editor'>[];
+	/**
+	 * Render styles per mention kind, merged over DEFAULT_MENTION_KINDS. Pass
+	 * the SAME map on the client and the server, or a stored mention renders
+	 * one way in the editor and another in the read-only view.
+	 */
+	mentionKinds?: Record<string, MentionKindStyle>;
 	/** Client-only :emoji: suggestion wiring (omit on the server). */
 	emojiSuggestion?: Omit<SuggestionOptions, 'editor'>;
+}
+
+function buildMention(options: RichtextKitOptions): AnyExtension {
+	const kinds = { ...DEFAULT_MENTION_KINDS, ...(options.mentionKinds ?? {}) };
+	const suggestions = [
+		options.mentionSuggestion,
+		...(options.extraMentionSuggestions ?? [])
+	].filter((s): s is Omit<SuggestionOptions, 'editor'> => Boolean(s));
+	// tiptap's Mention takes `suggestions` (plural) for several trigger chars;
+	// with none, the node is schema-only (the server renderer's case).
+	return suggestions.length > 0
+		? PillMention.configure({ kinds, suggestions })
+		: PillMention.configure({ kinds });
 }
 
 export function buildRichtextExtensions(options: RichtextKitOptions = {}): AnyExtension[] {
@@ -168,9 +223,7 @@ export function buildRichtextExtensions(options: RichtextKitOptions = {}): AnyEx
 		options.emojiSuggestion
 			? PlainEmoji.configure({ enableEmoticons: false, suggestion: options.emojiSuggestion })
 			: PlainEmoji.configure({ enableEmoticons: false }),
-		options.mentionSuggestion
-			? PillMention.configure({ suggestion: options.mentionSuggestion })
-			: PillMention
+		buildMention(options)
 	];
 
 	if (options.placeholder) {

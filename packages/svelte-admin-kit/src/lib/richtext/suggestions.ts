@@ -86,6 +86,64 @@ export function buildMentionSuggestion(
 	};
 }
 
+/**
+ * A second mention trigger whose candidates come from an ASYNC search rather
+ * than a preloaded list — for linking records (a ticket, a host, a document)
+ * that are far too many to ship with the page. The consumer decides what is
+ * searchable and what each `kind` renders as (see `mentionKinds`); this only
+ * runs the search and inserts the picked item as a mention node.
+ *
+ * `adornmentFor` labels each row in the popup (e.g. 'SRC:' / 'BUG:'), so a
+ * mixed result list says what each hit is.
+ */
+export function buildEntitySuggestion(
+	search: (query: string) => Promise<MentionCandidate[]>,
+	labels: RichtextLabels,
+	options: { char?: string; adornmentFor?: (candidate: MentionCandidate) => string } = {}
+): Omit<SuggestionOptions<MentionCandidate>, 'editor'> {
+	const menu = new FloatingSuggestionMenu<SuggestionMenuItem & { source: MentionCandidate }>(
+		labels.noResults
+	);
+	// Only the latest query's answer may land: a slow response for "pro" must
+	// not overwrite the list already shown for "proxy".
+	let seq = 0;
+	return {
+		char: options.char ?? '[[',
+		// A '#' trigger must not fire at the start of a paragraph, where '#' is
+		// the markdown heading shortcut ("# " → h1). The default '[[' has no
+		// such meaning and works anywhere.
+		allow: ({ state, range }) =>
+			(options.char ?? '[[') !== '#' || range.from > state.doc.resolve(range.from).start(),
+		items: async ({ query }) => {
+			const mine = ++seq;
+			try {
+				const found = await search(query);
+				return mine === seq ? found.slice(0, 12) : [];
+			} catch {
+				return [];
+			}
+		},
+		command: ({ editor, range, props }) => {
+			editor
+				.chain()
+				.focus()
+				.insertContentAt(range, [
+					{
+						type: 'mention',
+						attrs: { id: props.id, label: props.name, kind: props.kind ?? 'engineer' }
+					},
+					{ type: 'text', text: ' ' }
+				])
+				.run();
+		},
+		render: menuRender(menu, (c) => ({
+			key: `${c.kind ?? ''}:${c.id}`,
+			label: c.name,
+			adornment: options.adornmentFor?.(c) ?? options.char ?? '[['
+		}))
+	};
+}
+
 export function buildEmojiSuggestion(
 	labels: RichtextLabels
 ): Omit<SuggestionOptions<EmojiItem>, 'editor'> {
