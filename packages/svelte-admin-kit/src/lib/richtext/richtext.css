@@ -285,3 +285,37 @@ svg.rt-suggest-adorn {
 .rt-hidden-input {
 	display: none;
 }
+
+/* --- highlight palette ---------------------------------------------------
+ * The row of marker swatches under the toolbar while the highlight button is
+ * open. Each swatch wears the same `.rt-hl-<key>` class as the mark it makes
+ * (content.css), so the swatch IS the colour, in either theme. */
+.rt-hl-palette {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+	padding: 0.375rem 0.5rem;
+	border-bottom: 1px solid var(--sak-border, rgba(100, 116, 139, 0.25));
+	background: var(--sak-surface-strong, #f8fafc);
+}
+.rt-hl-swatch {
+	width: 1.5rem;
+	height: 1.5rem;
+	border-radius: 9999px;
+	border: 1px solid rgba(100, 116, 139, 0.45);
+	cursor: pointer;
+}
+.rt-hl-swatch[aria-pressed='true'] {
+	outline: 2px solid currentColor;
+	outline-offset: 1px;
+}
+.rt-hl-remove {
+	margin-left: 0.25rem;
+	padding: 0.125rem 0.5rem;
+	border-radius: 0.25rem;
+	font-size: 0.75rem;
+	background: transparent;
+	border: 1px solid rgba(100, 116, 139, 0.35);
+	cursor: pointer;
+}

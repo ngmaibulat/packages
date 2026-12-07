@@ -6,6 +6,7 @@ import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details';
 import { Emoji, shortcodeToEmoji } from '@tiptap/extension-emoji';
 import Mention, { type MentionOptions } from '@tiptap/extension-mention';
+import Highlight from '@tiptap/extension-highlight';
 import { Placeholder } from '@tiptap/extensions';
 import type { SuggestionOptions } from '@tiptap/suggestion';
 import { Callout } from './callout.js';
@@ -54,8 +55,35 @@ export const RICHTEXT_MARK_TYPES = [
 	'strike',
 	'underline',
 	'code',
-	'link'
+	'link',
+	'highlight'
 ] as const;
+
+/**
+ * The highlight marker colours, as palette KEYS. A stored document carries the
+ * key (`data-hl="yellow"`), never CSS: the colour each key paints is decided by
+ * the stylesheet (light and dark), and a consumer's sanitizer can allowlist
+ * exactly these values instead of parsing `style`. Order = palette order.
+ */
+export const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink', 'orange'] as const;
+export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
+
+export function isHighlightColor(value: unknown): value is HighlightColor {
+	return (HIGHLIGHT_COLORS as readonly unknown[]).includes(value);
+}
+
+/**
+ * Light-theme marker colours as literal hex — for a consumer that must inline
+ * them where no stylesheet reaches (an HTML email). The same values are the
+ * light fallbacks of the `--sak-hl-*` tokens in richtext.css.
+ */
+export const HIGHLIGHT_HEX: Record<HighlightColor, string> = {
+	yellow: '#fef08a',
+	green: '#bbf7d0',
+	blue: '#bfdbfe',
+	pink: '#fbcfe8',
+	orange: '#fed7aa'
+};
 
 // Exact same pill markup the markdown renderer emits for "@[Name](id)"
 // (packages/core/src/sanitizeMarkdown.ts's mentionExtension) — the two
@@ -152,6 +180,30 @@ const PillMention = Mention.extend<MentionOptions & { kinds: Record<string, Ment
 	}
 });
 
+// Multicolour highlight restricted to HIGHLIGHT_COLORS. The stock extension
+// stores any CSS colour and renders it as an inline `style`; this one keeps a
+// palette key in `color` and renders `data-hl` + classes, so nothing a user
+// pastes can smuggle CSS through, and the theme decides the actual paint. An
+// unknown or missing key (a pasted <mark>, a stock-extension document) falls
+// back to the first palette colour rather than being dropped.
+const PaletteHighlight = Highlight.extend({
+	addAttributes() {
+		return {
+			color: {
+				default: HIGHLIGHT_COLORS[0],
+				parseHTML: (element: HTMLElement) => {
+					const key = element.getAttribute('data-hl');
+					return isHighlightColor(key) ? key : HIGHLIGHT_COLORS[0];
+				},
+				renderHTML: (attributes: Record<string, unknown>) => {
+					const key = isHighlightColor(attributes.color) ? attributes.color : HIGHLIGHT_COLORS[0];
+					return { 'data-hl': key, class: `rt-hl rt-hl-${key}` };
+				}
+			}
+		};
+	}
+}).configure({ multicolor: true });
+
 // Emoji that always renders the plain unicode character. The stock extension
 // falls back to a jsdelivr CDN <img> whenever it can't prove native emoji
 // support — which is "always" during server-side rendering (happy-dom has no
@@ -220,6 +272,7 @@ export function buildRichtextExtensions(options: RichtextKitOptions = {}): AnyEx
 		DetailsContent,
 		Callout,
 		ResizableImage,
+		PaletteHighlight,
 		options.emojiSuggestion
 			? PlainEmoji.configure({ enableEmoticons: false, suggestion: options.emojiSuggestion })
 			: PlainEmoji.configure({ enableEmoticons: false }),
