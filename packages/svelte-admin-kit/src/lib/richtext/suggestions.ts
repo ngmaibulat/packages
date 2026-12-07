@@ -112,8 +112,15 @@ export function buildEntitySuggestion(
 		// A '#' trigger must not fire at the start of a paragraph, where '#' is
 		// the markdown heading shortcut ("# " → h1). The default '[[' has no
 		// such meaning and works anywhere.
-		allow: ({ state, range }) =>
-			(options.char ?? '[[') !== '#' || range.from > state.doc.resolve(range.from).start(),
+		// Supplying `allow` replaces tiptap's default one, so its schema check is
+		// repeated here: without it '[[' opens the search inside a code block
+		// (bash's `[[ -f x ]]`) and tries to insert a mention node there.
+		allow: ({ state, range }) => {
+			const $from = state.doc.resolve(range.from);
+			const mention = state.schema.nodes.mention;
+			if (!mention || !$from.parent.type.contentMatch.matchType(mention)) return false;
+			return (options.char ?? '[[') !== '#' || range.from > $from.start();
+		},
 		items: async ({ query }) => {
 			const mine = ++seq;
 			try {

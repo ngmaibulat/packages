@@ -37,6 +37,14 @@ those records are.
   prefix and class now come from the kinds map (`@` and the pill by default),
   so a stored document renders exactly as before unless a consumer adds kinds.
 
+### Fixed (before release)
+
+- The `[[` trigger no longer opens inside a code block. `buildEntitySuggestion`
+  supplied its own `allow`, which replaced tiptap's check that a mention may sit
+  at the cursor — bash's `[[ -f x ]]` opened the record search.
+- `setEntitySearch(search)` with no label function resets to the default label
+  instead of keeping the previous caller's.
+
 ## 0.3.1
 
 Two `RecordCard` fixes, both found by looking at the rendered page rather than

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getSchema } from '@tiptap/core';
+import { EditorState } from '@tiptap/pm/state';
+import { buildEntitySuggestion } from '../../lib/richtext/suggestions.js';
+import { resolveRichtextLabels } from '../../lib/richtext/labels.js';
 import {
 	buildRichtextExtensions,
 	ENTITY_LINK_CLASS,
@@ -43,5 +46,26 @@ describe('mention kinds', () => {
 		expect(a.textContent).toBe('SRC:Proxy');
 		expect(a.getAttribute('class')).toBe(ENTITY_LINK_CLASS);
 		expect(a.getAttribute('data-kind')).toBe('source');
+	});
+});
+
+describe('entity suggestion allow', () => {
+	const schema = getSchema(buildRichtextExtensions());
+	const labels = resolveRichtextLabels();
+	// The trigger sits at the start of the block's text: position 1.
+	function allows(block: 'paragraph' | 'codeBlock', char?: string) {
+		const doc = schema.nodes.doc.create(null, schema.nodes[block].create(null, schema.text('[[x')));
+		const state = EditorState.create({ schema, doc });
+		const s = buildEntitySuggestion(async () => [], labels, char ? { char } : {});
+		return s.allow!({ state, range: { from: 1, to: 4 }, isActive: false } as never);
+	}
+
+	it('opens in a paragraph but never inside a code block', () => {
+		expect(allows('paragraph')).toBe(true);
+		expect(allows('codeBlock')).toBe(false);
+	});
+
+	it("suppresses a '#' trigger at the start of a paragraph (a heading)", () => {
+		expect(allows('paragraph', '#')).toBe(false);
 	});
 });

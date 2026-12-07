@@ -53,14 +53,16 @@ export function setMentionCandidates(candidates: MentionCandidate[]) {
 // same reason as `mentionCandidates` above. `null` disables the trigger.
 type EntitySearch = (query: string) => Promise<MentionCandidate[]>;
 let entitySearch: EntitySearch | null = null;
-let entityLabel: (candidate: MentionCandidate) => string = (c) => c.kind ?? '[[';
+const defaultEntityLabel = (c: MentionCandidate): string => c.kind ?? '[[';
+let entityLabel: (candidate: MentionCandidate) => string = defaultEntityLabel;
 
 export function setEntitySearch(
 	search: EntitySearch | null,
 	labelFor?: (candidate: MentionCandidate) => string
 ) {
 	entitySearch = search;
-	if (labelFor) entityLabel = labelFor;
+	// Reset rather than keep the previous caller's labeller when none is given.
+	entityLabel = labelFor ?? defaultEntityLabel;
 }
 
 // '[[' (the wiki-link convention) opens the record search, at the start of a
