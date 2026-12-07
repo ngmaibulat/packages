@@ -10,6 +10,10 @@ export {
 	MENTION_PILL_CLASS,
 	ENTITY_LINK_CLASS,
 	DEFAULT_MENTION_KINDS,
+	HIGHLIGHT_COLORS,
+	HIGHLIGHT_HEX,
+	isHighlightColor,
+	type HighlightColor,
 	type MentionKindStyle,
 	type RichtextKitOptions
 } from './extensions.js';

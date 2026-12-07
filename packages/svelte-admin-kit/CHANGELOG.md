@@ -5,6 +5,34 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.5.0
+
+A colour highlight for rich text, and a fix to the `[[` record-link trigger.
+
+### Added
+
+- **Highlight mark.** `RichTextEditor` has a marker button that opens a palette
+  of five colours (`HIGHLIGHT_COLORS`: yellow, green, blue, pink, orange) and a
+  "Remove highlight" action; `'highlight'` is in `RICHTEXT_MARK_TYPES`. The
+  stored mark carries a palette KEY, never CSS — it renders as
+  `<mark data-hl="<key>" class="rt-hl rt-hl-<key>">`, a pasted `<mark>` with an
+  unknown or missing key falls back to the first colour, and the paint per
+  theme lives in `content.css` (light and dark). A consumer's sanitizer can
+  therefore allowlist `data-hl` against `HIGHLIGHT_COLORS` / `isHighlightColor`
+  instead of letting `style` through. `HIGHLIGHT_HEX` gives the light-theme
+  colours as literals for places no stylesheet reaches (an HTML email).
+- Labels `highlight`, `highlightRemove`, `highlightYellow` … `highlightOrange`
+  (English defaults; override through `labels`).
+- Dependency `@tiptap/extension-highlight`, pinned to `3.27.3` like every other
+  `@tiptap/*` package.
+
+### Fixed
+
+- The tiptap `[[` record-link trigger no longer opens inside a code block
+  (`buildEntitySuggestion`'s own `allow` had replaced tiptap's schema check).
+- `setEntitySearch` called without a labeller now falls back to the default
+  instead of keeping the previous caller's.
+
 ## 0.4.0
 
 Mentions that are not people. A consumer can now link a record — a ticket, a

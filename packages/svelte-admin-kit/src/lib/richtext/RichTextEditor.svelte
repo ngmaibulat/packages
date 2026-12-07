@@ -5,6 +5,8 @@
 	import {
 		buildRichtextExtensions,
 		DEFAULT_MENTION_KINDS,
+		HIGHLIGHT_COLORS,
+		type HighlightColor,
 		type MentionKindStyle
 	} from './extensions.js';
 	import {
@@ -58,6 +60,22 @@
 
 	let container: HTMLDivElement;
 	let fileInput: HTMLInputElement | undefined = $state();
+	// The highlight palette row under the toolbar; open while choosing a colour.
+	let highlightOpen = $state(false);
+	const HIGHLIGHT_LABEL_KEY: Record<HighlightColor, keyof RichtextLabels> = {
+		yellow: 'highlightYellow',
+		green: 'highlightGreen',
+		blue: 'highlightBlue',
+		pink: 'highlightPink',
+		orange: 'highlightOrange'
+	};
+	function applyHighlight(color: HighlightColor | null) {
+		const chain = editor?.chain().focus();
+		if (!chain) return;
+		if (color) chain.setHighlight({ color }).run();
+		else chain.unsetHighlight().run();
+		highlightOpen = false;
+	}
 	let editor: Editor | undefined = $state();
 	// Bumped on every transaction so toolbar active-states re-derive.
 	let tick = $state(0);
@@ -274,6 +292,14 @@
 					run: () => chain().toggleStrike().run()
 				},
 				{
+					key: 'highlight',
+					title: L.highlight,
+					icon: 'highlight',
+					tone: 'mark',
+					isActive: () => highlightOpen || e.isActive('highlight'),
+					run: () => (highlightOpen = !highlightOpen)
+				},
+				{
 					key: 'code',
 					title: L.inlineCode,
 					icon: 'inlineCode',
@@ -441,6 +467,23 @@
 			{/each}
 		{/each}
 	</div>
+	{#if highlightOpen}
+		<div class="rt-hl-palette" role="group" aria-label={L.highlight}>
+			{#each HIGHLIGHT_COLORS as color (color)}
+				<button
+					type="button"
+					class="rt-hl-swatch rt-hl rt-hl-{color}"
+					title={L[HIGHLIGHT_LABEL_KEY[color]]}
+					aria-label={L[HIGHLIGHT_LABEL_KEY[color]]}
+					aria-pressed={editor?.isActive('highlight', { color }) ?? false}
+					onclick={() => applyHighlight(color)}
+				></button>
+			{/each}
+			<button type="button" class="rt-hl-remove" onclick={() => applyHighlight(null)}
+				>{L.highlightRemove}</button
+			>
+		</div>
+	{/if}
 	<div class="rt-content" bind:this={container}></div>
 	{#if uploadError}
 		<div class="rt-upload-error" role="alert">{uploadError}</div>

@@ -141,3 +141,54 @@ ul[data-type='taskList'] li[data-checked='true'] > div {
 span[data-type='emoji'] {
 	line-height: 1;
 }
+
+/* --- highlight (marker) -------------------------------------------------
+ * `<mark data-hl="<key>" class="rt-hl rt-hl-<key>">` — the colour is decided
+ * HERE per theme, never stored in the document (see HIGHLIGHT_COLORS). Light:
+ * pale markers under the normal dark text. Dark: deep, muted markers under
+ * light text, so the run stays readable instead of glowing. The light values
+ * are HIGHLIGHT_HEX — keep the two in step. */
+.rt-hl {
+	border-radius: 0.125rem;
+	padding: 0 0.125rem;
+	color: inherit;
+}
+.rt-hl-yellow {
+	background-color: #fef08a;
+}
+.rt-hl-green {
+	background-color: #bbf7d0;
+}
+.rt-hl-blue {
+	background-color: #bfdbfe;
+}
+.rt-hl-pink {
+	background-color: #fbcfe8;
+}
+.rt-hl-orange {
+	background-color: #fed7aa;
+}
+[data-theme='dark'] .rt-hl,
+.rt-dark .rt-hl {
+	color: #f8fafc;
+}
+[data-theme='dark'] .rt-hl-yellow,
+.rt-dark .rt-hl-yellow {
+	background-color: #713f12;
+}
+[data-theme='dark'] .rt-hl-green,
+.rt-dark .rt-hl-green {
+	background-color: #14532d;
+}
+[data-theme='dark'] .rt-hl-blue,
+.rt-dark .rt-hl-blue {
+	background-color: #1e3a8a;
+}
+[data-theme='dark'] .rt-hl-pink,
+.rt-dark .rt-hl-pink {
+	background-color: #831843;
+}
+[data-theme='dark'] .rt-hl-orange,
+.rt-dark .rt-hl-orange {
+	background-color: #7c2d12;
+}
