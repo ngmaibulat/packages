@@ -62,17 +62,17 @@
 	.sak-page-title {
 		margin: 0;
 		font-size: var(--sak-font-size-display, 1.875rem);
-		font-weight: 600;
+		font-weight: var(--sak-page-title-weight, 600);
 		line-height: 1.2;
 		color: var(--sak-foreground, #020617);
 	}
 
 	.sak-page-subtitle {
 		margin: 0.25rem 0 0;
-		/* Body size, not the controls' `md` step. A page subtitle is prose and
-		   reads at the document's own size; `md` (0.875rem) is the size of text
-		   inside a control, and using it here shrinks every subtitle by 2px. */
-		font-size: var(--sak-font-size-lg, 1rem);
+		/* Body size by default, not the controls' `md` step: a page subtitle is
+		   prose and reads at the document's own size. It has its own token so an
+		   app can shrink it without shrinking every `lg` control as well. */
+		font-size: var(--sak-page-subtitle-size, var(--sak-font-size-lg, 1rem));
 		color: var(--sak-text-muted, #475569);
 	}
 

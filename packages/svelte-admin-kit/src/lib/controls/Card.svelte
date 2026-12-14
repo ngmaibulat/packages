@@ -56,7 +56,7 @@
 	}
 
 	.sak-card-padded {
-		padding: 1.25rem;
+		padding: var(--sak-card-pad, 1.25rem);
 	}
 
 	/* wrap + gap rather than a fixed row: several of these titles sit beside
@@ -72,8 +72,8 @@
 
 	.sak-card-title {
 		margin: 0;
-		font-size: 1.25rem;
-		font-weight: 700;
+		font-size: var(--sak-card-title-size, 1.25rem);
+		font-weight: var(--sak-card-title-weight, 700);
 		color: var(--sak-foreground, #020617);
 	}
 

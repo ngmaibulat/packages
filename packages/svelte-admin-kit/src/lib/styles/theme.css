@@ -59,6 +59,19 @@
 
 	--sak-gap: 0.5rem;
 
+	/* Weight and headings. */
+	--sak-btn-font-weight: 600;
+	--sak-card-pad: 1.25rem;
+	--sak-card-title-size: 1.25rem;
+	--sak-card-title-weight: 700;
+	--sak-page-title-weight: 600;
+	--sak-page-subtitle-size: var(--sak-font-size-lg);
+
+	/* Edge of a Badge, as a full `box-shadow` value. For a thin ring in each
+	   tone's own colour:
+	   inset 0 0 0 1px color-mix(in srgb, currentColor 25%, transparent) */
+	--sak-badge-ring: none;
+
 	/* Surfaces */
 	--sak-surface: #ffffff;
 	/* A hair off `surface`, for a hover that must not read as a selection.

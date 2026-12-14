@@ -65,7 +65,7 @@
 		background: transparent;
 		color: var(--sak-text-muted, #475569);
 		font-family: inherit;
-		font-weight: 600;
+		font-weight: var(--sak-btn-font-weight, 600);
 		line-height: 1.25;
 		white-space: nowrap;
 		cursor: pointer;

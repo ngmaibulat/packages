@@ -40,6 +40,9 @@
 		align-items: center;
 		gap: 0.25rem;
 		border-radius: var(--sak-radius-pill, 9999px);
+		/* A whole `box-shadow` value, so an app can ring every tone in its own ink
+		   with `currentColor`. `muted` below always draws its own edge. */
+		box-shadow: var(--sak-badge-ring, none);
 		padding: 0.125rem 0.625rem;
 		font-size: var(--sak-font-size-xs, 0.75rem);
 		font-weight: 600;
