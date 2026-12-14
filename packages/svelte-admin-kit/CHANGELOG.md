@@ -5,6 +5,23 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.6.0
+
+Seven values that were fixed inside components are now theme tokens. **Every
+default is the old value**, so nothing changes until an app sets one.
+
+### Added
+
+- `--sak-btn-font-weight` (600): `Button` and `ButtonGroup`. A `link` button
+  keeps its own 500.
+- `--sak-card-pad` (1.25rem), `--sak-card-title-size` (1.25rem) and
+  `--sak-card-title-weight` (700): `Card`.
+- `--sak-page-title-weight` (600) and `--sak-page-subtitle-size`
+  (`--sak-font-size-lg`): `PageHeader`. The subtitle no longer has to share a
+  size with `lg` controls.
+- `--sak-badge-ring` (none): a full `box-shadow` value drawn on every `Badge`
+  tone except `muted`, which keeps its own edge.
+
 ## 0.5.0
 
 A colour highlight for rich text, and a fix to the `[[` record-link trigger.

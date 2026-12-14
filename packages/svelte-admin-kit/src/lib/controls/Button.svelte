@@ -219,7 +219,7 @@
 		border: 1px solid transparent;
 		border-radius: var(--sak-radius-md, 0.75rem);
 		font-family: inherit;
-		font-weight: 600;
+		font-weight: var(--sak-btn-font-weight, 600);
 		line-height: 1.25;
 		text-decoration: none;
 		white-space: nowrap;

@@ -140,6 +140,19 @@ rather than restate them:
 Because each mapping is a `var()` reference, a dark theme that redefines `--surface` on the
 same element updates every `--sak-*` that reads it — you do not need a second block.
 
+The look itself is themable too, not only the colours: corners (`--sak-radius-*`), control heights
+(`--sak-height-*`), button weight (`--sak-btn-font-weight`), card padding and title
+(`--sak-card-pad`, `--sak-card-title-size`, `--sak-card-title-weight`), page heading
+(`--sak-font-size-display`, `--sak-page-title-weight`, `--sak-page-subtitle-size`) and the edge of a
+badge. `--sak-badge-ring` takes a whole `box-shadow` value, so one line rings every tone in its own
+colour:
+
+```css
+:root {
+	--sak-badge-ring: inset 0 0 0 1px color-mix(in srgb, currentColor 25%, transparent);
+}
+```
+
 The `--sak-` prefix is deliberate — it avoids colliding with any unprefixed custom properties
 (`--border`, `--surface`, etc.) your own app may already define.
 
