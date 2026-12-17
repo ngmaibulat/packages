@@ -1,6 +1,6 @@
 {
 	"name": "@aibulat/svelte-admin-kit",
-	"version": "0.8.0",
+	"version": "0.9.0",
 	"description": "Reusable Svelte 5 admin-UI primitives — controls, layout, feedback, data display, overlays, icon registry, Monaco and tiptap editors.",
 	"license": "MIT",
 	"author": "Aibulat",
@@ -74,6 +74,7 @@
 		},
 		"./richtext/content.css": "./dist/richtext/content.css",
 		"./styles/theme.css": "./dist/styles/theme.css",
+		"./styles/input-surface.css": "./dist/controls/inputSurface.css",
 		"./package.json": "./package.json"
 	},
 	"scripts": {

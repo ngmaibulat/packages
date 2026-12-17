@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Field from './Field.svelte';
 	import Button from './Button.svelte';
-	import Icon from '../icon/Icon.svelte';
+	import Chip from '../data/Chip.svelte';
 	import './inputSurface.css';
 
 	// Multi-value entry as removable chips.
@@ -89,17 +89,14 @@
 			{#if values.length}
 				<ul class="sak-chips">
 					{#each values as value (value)}
-						<li class="sak-chip" class:sak-chip-mono={mono}>
-							{value}
-							<button
-								type="button"
-								class="sak-chip-x"
-								aria-label={removeLabel(value)}
+						<li>
+							<Chip
+								label={value}
+								{mono}
 								{disabled}
-								onclick={() => remove(value)}
-							>
-								<Icon name="close" size="0.7rem" />
-							</button>
+								removeLabel={removeLabel(value)}
+								onremove={() => remove(value)}
+							/>
 						</li>
 					{/each}
 				</ul>
@@ -141,68 +138,10 @@
 		list-style: none;
 	}
 
-	.sak-chip {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.15rem;
-		border-radius: var(--sak-radius-pill, 9999px);
-		background: var(--sak-surface-strong, #f1f5f9);
-		padding: 0.15rem 0.25rem 0.15rem 0.65rem;
-		font-size: var(--sak-font-size-xs, 0.75rem);
-		color: var(--sak-text-muted, #475569);
-	}
-
-	.sak-chip-mono {
-		font-family: var(--sak-font-mono, ui-monospace, monospace);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.sak-chip-x {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 1.15rem;
-		height: 1.15rem;
-		border: 0;
-		border-radius: 9999px;
-		background: transparent;
-		color: var(--sak-text-subtle, #64748b);
-		cursor: pointer;
-	}
-
-	/*
-	 * The hit area, expanded to about 44px without touching the 18px drawing.
-	 *
-	 * The chip is a pill sized to its text, so growing the button grows the chip,
-	 * and a list of six values stops looking like values and starts looking like
-	 * buttons. An overflowing ::after leaves the layout exactly where it was and
-	 * moves only what the finger lands on.
-	 *
-	 * Not gated on `pointer: coarse`: an oversized invisible target costs a mouse
-	 * user nothing here, since the chips are spaced further apart than the
-	 * overflow and no other control sits underneath.
-	 */
-	.sak-chip-x::after {
-		content: '';
-		position: absolute;
-		/* -0.8rem each side takes 1.15rem to 2.75rem. */
-		inset: -0.8rem;
-	}
-
-	.sak-chip-x:hover:not(:disabled) {
-		background: var(--sak-border-strong, #cbd5e1);
-		color: var(--sak-foreground, #020617);
-	}
-
-	.sak-chip-x:disabled {
-		cursor: not-allowed;
-		opacity: var(--sak-disabled-opacity, 0.55);
-	}
-
-	.sak-chip-x:focus-visible {
-		outline: var(--sak-focus-ring-width, 2px) solid var(--sak-focus-ring, #94a3b8);
-		outline-offset: 1px;
+	/* The item only carries the chip; flex keeps the line box from adding
+	   height under an inline-flex child. */
+	.sak-chips > li {
+		display: flex;
 	}
 
 	.sak-chips-entry {

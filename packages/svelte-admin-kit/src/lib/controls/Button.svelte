@@ -59,6 +59,7 @@
 		variant = 'secondary',
 		appearance,
 		tone = 'default',
+		underline = 'hover',
 		size = 'md',
 		solid = false,
 		block = false,
@@ -94,6 +95,12 @@
 		 * Ignored by the variants that already carry their own colour.
 		 */
 		tone?: 'default' | 'danger';
+		/**
+		 * `link` only: underline on hover (default) or always. `always` is for a
+		 * link-styled action in a table row, where the underline is what says
+		 * "this is clickable" before the pointer gets there.
+		 */
+		underline?: 'hover' | 'always';
 		size?: ButtonSize;
 		/** @deprecated Use `appearance="solid"`. Kept so existing call sites work. */
 		solid?: boolean;
@@ -154,6 +161,7 @@
 		class:sak-btn-fill-outline={fill === 'outline'}
 		class:sak-btn-fill-soft={fill === 'soft'}
 		class:sak-btn-tone-danger={tone === 'danger'}
+		class:sak-btn-underline={variant === 'link' && underline === 'always'}
 		class:sak-btn-block={block}
 		class:sak-btn-square={iconShape === 'square'}
 		class:sak-btn-circle={iconShape === 'circle'}
@@ -177,6 +185,7 @@
 		class:sak-btn-fill-outline={fill === 'outline'}
 		class:sak-btn-fill-soft={fill === 'soft'}
 		class:sak-btn-tone-danger={tone === 'danger'}
+		class:sak-btn-underline={variant === 'link' && underline === 'always'}
 		class:sak-btn-block={block}
 		class:sak-btn-square={iconShape === 'square'}
 		class:sak-btn-circle={iconShape === 'circle'}
@@ -404,15 +413,27 @@
 		text-decoration: underline;
 	}
 
+	.sak-btn-link.sak-btn-underline {
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+	}
+
 	/* `tone` recolours the two box-less variants. Applied after them in source
-	   order so it wins without needing extra specificity. */
-	.sak-btn-link.sak-btn-tone-danger,
+	   order so it wins without needing extra specificity. The red link has its
+	   own pair of tokens, falling back to the danger ink, so an app can make a
+	   destructive link read differently from a danger button's text without
+	   touching the button. */
 	.sak-btn-ghost.sak-btn-tone-danger {
 		color: var(--sak-danger-text, #b91c1c);
 	}
-	.sak-btn-link.sak-btn-tone-danger:hover:not(:disabled):not(.sak-btn-disabled),
 	.sak-btn-ghost.sak-btn-tone-danger:hover:not(:disabled):not(.sak-btn-disabled) {
 		color: var(--sak-danger-text-hover, #991b1b);
+	}
+	.sak-btn-link.sak-btn-tone-danger {
+		color: var(--sak-link-danger-text, var(--sak-danger-text, #b91c1c));
+	}
+	.sak-btn-link.sak-btn-tone-danger:hover:not(:disabled):not(.sak-btn-disabled) {
+		color: var(--sak-link-danger-text-hover, var(--sak-danger-text-hover, #991b1b));
 	}
 	.sak-btn-ghost.sak-btn-tone-danger:hover:not(:disabled):not(.sak-btn-disabled) {
 		background: var(--sak-danger-bg-hover, #fef2f2);

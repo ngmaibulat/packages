@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Field from './Field.svelte';
+	import Icon from '../icon/Icon.svelte';
 	import './inputSurface.css';
 
 	// A labelled text input. `label` is optional so the same component serves
@@ -17,6 +18,14 @@
 	// NaN for an empty field and for a half-typed "-", and writing NaN back
 	// would wipe what the user is typing. An empty field reports '' and an
 	// unparseable one keeps the previous value.
+	//
+	// `reveal` (password fields only) adds a show/hide toggle inside the box.
+	// It is ONE toggle button with a constant name and `aria-pressed`, which is
+	// the ARIA pattern for a two-state control — a button whose name flips
+	// between "Show" and "Hide" announces a different control every time it is
+	// pressed. `hideLabel` becomes its tooltip while the password is visible.
+	// Pressing it never takes focus from the input, so the caret stays where
+	// the user was typing.
 
 	let {
 		value = $bindable(''),
@@ -38,6 +47,9 @@
 		inputmode,
 		mono = false,
 		size = 'md',
+		reveal = false,
+		revealLabel,
+		hideLabel,
 		class: className = '',
 		fieldClass = '',
 		oninput,
@@ -79,6 +91,15 @@
 		mono?: boolean;
 		/** `sm`: the compact field for dense content — Button's `sm` height. */
 		size?: 'sm' | 'md';
+		/**
+		 * Show/hide toggle inside the field. Only applies to `type="password"`.
+		 * The field then fills its wrapper, and `class` moves to that wrapper.
+		 */
+		reveal?: boolean;
+		/** The toggle's accessible name (constant; its pressed state says which way it is). Required with `reveal`. */
+		revealLabel?: string;
+		/** Tooltip while the password is shown. Defaults to `revealLabel`. */
+		hideLabel?: string;
 		class?: string;
 		fieldClass?: string;
 		/**
@@ -90,6 +111,10 @@
 		onkeydown?: (event: KeyboardEvent & { currentTarget: HTMLInputElement }) => void;
 		[key: string]: unknown;
 	} = $props();
+
+	let shown = $state(false);
+	const canReveal = $derived(reveal && type === 'password');
+	const inputType = $derived(canReveal && shown ? 'text' : type);
 
 	function handleInput(event: Event) {
 		const el = event.currentTarget as HTMLInputElement;
@@ -105,30 +130,108 @@
 
 <Field {label} {help} {error} {required} {id} class={fieldClass}>
 	{#snippet children({ id: controlId, describedBy, invalid })}
-		<input
-			id={controlId}
-			{type}
-			class="sak-input {className}"
-			class:sak-input-mono={mono}
-			class:sak-input-sm={size === 'sm'}
-			{value}
-			{name}
-			{placeholder}
-			{required}
-			{disabled}
-			{readonly}
-			{autocomplete}
-			{min}
-			{max}
-			{step}
-			{maxlength}
-			{inputmode}
-			aria-invalid={invalid ? 'true' : undefined}
-			aria-describedby={describedBy}
-			oninput={handleInput}
-			{onchange}
-			{onkeydown}
-			{...rest}
-		/>
+		{#snippet input()}
+			<input
+				id={controlId}
+				type={inputType}
+				class="sak-input {canReveal ? '' : className}"
+				class:sak-input-mono={mono}
+				class:sak-input-sm={size === 'sm'}
+				class:sak-input-revealable={canReveal}
+				{value}
+				{name}
+				{placeholder}
+				{required}
+				{disabled}
+				{readonly}
+				{autocomplete}
+				{min}
+				{max}
+				{step}
+				{maxlength}
+				{inputmode}
+				aria-invalid={invalid ? 'true' : undefined}
+				aria-describedby={describedBy}
+				oninput={handleInput}
+				{onchange}
+				{onkeydown}
+				{...rest}
+			/>
+		{/snippet}
+		{#if canReveal}
+			<div class="sak-input-reveal-wrap {className}">
+				{@render input()}
+				<button
+					type="button"
+					class="sak-input-reveal"
+					class:sak-input-reveal-sm={size === 'sm'}
+					aria-label={revealLabel}
+					aria-pressed={shown}
+					aria-controls={controlId}
+					title={shown ? (hideLabel ?? revealLabel) : revealLabel}
+					{disabled}
+					onpointerdown={(event) => event.preventDefault()}
+					onclick={() => (shown = !shown)}
+				>
+					<Icon name={shown ? 'eyeOff' : 'eye'} size="1rem" />
+				</button>
+			</div>
+		{:else}
+			{@render input()}
+		{/if}
 	{/snippet}
 </Field>
+
+<style>
+	/* The toggle sits inside the input's box: the wrapper is the positioning
+	   context, the input fills it, and reserves the toggle's room on its end
+	   side. With `reveal` the caller's `class` lands on this wrapper rather
+	   than on the input, so a width class still sizes the field and the toggle
+	   stays at the field's own edge. */
+	.sak-input-reveal-wrap {
+		position: relative;
+		display: grid;
+	}
+
+	.sak-input-reveal-wrap .sak-input-revealable {
+		padding-inline-end: 2.5rem;
+	}
+
+	.sak-input-reveal {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: 0.25rem;
+		margin-block: auto;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2rem;
+		height: 2rem;
+		padding: 0;
+		border: 0;
+		border-radius: var(--sak-radius-sm, 0.5rem);
+		background: transparent;
+		color: var(--sak-text-subtle, #64748b);
+		cursor: pointer;
+	}
+
+	.sak-input-reveal-sm {
+		width: 1.6rem;
+		height: 1.6rem;
+	}
+
+	.sak-input-reveal:hover:not(:disabled) {
+		color: var(--sak-input-text, #020617);
+		background: var(--sak-surface-strong, #f1f5f9);
+	}
+
+	.sak-input-reveal:focus-visible {
+		outline: var(--sak-focus-ring-width, 2px) solid var(--sak-focus-ring, #94a3b8);
+		outline-offset: -2px;
+	}
+
+	.sak-input-reveal:disabled {
+		cursor: not-allowed;
+		opacity: var(--sak-disabled-opacity, 0.55);
+	}
+</style>
