@@ -7,3 +7,4 @@ export type { RecordField } from './RecordCard.svelte';
 export { default as Td } from './Td.svelte';
 export { default as Th } from './Th.svelte';
 export { default as Tr } from './Tr.svelte';
+export { default as ChipSummary } from './ChipSummary.svelte';

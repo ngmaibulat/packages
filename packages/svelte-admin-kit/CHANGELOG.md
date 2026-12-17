@@ -5,6 +5,22 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.7.0
+
+Two components for choosing several items from a long list. Nothing existing changed, and no
+theme token was added: both use the tokens that already exist.
+
+### Added
+
+- `MultiSelectDialog` (`./overlay`): search on the left, the chosen items on the right; tabs
+  below 48rem. Works on a draft of `selected`, so Cancel, Escape and the backdrop change
+  nothing; `onapply(ids)` receives the result. Draws at most `cap` matches (default 100) and
+  says how many more there are. Every label is a prop; `item`/`selectedItem` snippets replace a
+  row's content and `note` adds a line under the search. An id in `selected` with no item is
+  kept and shown by its id.
+- `ChipSummary` (`./data`): the chosen names as chips, then "+N more", then a slot.
+- `multiSelectDefaultFilter`, `MultiSelectItem`, `MultiSelectFilter` (`./overlay`).
+
 ## 0.6.0
 
 Seven values that were fixed inside components are now theme tokens. **Every
