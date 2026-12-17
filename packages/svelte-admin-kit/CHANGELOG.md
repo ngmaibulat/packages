@@ -5,6 +5,36 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.8.0
+
+Four gaps found by an audit of the app this kit came from: places where it still hand-wrote a
+control because the kit's version could not do what it needed. **Nothing existing changes look**
+unless noted; every new token defaults to the old appearance.
+
+### Added
+
+- `Badge` `tone="custom"`, reading `--sak-badge-custom-bg/-text/-border` from a class or style the
+  caller sets. For domain scales the eight tones cannot carry. `Badge` now also passes any other
+  attribute (`style`, `aria-*`, `data-*`) to its element.
+- `TextInput` and `Select` `size="sm"` (`.sak-input-sm`): the compact field, at Button's `sm`
+  height.
+- `TextInput` `type="datetime-local"`.
+- `--sak-table-head-bg` (transparent) and `--sak-table-head-radius` (0) on `Th`, so a `DataTable`
+  header can be a tinted band.
+- `ConfirmDialog`:
+  - `layout="alert"`: no title bar, a toned disc beside the question, ✕ in the corner. Colours
+    `--sak-confirm-mark-bg/-text`, `--sak-confirm-danger-mark-bg/-text`,
+    `--sak-confirm-warning-mark-bg/-text`. `mark` snippet to replace the built-in icon.
+  - `onclose`, fired however the dialog closed.
+  - `closeOnBackdrop` (default `true`).
+
+### Changed
+
+- `ConfirmDialog`, in both layouts: **Cancel takes the initial focus** (Enter must never be the
+  destructive answer), **a backdrop click cancels**, and **nothing closes it while `busy`** —
+  Escape is refused and the title bar's ✕ is hidden until the request settles.
+- `ConfirmDialog`'s message keeps line breaks (`white-space: pre-line`) and wraps long words.
+
 ## 0.7.0
 
 Two components for choosing several items from a long list. Nothing existing changed, and no

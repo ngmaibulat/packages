@@ -25,6 +25,7 @@
 		name,
 		class: className = '',
 		fieldClass = '',
+		size = 'md',
 		onchange,
 		// Aliased: the `{#snippet children(...)}` below (Field's slot) would
 		// otherwise shadow this prop and `{@render children()}` would recurse
@@ -44,6 +45,8 @@
 		name?: string;
 		class?: string;
 		fieldClass?: string;
+		/** `sm`: the compact field for dense content — Button's `sm` height. */
+		size?: 'sm' | 'md';
 		/**
 		 * Typed with its own element, the way Svelte types a native handler — so a
 		 * call site can still read `e.currentTarget.value` without a cast.
@@ -59,6 +62,7 @@
 		<select
 			id={controlId}
 			class="sak-input sak-input-select {className}"
+			class:sak-input-sm={size === 'sm'}
 			bind:value
 			{name}
 			{required}

@@ -1,6 +1,6 @@
 <script module lang="ts">
 	export type BadgeTone =
-		'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'accent' | 'muted' | 'idle';
+		'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'accent' | 'muted' | 'idle' | 'custom';
 </script>
 
 <script lang="ts">
@@ -18,21 +18,31 @@
 	// So the axis here is a generic tone, not a domain meaning. A caller that
 	// has domain meanings — a severity, a category — maps them to a tone at the
 	// call site and keeps that mapping where the domain lives.
+	//
+	// `custom` is for the domain scales eight tones cannot carry — a status
+	// register with nine states, a category A–D. It reads
+	// `--sak-badge-custom-bg/-text/-border`, which the caller sets on a class of
+	// its own (passed as `class`) or inline (`style`). So the colours of such a
+	// scale live in the app's stylesheet, next to its other theme tokens, and
+	// follow its dark mode — rather than in a map of utility classes in a script.
 
 	let {
 		tone = 'neutral',
 		class: className = '',
 		title,
-		children
+		children,
+		...rest
 	}: {
 		tone?: BadgeTone;
 		class?: string;
 		title?: string;
 		children: Snippet;
+		/** Anything else (style, aria-*, data-*) lands on the element. */
+		[key: string]: unknown;
 	} = $props();
 </script>
 
-<span class="sak-badge sak-badge-{tone} {className}" {title}>{@render children()}</span>
+<span {...rest} class="sak-badge sak-badge-{tone} {className}" {title}>{@render children()}</span>
 
 <style>
 	.sak-badge {
@@ -100,5 +110,13 @@
 	.sak-badge-idle {
 		background: var(--sak-badge-idle-bg, #f8fafc);
 		color: var(--sak-badge-idle-text, #64748b);
+	}
+
+	/* A caller-defined tone; see the note at the top. The border is drawn only
+	   when one is set, the way `--sak-badge-ring` is: its default is `none`. */
+	.sak-badge-custom {
+		background: var(--sak-badge-custom-bg, #f1f5f9);
+		color: var(--sak-badge-custom-text, #334155);
+		box-shadow: var(--sak-badge-custom-border, none);
 	}
 </style>

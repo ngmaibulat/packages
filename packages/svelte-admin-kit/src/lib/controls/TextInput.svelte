@@ -37,6 +37,7 @@
 		maxlength,
 		inputmode,
 		mono = false,
+		size = 'md',
 		class: className = '',
 		fieldClass = '',
 		oninput,
@@ -48,7 +49,17 @@
 		label?: string;
 		help?: string;
 		error?: string;
-		type?: 'text' | 'email' | 'password' | 'number' | 'date' | 'time' | 'search' | 'tel' | 'url';
+		type?:
+			| 'text'
+			| 'email'
+			| 'password'
+			| 'number'
+			| 'date'
+			| 'time'
+			| 'datetime-local'
+			| 'search'
+			| 'tel'
+			| 'url';
 		placeholder?: string;
 		required?: boolean;
 		disabled?: boolean;
@@ -66,6 +77,8 @@
 		 * compares rather than reads — ids, hosts, CIDRs, key prefixes.
 		 */
 		mono?: boolean;
+		/** `sm`: the compact field for dense content — Button's `sm` height. */
+		size?: 'sm' | 'md';
 		class?: string;
 		fieldClass?: string;
 		/**
@@ -97,6 +110,7 @@
 			{type}
 			class="sak-input {className}"
 			class:sak-input-mono={mono}
+			class:sak-input-sm={size === 'sm'}
 			{value}
 			{name}
 			{placeholder}

@@ -235,6 +235,8 @@
 	--sak-table-row-hover: #f8fafc;
 	--sak-table-pad-x: 0.75rem;
 	--sak-table-pad-y: 0.5rem;
+	--sak-table-head-bg: transparent;
+	--sak-table-head-radius: 0;
 
 	/* Badge tones */
 	--sak-badge-neutral-bg: #f1f5f9;
@@ -257,6 +259,12 @@
 	   makes a queue of pending rows read as a queue of unlabelled ones. */
 	--sak-badge-idle-bg: #f8fafc;
 	--sak-badge-idle-text: #64748b;
+	/* The `custom` tone. An app sets these per CLASS (or inline), not here:
+	   these are only what an unstyled custom badge falls back to. The border is
+	   a whole box-shadow value, like `--sak-badge-ring`. */
+	--sak-badge-custom-bg: #f1f5f9;
+	--sak-badge-custom-text: #334155;
+	--sak-badge-custom-border: none;
 
 	/* Dialog */
 	--sak-dialog-bg: #ffffff;
@@ -274,4 +282,13 @@
 	--sak-dialog-width-lg: min(92vw, 40rem);
 	/* How tall the surface may grow before its body starts scrolling. */
 	--sak-dialog-max-height: 90dvh;
+
+	/* ConfirmDialog's `alert` layout: the disc beside the question, per
+	   confirm tone. */
+	--sak-confirm-mark-bg: #eef2ff;
+	--sak-confirm-mark-text: #3730a3;
+	--sak-confirm-danger-mark-bg: #fef2f2;
+	--sak-confirm-danger-mark-text: #b91c1c;
+	--sak-confirm-warning-mark-bg: #fffbeb;
+	--sak-confirm-warning-mark-text: #92400e;
 }
