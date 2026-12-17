@@ -7,11 +7,13 @@ deliberately still outside.
 ## What's in the box
 
 - **`./controls`** — the form and action primitives: `Button`, `ButtonGroup`, `Field`,
-  `TextInput`, `Textarea`, `Select`, `Checkbox`, `CheckboxGroup`, `FileDropzone`,
+  `TextInput`, `Textarea`, `Select`, `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `FileDropzone`,
   `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, plus the helpers `formatBytes`,
   `fileMatchesAccept` and `toColumnDrafts`. Every string these render is a prop — the package
   carries no translator (see "No i18n" below). `CheckboxGroup` stacks its boxes one per row and
   offers no column count: a horizontal row of checkboxes is what it exists to prevent.
+  `RadioGroup` follows the same rule for radios (options as data, or `<Radio>` children; the
+  arrow keys are the browser's own).
   `ChipList` is multi-value entry as removable chips, which exists because a
   comma-separated text box gives no feedback about what was parsed and no per-value validation.
 - **`./layout`** — `PageHeader` (the `<h1>` + subtitle + actions block a screen opens with) and
@@ -29,7 +31,9 @@ deliberately still outside.
   Pass `loading` so the table does not assert "there is nothing here" before it has been told,
   and `card` (rendering a `RecordCard`) to get the responsive table→cards swap described under
   "Breakpoints". `ChipSummary` is the read-only half of a multi-selection: the first few names
-  as chips, "+N more", and a slot for the button that changes them.
+  as chips, "+N more", and a slot for the button that changes them. `Chip` is the one chip all
+  of these draw: a label, an optional × (`onremove` + `removeLabel`, which is required with it),
+  Badge's tones, and two sizes (`sm`, the entry chip; `md`, the bordered read-out chip).
 - **`./overlay`** — `Dialog`, `DialogBody`, `DialogFooter`, `ConfirmDialog`, `Drawer`, over the native
   `<dialog>` element (which already gives focus trapping, page inertness, Escape-to-close and
   top-layer stacking). The body and footer are separate components rather than snippets so a
@@ -42,7 +46,7 @@ deliberately still outside.
 - **`./icon`** — `Icon`, a lightweight inline-SVG icon component driven by a caller-supplied
   icon registry (`Record<string, string>` of raw inner-`<svg>` path markup), plus
   `defaultIcons`, a small generic set of UI-chrome icons (menu, close, search, arrows, info,
-  trash, cornerDownLeft).
+  trash, cornerDownLeft, eye, eyeOff).
 - **`./editor`** — `MarkdownEditor` and `MjmlSourceEditor`, Monaco-based editor components,
   plus the shared bootstrap (`ensureMonacoConfigured`, `setMentionCandidates`, `monaco`) and
   `formatMarkdownTables`/`buildMarkdownTable`, a dependency-free GFM table pretty-printer used
@@ -211,6 +215,39 @@ Seven tokens dress the panel (`--sak-auth-{line,chip-bg,dim,dot,on,accent,glow}`
 dress the card that sits on it and does flip (`--sak-auth-card-{line,muted,text}`). An app
 without such a console never sets `variant="auth"` and never pays for them; `variant` defaults
 to `app`.
+
+### Banners, password reveal, the red link, rings, date fields (0.9.0)
+
+- `Alert` takes an `actions` snippet (buttons at the end of the message, wrapping under it on a
+  narrow screen) and `ondismiss` + `dismissLabel` (a ✕ on the first line). The alert never hides
+  itself; the caller decides what dismissing means.
+- `TextInput type="password" reveal revealLabel="…"` adds a show/hide toggle inside the box. It
+  is one toggle with a constant name and `aria-pressed`; `hideLabel` is its tooltip while the
+  password is shown. Pressing it leaves focus and the caret in the input. With `reveal`, `class`
+  lands on the field's wrapper, so a width class still sizes the whole field.
+- The red text link is `Button variant="link" tone="danger"` — colour stays one prop and fill
+  another. Its ink is `--sak-link-danger-text/-hover`, falling back to the danger ink.
+  `underline="always"` keeps the underline on without hover, for a delete link in a table row.
+- Each Badge tone reads its own `--sak-badge-{tone}-ring` before the shared `--sak-badge-ring`,
+  so one tone (typically a near-black neutral) can be ringed more quietly without targeting the
+  kit's classes. `muted`'s ring defaults to its own edge.
+- `date`, `time` and `datetime-local` fields keep the browser's picker icon (it is dimmed until
+  the field is hovered or focused, and follows `color-scheme`).
+
+### Public classes: the input surface
+
+`@aibulat/svelte-admin-kit/styles/input-surface.css` is the stylesheet behind `TextInput`,
+`Textarea` and `Select`. Import it to give a control of your own (a dropdown trigger, a picker)
+the same box, and use its classes, which are public and kept stable:
+
+| Class               | What it is                                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| `.sak-input`        | The box: border, radius, background, padding, the `md` height, focus, disabled and `aria-invalid` states |
+| `.sak-input-select` | Adds the chevron and its room on the end side                                                            |
+| `.sak-input-sm`     | The compact size (Button's `sm` height)                                                                  |
+| `.sak-input-mono`   | The monospace data face                                                                                  |
+
+`.sak-input` sets no width or margin: layout belongs to the call site.
 
 ### Breakpoints
 

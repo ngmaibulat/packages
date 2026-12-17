@@ -8,3 +8,5 @@ export { default as Td } from './Td.svelte';
 export { default as Th } from './Th.svelte';
 export { default as Tr } from './Tr.svelte';
 export { default as ChipSummary } from './ChipSummary.svelte';
+export { default as Chip } from './Chip.svelte';
+export type { ChipTone, ChipSize, ChipProps } from './Chip.svelte';

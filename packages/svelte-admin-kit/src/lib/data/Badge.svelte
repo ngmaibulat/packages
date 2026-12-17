@@ -51,7 +51,10 @@
 		gap: 0.25rem;
 		border-radius: var(--sak-radius-pill, 9999px);
 		/* A whole `box-shadow` value, so an app can ring every tone in its own ink
-		   with `currentColor`. `muted` below always draws its own edge. */
+		   with `currentColor`. Each tone below reads its own
+		   `--sak-badge-{tone}-ring` first, so one tone can be ringed differently
+		   (a near-black neutral ink makes a heavy ring) without reaching into
+		   this component's classes. `muted` always draws its own edge. */
 		box-shadow: var(--sak-badge-ring, none);
 		padding: 0.125rem 0.625rem;
 		font-size: var(--sak-font-size-xs, 0.75rem);
@@ -64,37 +67,43 @@
 	.sak-badge-neutral {
 		background: var(--sak-badge-neutral-bg, #f1f5f9);
 		color: var(--sak-badge-neutral-text, #334155);
+		box-shadow: var(--sak-badge-neutral-ring, var(--sak-badge-ring, none));
 	}
 
 	.sak-badge-muted {
 		background: var(--sak-badge-muted-bg, transparent);
 		color: var(--sak-badge-muted-text, #64748b);
-		box-shadow: inset 0 0 0 1px var(--sak-badge-muted-border, #cbd5e1);
+		box-shadow: var(--sak-badge-muted-ring, inset 0 0 0 1px var(--sak-badge-muted-border, #cbd5e1));
 	}
 
 	.sak-badge-info {
 		background: var(--sak-badge-info-bg, #eff6ff);
 		color: var(--sak-badge-info-text, #1e40af);
+		box-shadow: var(--sak-badge-info-ring, var(--sak-badge-ring, none));
 	}
 
 	.sak-badge-success {
 		background: var(--sak-badge-success-bg, #f0fdf4);
 		color: var(--sak-badge-success-text, #166534);
+		box-shadow: var(--sak-badge-success-ring, var(--sak-badge-ring, none));
 	}
 
 	.sak-badge-warning {
 		background: var(--sak-badge-warning-bg, #fffbeb);
 		color: var(--sak-badge-warning-text, #92400e);
+		box-shadow: var(--sak-badge-warning-ring, var(--sak-badge-ring, none));
 	}
 
 	.sak-badge-danger {
 		background: var(--sak-badge-danger-bg, #fef2f2);
 		color: var(--sak-badge-danger-text, #991b1b);
+		box-shadow: var(--sak-badge-danger-ring, var(--sak-badge-ring, none));
 	}
 
 	.sak-badge-accent {
 		background: var(--sak-badge-accent-bg, #eef2ff);
 		color: var(--sak-badge-accent-text, #3730a3);
+		box-shadow: var(--sak-badge-accent-ring, var(--sak-badge-ring, none));
 	}
 
 	/*
@@ -110,6 +119,7 @@
 	.sak-badge-idle {
 		background: var(--sak-badge-idle-bg, #f8fafc);
 		color: var(--sak-badge-idle-text, #64748b);
+		box-shadow: var(--sak-badge-idle-ring, var(--sak-badge-ring, none));
 	}
 
 	/* A caller-defined tone; see the note at the top. The border is drawn only

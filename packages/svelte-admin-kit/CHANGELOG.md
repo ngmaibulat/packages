@@ -5,6 +5,40 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.9.0
+
+The second round of gaps from the audit of the app this kit came from: two new components, two
+extended ones, and the CSS the app was overriding from outside. **Nothing existing changes look**
+unless listed under Changed; every new token defaults to the old appearance.
+
+### Added
+
+- `Chip` (`./data`): a label as a pill, with an optional ×. `onremove` and `removeLabel` come
+  together (the type requires the label whenever the button exists). Badge's tones, `custom`
+  included; sizes `sm` (the entry chip) and `md` (the bordered read-out chip); `mono`. Types
+  `ChipTone`, `ChipSize`, `ChipProps`.
+- `Radio` and `RadioGroup` (`./controls`): a `<fieldset role="radiogroup">`, one option per row
+  (CheckboxGroup's rule), `bind:value`, options as data or `<Radio>` children, `legend`, `name`,
+  `help`, `error`, `disabled`, `required`. The arrow keys are the browser's own. A standalone
+  `Radio` takes `name` and `bind:group`. Type `RadioOption`.
+- `Alert`: `actions` snippet, and `ondismiss` + `dismissLabel` for a ✕.
+- `TextInput`: `reveal`, `revealLabel`, `hideLabel` — a show/hide toggle for `type="password"`.
+- `Button`: `underline="always"` for `variant="link"`; tokens `--sak-link-danger-text` and
+  `--sak-link-danger-text-hover` for `variant="link" tone="danger"`.
+- `--sak-badge-{neutral,info,success,warning,danger,accent,idle,muted}-ring`, each falling back to
+  `--sak-badge-ring` (`muted`: to its own edge).
+- The `./styles/input-surface.css` export, and `.sak-input`, `.sak-input-select`, `.sak-input-sm`,
+  `.sak-input-mono` documented as public classes.
+- Icons `eye` and `eyeOff` in `defaultIcons`.
+
+### Changed
+
+- `ChipList` and `ChipSummary` draw their chips with `Chip`. Their boxes are unchanged (checked
+  side by side with 0.8.0), with one fix: ChipList's × icon is drawn at its full size. Before,
+  the button's default padding squeezed it to about half its width.
+- `date`, `time` and `datetime-local` fields show the browser's picker icon. `appearance: none`
+  could hide it; it is now dimmed until hover or focus.
+
 ## 0.8.0
 
 Four gaps found by an audit of the app this kit came from: places where it still hand-wrote a

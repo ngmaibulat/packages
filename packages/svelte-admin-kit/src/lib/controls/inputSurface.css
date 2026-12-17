@@ -122,6 +122,31 @@
 	color: var(--sak-text-subtle, #64748b);
 }
 
+/*
+ * Date and time fields keep their picker icon.
+ *
+ * `appearance: none` above can take Chromium's calendar/clock indicator with
+ * it, and that icon is the only thing on the field that says "this opens a
+ * picker". It is put back here, dimmed until the field is hovered or focused,
+ * so a form of date fields does not read as a column of icons. Its colour
+ * follows the page's `color-scheme`, which is what darkens it in a dark theme.
+ */
+.sak-input::-webkit-calendar-picker-indicator {
+	display: block;
+	opacity: 0.65;
+	cursor: pointer;
+}
+
+.sak-input:hover::-webkit-calendar-picker-indicator,
+.sak-input:focus-visible::-webkit-calendar-picker-indicator {
+	opacity: 1;
+}
+
+.sak-input:disabled::-webkit-calendar-picker-indicator {
+	cursor: not-allowed;
+	opacity: 0.4;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.sak-input {
 		transition: none;
