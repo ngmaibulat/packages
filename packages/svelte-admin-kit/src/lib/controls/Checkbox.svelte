@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+
 	// A checkbox with its label, laid out as one clickable row.
 	//
 	// Deliberately NOT built on Field: a checkbox's label sits beside the
@@ -9,6 +11,10 @@
 	//
 	// `indeterminate` exists for "select all" headers, which the app currently
 	// fakes by leaving the box unchecked.
+	//
+	// `children` is a rich label (a name and a muted address, a code beside a
+	// description) for the rows where a plain string is not enough. It goes in
+	// the same <label>, so it is still the hit target and the accessible name.
 
 	let {
 		checked = $bindable(false),
@@ -21,6 +27,7 @@
 		value,
 		class: className = '',
 		onchange,
+		children,
 		...rest
 	}: {
 		checked?: boolean;
@@ -33,6 +40,8 @@
 		value?: string;
 		class?: string;
 		onchange?: (event: Event) => void;
+		/** A rich label, in place of `label`. */
+		children?: Snippet;
 		[key: string]: unknown;
 	} = $props();
 
@@ -55,9 +64,9 @@
 		{onchange}
 		{...rest}
 	/>
-	{#if label}
+	{#if children || label}
 		<label class="sak-check-label" class:sak-check-label-disabled={disabled} for={controlId}>
-			{label}
+			{#if children}{@render children()}{:else}{label}{/if}
 		</label>
 	{/if}
 	{#if help}

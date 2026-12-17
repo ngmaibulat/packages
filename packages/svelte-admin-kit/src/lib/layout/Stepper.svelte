@@ -15,17 +15,23 @@
 	// `app` is the default because that is the surface a kit consumer is more
 	// likely to be on; `auth` reads the `--sak-auth-*` family, which an app that
 	// has a sign-in console re-points and everybody else can ignore.
+	//
+	// `orientation` is the layout. `horizontal` (default) is a rail that turns
+	// vertical below 48rem; `vertical` is a column at every width, for a
+	// sidebar beside a multi-step form.
 
 	let {
 		steps = [],
 		current = 0,
 		variant = 'app',
+		orientation = 'horizontal',
 		class: className = ''
 	}: {
 		steps?: StepperStep[];
 		/** Index of the step in progress. Everything before it reads as done. */
 		current?: number;
 		variant?: 'app' | 'auth';
+		orientation?: 'horizontal' | 'vertical';
 		class?: string;
 	} = $props();
 
@@ -36,7 +42,7 @@
 	}
 </script>
 
-<ol class="sak-steps {className}" data-variant={variant}>
+<ol class="sak-steps {className}" data-variant={variant} data-orientation={orientation}>
 	{#each steps as step, index (step.label)}
 		{#if index > 0}
 			<li class="sak-step-sep" aria-hidden="true"></li>
@@ -137,6 +143,22 @@
 		border-radius: 9999px;
 		background: linear-gradient(90deg, var(--step-dot), var(--step-accent));
 		opacity: 0.45;
+	}
+
+	/* The column form. The same two rules as the narrow-screen ones below,
+	   written twice because a selector and a media query cannot share a rule. */
+	.sak-steps[data-orientation='vertical'] {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.sak-steps[data-orientation='vertical'] .sak-step-sep {
+		flex: 0 0 auto;
+		width: 2px;
+		min-width: 0;
+		height: 1.1rem;
+		margin-inline-start: 0.75rem;
+		background: linear-gradient(180deg, var(--step-dot), var(--step-accent));
 	}
 
 	@media (max-width: 48rem) {

@@ -8,6 +8,25 @@
 		count?: number | null;
 		title?: string;
 	};
+
+	/** One tab of the in-page mode (`mode="tabs"`). */
+	export type TabNavTab = {
+		key: string;
+		label: string;
+		count?: number | null;
+		title?: string;
+		disabled?: boolean;
+	};
+
+	/**
+	 * The ids that tie a tab to its panel in `mode="tabs"`. The strip gives each
+	 * tab `tab` as its id and `panel` as its `aria-controls`; the caller renders
+	 * the panel with `id={panel}`, `role="tabpanel"` and `aria-labelledby={tab}`.
+	 * Pass the same `prefix` as the strip's `idPrefix`.
+	 */
+	export function tabIds(prefix: string, key: string): { tab: string; panel: string } {
+		return { tab: `${prefix}-tab-${key}`, panel: `${prefix}-panel-${key}` };
+	}
 </script>
 
 <script lang="ts">
@@ -27,16 +46,78 @@
 	// component never imports a router: only the caller knows its own route
 	// shape, and a nested route whose parent path prefixes every sibling needs
 	// exact matching rather than a startsWith.
+	//
+	// `mode="tabs"` is the OTHER widget, for panels that live in this document
+	// (a record's Details / History / Comments): a real `role="tablist"` of
+	// buttons, with `aria-selected`, `aria-controls`, one tab in the Tab order
+	// and the arrow keys moving between them — the ARIA tabs pattern with
+	// automatic activation, since showing a panel here costs nothing. The panels
+	// are the caller's; `tabIds` gives both sides the same ids. Same look as the
+	// links, so a screen can switch from one mode to the other without changing.
 
 	let {
-		items,
+		items = [],
+		mode = 'links',
+		tabs = [],
+		value = $bindable(),
+		onselect,
+		idPrefix,
 		ariaLabel,
 		class: className = ''
 	}: {
-		items: TabNavItem[];
+		/** The links, for `mode="links"`. */
+		items?: TabNavItem[];
+		/** `links` (default): a nav of pages. `tabs`: an in-page tablist. */
+		mode?: 'links' | 'tabs';
+		/** The tabs, for `mode="tabs"`. */
+		tabs?: TabNavTab[];
+		/** The selected tab's key, for `mode="tabs"`. */
+		value?: string;
+		/** Fired with the key of the tab the user selected. */
+		onselect?: (key: string) => void;
+		/** Prefix for `tabIds`; pass the same one to the panels. */
+		idPrefix?: string;
 		ariaLabel?: string;
 		class?: string;
 	} = $props();
+
+	const uid = $props.id();
+	const prefix = $derived(idPrefix ?? uid);
+
+	function select(key: string) {
+		if (key === value) return;
+		value = key;
+		onselect?.(key);
+	}
+
+	function onTabKeydown(event: KeyboardEvent) {
+		const enabled = tabs.filter((tab) => !tab.disabled);
+		if (enabled.length === 0) return;
+		const at = enabled.findIndex((tab) => tab.key === value);
+		let next: number;
+		switch (event.key) {
+			case 'ArrowRight':
+				next = at < 0 ? 0 : (at + 1) % enabled.length;
+				break;
+			case 'ArrowLeft':
+				next = at < 0 ? enabled.length - 1 : (at - 1 + enabled.length) % enabled.length;
+				break;
+			case 'Home':
+				next = 0;
+				break;
+			case 'End':
+				next = enabled.length - 1;
+				break;
+			default:
+				return;
+		}
+		event.preventDefault();
+		const key = enabled[next].key;
+		select(key);
+		// preventScroll: the strip brings the tab into view itself (the effect
+		// below), and must not scroll the page to do it.
+		document.getElementById(tabIds(prefix, key).tab)?.focus({ preventScroll: true });
+	}
 
 	// The strip scrolls (see the CSS note below) but shows no scrollbar: a strip
 	// of 9-11 tabs overflows a narrow content width in a wordier locale, and a
@@ -63,7 +144,9 @@
 		// Reading `items` is what makes this re-run when the item set changes — a
 		// locale switch or a permission-gated tab appearing is exactly what changes
 		// the strip's width and which tab is active.
-		const count = items.length;
+		const count = mode === 'tabs' ? tabs.length : items.length;
+		// And `value`, so a tab selected by keyboard is scrolled into view too.
+		void value;
 		if (!el || count === 0) return;
 
 		// With no scrollbar an active tab past the edge would simply be invisible,
@@ -93,27 +176,63 @@
 	});
 </script>
 
-<nav
-	bind:this={strip}
-	onscroll={measure}
-	class="sak-tabs {className}"
-	class:sak-tabs-fade-start={fadeStart}
-	class:sak-tabs-fade-end={fadeEnd}
-	aria-label={ariaLabel}
->
-	{#each items as item (item.href)}
-		<a
-			href={item.href}
-			title={item.title}
-			class="sak-tab"
-			class:sak-tab-active={item.active}
-			aria-current={item.active ? 'page' : undefined}
-		>
-			{item.label}
-			{#if item.count}<span class="sak-tab-count">{item.count}</span>{/if}
-		</a>
-	{/each}
-</nav>
+{#if mode === 'tabs'}
+	<div
+		bind:this={strip}
+		onscroll={measure}
+		role="tablist"
+		tabindex="-1"
+		aria-label={ariaLabel}
+		aria-orientation="horizontal"
+		class="sak-tabs {className}"
+		class:sak-tabs-fade-start={fadeStart}
+		class:sak-tabs-fade-end={fadeEnd}
+		onkeydown={onTabKeydown}
+	>
+		{#each tabs as tab (tab.key)}
+			{@const ids = tabIds(prefix, tab.key)}
+			{@const selected = tab.key === value}
+			<button
+				type="button"
+				role="tab"
+				id={ids.tab}
+				aria-controls={ids.panel}
+				aria-selected={selected}
+				tabindex={selected ? 0 : -1}
+				title={tab.title}
+				disabled={tab.disabled}
+				class="sak-tab sak-tab-button"
+				class:sak-tab-active={selected}
+				onclick={() => select(tab.key)}
+			>
+				{tab.label}
+				{#if tab.count}<span class="sak-tab-count">{tab.count}</span>{/if}
+			</button>
+		{/each}
+	</div>
+{:else}
+	<nav
+		bind:this={strip}
+		onscroll={measure}
+		class="sak-tabs {className}"
+		class:sak-tabs-fade-start={fadeStart}
+		class:sak-tabs-fade-end={fadeEnd}
+		aria-label={ariaLabel}
+	>
+		{#each items as item (item.href)}
+			<a
+				href={item.href}
+				title={item.title}
+				class="sak-tab"
+				class:sak-tab-active={item.active}
+				aria-current={item.active ? 'page' : undefined}
+			>
+				{item.label}
+				{#if item.count}<span class="sak-tab-count">{item.count}</span>{/if}
+			</a>
+		{/each}
+	</nav>
+{/if}
 
 <style>
 	.sak-tabs {
@@ -199,7 +318,22 @@
 			color 120ms ease;
 	}
 
-	.sak-tab:hover {
+	/* The in-page tabs are buttons: undo the button chrome, keep the tab's. */
+	.sak-tab-button {
+		margin: 0;
+		border-width: 0 0 2px;
+		border-style: solid;
+		border-color: transparent;
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.sak-tab-button:disabled {
+		cursor: not-allowed;
+		opacity: var(--sak-disabled-opacity, 0.55);
+	}
+
+	.sak-tab:hover:not(:disabled) {
 		background: var(--sak-surface-strong, #f1f5f9);
 		color: var(--sak-foreground, #020617);
 		text-decoration: none;
@@ -213,7 +347,7 @@
 	}
 
 	.sak-tab-active,
-	.sak-tab-active:hover {
+	.sak-tab-active:hover:not(:disabled) {
 		color: var(--sak-selected-text, #1e40af);
 		border-bottom-color: currentColor;
 		background: transparent;

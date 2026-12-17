@@ -2,7 +2,7 @@
 	export type ButtonVariant =
 		'primary' | 'neutral' | 'secondary' | 'danger' | 'success' | 'warning' | 'ghost' | 'link';
 	export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
-	export type ButtonAppearance = 'solid' | 'outline' | 'soft';
+	export type ButtonAppearance = 'solid' | 'outline' | 'soft' | 'toggle';
 	export type ButtonShape = 'square' | 'circle';
 
 	/** The variants that have a box to fill. `ghost` and `link` do not. */
@@ -86,6 +86,11 @@
 		 * Fill style, independent of colour. Omitted, each variant uses the fill
 		 * it has always been drawn with (see DEFAULT_APPEARANCE). Ignored by
 		 * `ghost` and `link`, which have no box to fill.
+		 *
+		 * `toggle` is a pill that is on or off: pass `ariaPressed`, and the
+		 * pressed state draws in the selection colours. A filter flag ("Only
+		 * mine") is the case. It ignores `variant`'s colour on purpose — a toggle
+		 * says "selected", not "primary" or "danger".
 		 */
 		appearance?: ButtonAppearance;
 		/**
@@ -160,6 +165,7 @@
 		class:sak-btn-fill-solid={fill === 'solid'}
 		class:sak-btn-fill-outline={fill === 'outline'}
 		class:sak-btn-fill-soft={fill === 'soft'}
+		class:sak-btn-fill-toggle={fill === 'toggle'}
 		class:sak-btn-tone-danger={tone === 'danger'}
 		class:sak-btn-underline={variant === 'link' && underline === 'always'}
 		class:sak-btn-block={block}
@@ -184,6 +190,7 @@
 		class:sak-btn-fill-solid={fill === 'solid'}
 		class:sak-btn-fill-outline={fill === 'outline'}
 		class:sak-btn-fill-soft={fill === 'soft'}
+		class:sak-btn-fill-toggle={fill === 'toggle'}
 		class:sak-btn-tone-danger={tone === 'danger'}
 		class:sak-btn-underline={variant === 'link' && underline === 'always'}
 		class:sak-btn-block={block}
@@ -373,6 +380,25 @@
 		color: var(--btn-color-hover);
 	}
 
+	/* The toggle pill. `[aria-pressed='true']` is the whole state: the button
+	   already reports it to assistive tech, so the drawing reads the same fact
+	   rather than a second class that could disagree with it. */
+	.sak-btn-fill-toggle {
+		border-radius: var(--sak-radius-pill, 9999px);
+		background: var(--sak-secondary-bg, #ffffff);
+		border-color: var(--sak-secondary-border, #cbd5e1);
+		color: var(--sak-secondary-text, #0f172a);
+	}
+	.sak-btn-fill-toggle:hover:not(:disabled):not(.sak-btn-disabled) {
+		background: var(--sak-secondary-bg-hover, #f1f5f9);
+	}
+	.sak-btn-fill-toggle[aria-pressed='true'],
+	.sak-btn-fill-toggle[aria-pressed='true']:hover:not(:disabled):not(.sak-btn-disabled) {
+		background: var(--sak-selected-bg, #dbeafe);
+		border-color: color-mix(in srgb, var(--sak-selected-text, #1e40af) 35%, transparent);
+		color: var(--sak-selected-text, #1e40af);
+	}
+
 	/* `secondary` is the one role whose outline is a real surface rather than a
 	   tinted transparency — it is the default button, and it sits on cards that
 	   are themselves the page background. */
@@ -458,6 +484,8 @@
 	}
 	.sak-btn-fill-outline:disabled,
 	.sak-btn-fill-outline.sak-btn-disabled,
+	.sak-btn-fill-toggle:disabled,
+	.sak-btn-fill-toggle.sak-btn-disabled,
 	.sak-btn-ghost:disabled,
 	.sak-btn-ghost.sak-btn-disabled,
 	.sak-btn-link:disabled,

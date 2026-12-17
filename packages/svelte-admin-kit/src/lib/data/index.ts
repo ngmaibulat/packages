@@ -10,3 +10,4 @@ export { default as Tr } from './Tr.svelte';
 export { default as ChipSummary } from './ChipSummary.svelte';
 export { default as Chip } from './Chip.svelte';
 export type { ChipTone, ChipSize, ChipProps } from './Chip.svelte';
+export type { DataTableSort, DataTableSortDir } from './DataTable.svelte';

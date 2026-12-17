@@ -1,4 +1,6 @@
 <script lang="ts" generics="T extends string">
+	import type { Snippet } from 'svelte';
+
 	// A segmented control: N mutually-exclusive options rendered as one joined
 	// row. Replaces the eight different inline-ternary spellings the app grew
 	// for "this segment is the active one" (view switchers, log-level filters,
@@ -7,6 +9,11 @@
 	// Selection is reported through `onselect` rather than two-way binding so a
 	// caller that needs to reject or transform a choice can; callers that don't
 	// just assign in the handler.
+	//
+	// An option may carry an `icon` snippet, drawn before its label. With
+	// `iconOnly` the label is not drawn and becomes the segment's accessible
+	// name and tooltip instead, so an icon-only switcher still says what each
+	// segment is.
 
 	let {
 		options,
@@ -17,7 +24,16 @@
 		ariaLabel,
 		class: className = ''
 	}: {
-		options: { value: T; label: string; title?: string; disabled?: boolean }[];
+		options: {
+			value: T;
+			label: string;
+			title?: string;
+			disabled?: boolean;
+			/** Drawn before the label. */
+			icon?: Snippet;
+			/** Draw only the icon; the label becomes the accessible name. */
+			iconOnly?: boolean;
+		}[];
 		value: T;
 		onselect: (value: T) => void;
 		size?: 'xs' | 'sm' | 'md' | 'lg';
@@ -34,11 +50,13 @@
 			class="sak-group-item"
 			class:sak-group-item-active={option.value === value}
 			aria-pressed={option.value === value}
-			title={option.title}
+			title={option.title ?? (option.icon && option.iconOnly ? option.label : undefined)}
+			aria-label={option.icon && option.iconOnly ? option.label : undefined}
 			disabled={disabled || option.disabled}
 			onclick={() => onselect(option.value)}
 		>
-			{option.label}
+			{#if option.icon}{@render option.icon()}{/if}
+			{#if !(option.icon && option.iconOnly)}{option.label}{/if}
 		</button>
 	{/each}
 </div>
@@ -60,6 +78,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		gap: 0.35rem;
 		box-sizing: border-box;
 		border: 0;
 		background: transparent;

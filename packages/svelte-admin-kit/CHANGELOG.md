@@ -5,6 +5,27 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.10.0
+
+The last of the audit's gaps: the widgets the app's setup wizard, sign-in screen, record tabs
+and two tables still drew by hand. **Nothing existing changes look**; every addition is opt-in,
+and no theme token was added.
+
+### Added
+
+- `TabNav` `mode="tabs"`: an in-page tablist (`role="tab"` buttons, `aria-selected`,
+  `aria-controls`, roving `tabindex`, ←/→/Home/End with automatic activation), with
+  `tabs`, `bind:value`, `onselect` and `idPrefix`. `tabIds(prefix, key)` gives the panel ids;
+  type `TabNavTab`. `items` is now optional (it is only for `mode="links"`, still the default).
+- `DataTable`: `sortable` and `header` on a column, `sort` and `onsort` on the table — a header
+  button, `aria-sort` and a CSS arrow. Types `DataTableSort`, `DataTableSortDir`.
+- `Stepper` `orientation="vertical"`.
+- `PasswordPolicy`: `progress` on a rule, and `chips`, `chipsLabel`, `stateLabel`. Type
+  `PasswordChip`.
+- `ButtonGroup` option `icon` (snippet) and `iconOnly`.
+- `Checkbox` `children`, a rich label.
+- `Button` `appearance="toggle"`.
+
 ## 0.9.0
 
 The second round of gaps from the audit of the app this kit came from: two new components, two
