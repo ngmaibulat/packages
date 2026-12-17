@@ -22,11 +22,11 @@ dependency-free subpaths, so a bare import never drags Monaco or tiptap into you
 | Subpath | Contents |
 | --- | --- |
 | `.` | Re-exports `./icon`, `./controls`, `./layout`, `./feedback`, `./data`, `./overlay` |
-| `./controls` | `Button`, `ButtonGroup`, `Field`, `TextInput`, `Textarea`, `Select`, `Checkbox`, `CheckboxGroup`, `FileDropzone`, `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, plus `formatBytes`, `fileMatchesAccept`, `toColumnDrafts` |
-| `./layout` | `PageHeader` |
-| `./feedback` | `Alert`, `EmptyState` |
-| `./data` | `DataTable`, `Th`, `Td`, `Tr`, `Badge` |
-| `./overlay` | `Dialog`, `DialogBody`, `DialogFooter`, `ConfirmDialog` |
+| `./controls` | `Button`, `ButtonGroup`, `Field`, `TextInput`, `Textarea`, `Select`, `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `ChipList`, `FileDropzone`, `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, plus `formatBytes`, `fileMatchesAccept`, `toColumnDrafts`, `tabIds` |
+| `./layout` | `PageHeader`, `Stepper` |
+| `./feedback` | `Alert`, `EmptyState`, `PasswordPolicy` |
+| `./data` | `DataTable`, `Th`, `Td`, `Tr`, `RecordCard`, `Badge`, `Chip`, `ChipSummary` |
+| `./overlay` | `Dialog`, `DialogBody`, `DialogFooter`, `ConfirmDialog`, `Drawer`, `MultiSelectDialog`, `multiSelectDefaultFilter` |
 | `./icon` | `Icon`, `defaultIcons` |
 | `./editor` | `MarkdownEditor`, `MjmlSourceEditor`, `ensureMonacoConfigured`, `setMentionCandidates` — **needs `monaco-editor`** |
 | `./editor/format-markdown-tables` | `formatMarkdownTables`, `buildMarkdownTable` — dependency-free GFM table pretty-printer |
@@ -35,10 +35,11 @@ dependency-free subpaths, so a bare import never drags Monaco or tiptap into you
 | `./richtext/labels` | Overridable label catalogue for the rich-text editor |
 | `./richtext/content.css` | Stylesheet for rendered rich-text content |
 | `./styles/theme.css` | The `--sak-*` token sheet |
+| `./styles/input-surface.css` | The box behind `TextInput`, `Textarea` and `Select`; its classes `.sak-input`, `.sak-input-select`, `.sak-input-sm`, `.sak-input-mono` are public |
 
 ```svelte
 <script lang="ts">
-    import { Button, Field, TextInput } from '@aibulat/svelte-admin-kit/controls';
+    import { Button, TextInput } from '@aibulat/svelte-admin-kit/controls';
     import { PageHeader } from '@aibulat/svelte-admin-kit/layout';
 
     let name = $state('');
@@ -46,9 +47,8 @@ dependency-free subpaths, so a bare import never drags Monaco or tiptap into you
 
 <PageHeader title="Settings" subtitle="Account preferences" />
 
-<Field label="Display name" let:id>
-    <TextInput {id} bind:value={name} />
-</Field>
+<!-- TextInput wraps itself in a Field: label, help and error are props. -->
+<TextInput label="Display name" bind:value={name} />
 
 <Button variant="primary" onclick={save}>Save</Button>
 ```
@@ -143,8 +143,19 @@ app may already define.
   and strands per-row state on the wrong record.
 - **`DialogBody`/`DialogFooter` are components, not snippets.** A dialog that submits needs one
   `<form>` wrapping both, and `DialogBody` takes `as="form"` to be that form.
-- **`CheckboxGroup` has no column count.** A horizontal row of checkboxes is what it exists to
-  prevent.
+- **`CheckboxGroup` and `RadioGroup` have no column count.** One option per row, always: a
+  horizontal row of options is what they exist to prevent. Radios move with the browser's own
+  arrow keys.
+- **A removable chip must name its ×.** `Chip`'s `onremove` and `removeLabel` come together; the
+  types refuse one without the other. `Alert`'s `ondismiss`/`dismissLabel` follow the same rule.
+- **`TabNav` has two modes, because they are two widgets.** `links` (default) is a `<nav>` of
+  pages with `aria-current`; `tabs` is a real `role="tablist"` for panels in the same document,
+  with roving focus and arrow keys. `tabIds(prefix, key)` gives the tab and its panel matching ids.
+- **`DataTable` sorts nothing.** A `sortable` column gets a header button, `aria-sort` and an arrow;
+  `onsort(key)` hands the decision back, because the right order (nulls last, a status in
+  lifecycle order) is the caller's to know.
+- **The password reveal is one toggle.** A constant name plus `aria-pressed`, not a button whose
+  label flips between "Show" and "Hide"; pressing it leaves focus and the caret in the field.
 - **No i18n, no data fetching.** Both belong to the consuming app.
 
 ## Building it here
