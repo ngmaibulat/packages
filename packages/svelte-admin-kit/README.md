@@ -158,6 +158,36 @@ colour:
 }
 ```
 
+### Domain scales: the `custom` badge tone
+
+Eight tones cover judgements (`success`, `danger`, …), not domain scales: a work register with nine
+statuses or a category A–D needs more hues than that. `tone="custom"` reads
+`--sak-badge-custom-bg`, `--sak-badge-custom-text` and `--sak-badge-custom-border` (a whole
+`box-shadow` value, `none` by default). Set them on a class of your own and pass it as `class`, so
+the scale's colours live in your stylesheet next to the rest of your theme, dark mode included:
+
+```css
+.status-reviewing {
+	--sak-badge-custom-bg: var(--violet-bg);
+	--sak-badge-custom-text: var(--violet-text);
+}
+```
+
+```svelte
+<Badge tone="custom" class="status-reviewing">On review</Badge>
+```
+
+### Compact fields, table header bands, the alert confirm
+
+- `TextInput` and `Select` take `size="sm"`: Button's `sm` height, for a field inside dense content
+  (an inline-edit panel, a card, a table cell).
+- `--sak-table-head-bg` and `--sak-table-head-radius` give a `DataTable` header a tinted band with
+  rounded outer corners, for report-style tables. Both default to nothing.
+- `ConfirmDialog layout="alert"` drops the title bar and puts a toned disc beside the question
+  (`--sak-confirm-{,danger-,warning-}mark-{bg,text}`); pass a `mark` snippet to use your own icon. In
+  both layouts Cancel takes the initial focus, a backdrop click cancels, and nothing closes the dialog
+  while `busy`.
+
 The `--sak-` prefix is deliberate — it avoids colliding with any unprefixed custom properties
 (`--border`, `--surface`, etc.) your own app may already define.
 

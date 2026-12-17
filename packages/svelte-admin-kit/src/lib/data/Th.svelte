@@ -39,6 +39,20 @@
 		font-size: var(--sak-font-size-xs, 0.75rem);
 		font-weight: 600;
 		color: var(--sak-table-head-text, #64748b);
+		/* A tinted header band, for report-style tables. Transparent by default,
+		   so a plain table looks exactly as it did. */
+		background: var(--sak-table-head-bg, transparent);
+	}
+
+	/* The band's outer corners. `0` by default; set together with a head
+	   background, since a radius on a transparent band draws nothing. */
+	.sak-th:first-child {
+		border-start-start-radius: var(--sak-table-head-radius, 0);
+		border-end-start-radius: var(--sak-table-head-radius, 0);
+	}
+	.sak-th:last-child {
+		border-start-end-radius: var(--sak-table-head-radius, 0);
+		border-end-end-radius: var(--sak-table-head-radius, 0);
 	}
 
 	/* `start`/`end` rather than left/right so a right-to-left locale flips with

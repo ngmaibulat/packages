@@ -79,6 +79,19 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/*
+ * The compact size, for a control that sits inside dense content rather than
+ * in a form: an inline-edit field in a side panel, a card, a table cell. It is
+ * Button's `sm` step, so a compact field and a compact button beside it still
+ * share one height.
+ */
+.sak-input-sm {
+	min-height: var(--sak-height-sm, 2rem);
+	border-radius: var(--sak-radius-sm, 0.5rem);
+	padding: 0.25rem var(--sak-pad-x-xs, 0.5rem);
+	font-size: var(--sak-font-size-sm, 0.8125rem);
+}
+
 /* The select gets its own chevron: `appearance: none` above removes the
    platform one, and without a replacement a select is indistinguishable from a
    text input — which is exactly how the app rendered all 108 of them. */
@@ -94,6 +107,15 @@
 		0.35rem 0.35rem,
 		0.35rem 0.35rem;
 	background-repeat: no-repeat;
+}
+
+/* After `.sak-input-sm`, whose `padding` shorthand would otherwise take the
+   chevron's room back. */
+.sak-input-select.sak-input-sm {
+	padding-right: 1.75rem;
+	background-position:
+		calc(100% - 0.95rem) calc(50% + 0.1rem),
+		calc(100% - 0.6rem) calc(50% + 0.1rem);
 }
 
 .sak-input-select:disabled {
