@@ -28,12 +28,17 @@ deliberately still outside.
   where tables actually differ. Pass `key` whenever rows can be reordered, filtered or removed.
   Pass `loading` so the table does not assert "there is nothing here" before it has been told,
   and `card` (rendering a `RecordCard`) to get the responsive table→cards swap described under
-  "Breakpoints".
+  "Breakpoints". `ChipSummary` is the read-only half of a multi-selection: the first few names
+  as chips, "+N more", and a slot for the button that changes them.
 - **`./overlay`** — `Dialog`, `DialogBody`, `DialogFooter`, `ConfirmDialog`, `Drawer`, over the native
   `<dialog>` element (which already gives focus trapping, page inertness, Escape-to-close and
   top-layer stacking). The body and footer are separate components rather than snippets so a
   dialog that submits can wrap both in one `<form>`; `DialogBody` also takes `as="form"` to be
-  that form itself.
+  that form itself. `MultiSelectDialog` chooses several items from a long list: search and
+  checkboxes on one side, the chosen items on the other (tabs on a narrow screen). It edits a
+  draft and hands it back only on Apply, and draws at most `cap` results (100) so a large
+  directory never becomes a thousand rows. The matching, capping and draft moves are exported
+  pure (`multiSelectDefaultFilter` and the `MultiSelectItem`/`MultiSelectFilter` types).
 - **`./icon`** — `Icon`, a lightweight inline-SVG icon component driven by a caller-supplied
   icon registry (`Record<string, string>` of raw inner-`<svg>` path markup), plus
   `defaultIcons`, a small generic set of UI-chrome icons (menu, close, search, arrows, info,
