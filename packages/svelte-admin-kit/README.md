@@ -234,6 +234,26 @@ to `app`.
 - `date`, `time` and `datetime-local` fields keep the browser's picker icon (it is dimmed until
   the field is hovered or focused, and follows `color-scheme`).
 
+### In-page tabs, sortable tables, the sidebar stepper, password progress (0.10.0)
+
+- `TabNav mode="tabs"` is the in-page widget: `role="tablist"` of buttons, `bind:value`,
+  `onselect`, one tab in the Tab order, ←/→ (wrapping, skipping disabled tabs), Home and End,
+  automatic activation. The panels are yours: give each `id`, `role="tabpanel"` and
+  `aria-labelledby` from `tabIds(idPrefix, key)`, with the strip's own `idPrefix`. The default
+  `mode="links"` is unchanged and is still the right one when each tab is its own page.
+- `DataTable`: a column with `sortable: true` gets a header button when the table has `onsort`;
+  `sort: { key, dir }` puts `aria-sort` and an arrow on that column. The table never sorts rows
+  itself. `header` (a snippet) replaces a column's label, for a select-all checkbox; such a
+  column is never a sort button.
+- `Stepper orientation="vertical"` is a column at every width, for a sidebar. The default still
+  rotates below 48rem.
+- `PasswordPolicy`: a rule's `progress: { current, total }` shows as `5/12`; `chips` adds a
+  character-class row (`label`, `met`, `srLabel` for a glyph like `a-z`), named by `chipsLabel`;
+  `stateLabel(ok)` gives every row and chip a spoken "met"/"not met".
+- `ButtonGroup` options take an `icon` snippet (and `iconOnly`, which keeps the label as the
+  name and tooltip); `Checkbox` takes `children` as a rich label; `Button appearance="toggle"` is
+  an on/off pill drawn from `ariaPressed`, in the `--sak-selected-*` colours.
+
 ### Public classes: the input surface
 
 `@aibulat/svelte-admin-kit/styles/input-surface.css` is the stylesheet behind `TextInput`,
@@ -257,7 +277,7 @@ parses and then matches nothing, forever, which is worse than a number.
 
 - **40rem** — the phone breakpoint. `DataTable` swaps its rows for the `card` snippet's
   `RecordCard`s, and `ColumnListEditor` stacks.
-- **48rem** — `Stepper` rotates to vertical.
+- **48rem** — `Stepper` rotates to vertical (`orientation="vertical"` is vertical at every width).
 
 `DataTable` renders **both** layouts into the DOM at all times and lets CSS choose. A
 `matchMedia` listener picking one to mount shows the wrong layout for a frame after every

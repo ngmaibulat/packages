@@ -1,16 +1,29 @@
 <script module lang="ts">
+	import type { Snippet } from 'svelte';
+
 	export type DataTableColumn = {
-		/** Stable key for the {#each}. Not rendered. */
+		/** Stable key for the {#each}, and what `onsort` receives. Not rendered. */
 		key: string;
+		/** The column's name. Rendered unless `header` replaces it. */
 		label: string;
 		align?: 'start' | 'end' | 'center';
 		nowrap?: boolean;
 		width?: string;
+		/** Draw the header as a sort button. Needs the table's `onsort`. */
+		sortable?: boolean;
+		/**
+		 * Header content in place of `label` — a select-all checkbox, an icon.
+		 * A column with `header` is not sortable: a control inside a button is
+		 * not something a browser lets anyone click.
+		 */
+		header?: Snippet<[DataTableColumn]>;
 	};
+
+	export type DataTableSortDir = 'asc' | 'desc';
+	export type DataTableSort = { key: string; dir: DataTableSortDir };
 </script>
 
 <script lang="ts" generics="T">
-	import type { Snippet } from 'svelte';
 	import Th from './Th.svelte';
 
 	// A scrollable table with a declared header.
@@ -42,6 +55,13 @@
 	// it belonged to is off the left edge. It is OPTIONAL, and a table that
 	// passes none keeps exactly the behaviour it had, so a screenful of tables
 	// can be migrated one at a time rather than in a flag day.
+	//
+	// Sorting is a HEADER concern here and nothing more. A `sortable` column's
+	// header becomes a button that calls `onsort(key)`, and the column named by
+	// `sort` gets `aria-sort` and an arrow. Which way that moves, and the rows
+	// themselves, stay with the caller: most of these tables sort on the server
+	// or by a rule (nulls last, a status in lifecycle order) that a generic
+	// comparator would get wrong.
 
 	let {
 		columns,
@@ -55,7 +75,9 @@
 		caption,
 		bordered = true,
 		class: className = '',
-		empty
+		empty,
+		sort = null,
+		onsort
 	}: {
 		columns: DataTableColumn[];
 		rows: T[];
@@ -88,7 +110,16 @@
 		class?: string;
 		/** Richer empty content, when a sentence is not enough. Wins over `emptyMessage`. */
 		empty?: Snippet;
+		/** The current sort, shown on its column. `null`: unsorted. */
+		sort?: DataTableSort | null;
+		/** A sortable header was pressed. The caller decides the new direction and sorts. */
+		onsort?: (key: string) => void;
 	} = $props();
+
+	function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefined {
+		if (!sort || sort.key !== column.key) return undefined;
+		return sort.dir === 'asc' ? 'ascending' : 'descending';
+	}
 </script>
 
 <!--
@@ -124,8 +155,29 @@
 		<thead>
 			<tr>
 				{#each columns as column (column.key)}
-					<Th align={column.align} nowrap={column.nowrap} width={column.width}>
-						{column.label}
+					<Th
+						align={column.align}
+						nowrap={column.nowrap}
+						width={column.width}
+						aria-sort={ariaSort(column)}
+					>
+						{#if column.header}
+							{@render column.header(column)}
+						{:else if column.sortable && onsort}
+							{@const dir = sort?.key === column.key ? sort.dir : null}
+							<button
+								type="button"
+								class="sak-th-sort"
+								class:sak-th-sort-asc={dir === 'asc'}
+								class:sak-th-sort-desc={dir === 'desc'}
+								onclick={() => onsort?.(column.key)}
+							>
+								{column.label}
+								<span class="sak-th-sort-arrow" aria-hidden="true"></span>
+							</button>
+						{:else}
+							{column.label}
+						{/if}
 					</Th>
 				{/each}
 			</tr>
@@ -177,6 +229,82 @@
 		text-align: start;
 		font-size: var(--sak-font-size-sm, 0.75rem);
 		color: var(--sak-text-muted, #475569);
+	}
+
+	/* The header as a button: the header's own type, a full-height hit target,
+	   and an arrow drawn in CSS so it needs no icon. Unsorted columns show a
+	   faint double arrow, so a reader can see which columns sort at all. */
+	.sak-th-sort {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		margin: -0.25rem -0.35rem;
+		padding: 0.25rem 0.35rem;
+		border: 0;
+		border-radius: var(--sak-radius-sm, 0.5rem);
+		background: transparent;
+		font: inherit;
+		color: inherit;
+		text-align: inherit;
+		cursor: pointer;
+	}
+
+	.sak-th-sort:hover {
+		color: var(--sak-foreground, #020617);
+		background: var(--sak-surface-strong, #f1f5f9);
+	}
+
+	.sak-th-sort:focus-visible {
+		outline: var(--sak-focus-ring-width, 2px) solid var(--sak-focus-ring, #94a3b8);
+		outline-offset: 0;
+	}
+
+	.sak-th-sort-arrow {
+		position: relative;
+		flex: none;
+		width: 0.5rem;
+		height: 0.7rem;
+		opacity: 0.35;
+	}
+
+	.sak-th-sort-arrow::before,
+	.sak-th-sort-arrow::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		border-inline: 0.25rem solid transparent;
+	}
+
+	/* ▲ on top, ▼ underneath. */
+	.sak-th-sort-arrow::before {
+		top: 0;
+		border-bottom: 0.28rem solid currentColor;
+	}
+
+	.sak-th-sort-arrow::after {
+		bottom: 0;
+		border-top: 0.28rem solid currentColor;
+	}
+
+	.sak-th-sort-asc .sak-th-sort-arrow,
+	.sak-th-sort-desc .sak-th-sort-arrow {
+		opacity: 1;
+	}
+
+	.sak-th-sort-asc .sak-th-sort-arrow::after,
+	.sak-th-sort-desc .sak-th-sort-arrow::before {
+		display: none;
+	}
+
+	.sak-th-sort-asc .sak-th-sort-arrow::before,
+	.sak-th-sort-desc .sak-th-sort-arrow::after {
+		top: 0.2rem;
+		bottom: auto;
+	}
+
+	.sak-th-sort-asc,
+	.sak-th-sort-desc {
+		color: var(--sak-foreground, #020617);
 	}
 
 	.sak-table-empty-row {
