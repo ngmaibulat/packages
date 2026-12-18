@@ -18,11 +18,13 @@ deliberately still outside.
   comma-separated text box gives no feedback about what was parsed and no per-value validation.
 - **`./layout`** — `PageHeader` (the `<h1>` + subtitle + actions block a screen opens with) and
   `Stepper`, a static progress rail for a multi-step form.
-- **`./feedback`** — `Alert`, `EmptyState` and `PasswordPolicy`. `Alert` has four tones (`info`, `success`,
+- **`./feedback`** — `Alert`, `EmptyState`, `PasswordPolicy` and `Toast`. `Alert` has four tones (`info`, `success`,
   `warning`, `error`) and two sizes. **`live` defaults to `false`**: an `alert`/`status` role
   on a message that is already on screen at load makes a screen reader announce every standing
   caveat before the user has done anything, which is worse than silence. Set it only where the
-  message appears _in response_ to an action.
+  message appears _in response_ to an action. `Toast` is the message whose screen has moved on
+  ("Row deleted — Undo"): one optional action, a ✕, and a timer that stops while the pointer or
+  focus is on it. It is not in the top layer, so show it after a modal dialog closes.
 - **`./data`** — `DataTable` (+ `Th`, `Td`, `Tr`, `RecordCard`) and `Badge`. `DataTable` owns
   three things and no more: the horizontal-scroll wrapper, the header row declared by
   `columns`, and the "no rows" row — whose `colspan` comes from `columns.length` rather than a
@@ -36,7 +38,8 @@ deliberately still outside.
   Badge's tones, and two sizes (`sm`, the entry chip; `md`, the bordered read-out chip).
 - **`./overlay`** — `Dialog`, `DialogBody`, `DialogFooter`, `ConfirmDialog`, `Drawer`, over the native
   `<dialog>` element (which already gives focus trapping, page inertness, Escape-to-close and
-  top-layer stacking). The body and footer are separate components rather than snippets so a
+  top-layer stacking). `Drawer` takes `side="end"` and a `width` to be a record side sheet
+  instead of the navigation drawer. The body and footer are separate components rather than snippets so a
   dialog that submits can wrap both in one `<form>`; `DialogBody` also takes `as="form"` to be
   that form itself. `MultiSelectDialog` chooses several items from a long list: search and
   checkboxes on one side, the chosen items on the other (tabs on a narrow screen). It edits a

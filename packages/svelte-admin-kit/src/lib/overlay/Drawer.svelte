@@ -19,11 +19,20 @@
 	// `open` is the only way to drive it — unlike Dialog, which grew that prop
 	// second and has to keep the element handle working. A drawer is opened from
 	// a nav button that already holds the boolean.
+	//
+	// `side` and `width` (0.11.0) make the same panel a record side sheet: the
+	// navigation drawer is the start edge at 20rem, a record opened from a table
+	// row is the end edge and wider. Both stay modal on purpose — a side sheet
+	// that leaves the table behind it clickable is two focus contexts at once,
+	// and the reader loses which one the keyboard is in. `width` is any CSS
+	// length; it is still capped at 84vw for the scrim strip's reason below.
 
 	let {
 		open = $bindable(false),
 		title,
 		closeLabel,
+		side = 'start',
+		width = '20rem',
 		class: className = '',
 		onclose,
 		children
@@ -33,6 +42,10 @@
 		title?: string;
 		/** Accessible name for the close button — the glyph has none. */
 		closeLabel: string;
+		/** The edge the panel is anchored to. `start` (the default) is the navigation drawer. */
+		side?: 'start' | 'end';
+		/** The panel width, any CSS length. Never wider than 84vw. */
+		width?: string;
 		class?: string;
 		onclose?: () => void;
 		children: Snippet;
@@ -60,12 +73,12 @@
 
 <dialog
 	bind:this={el}
-	class="sak-drawer {className}"
+	class="sak-drawer sak-drawer-{side} {className}"
 	onclose={handleClose}
 	onclick={handleClick}
 	aria-label={title}
 >
-	<div class="sak-drawer-panel">
+	<div class="sak-drawer-panel" style:width="min({width}, 84vw)">
 		<div class="sak-drawer-head">
 			{#if title}<h2>{title}</h2>{/if}
 			<button type="button" class="sak-drawer-x" aria-label={closeLabel} onclick={handleClose}>
@@ -110,10 +123,20 @@
 		   not exist. */
 		width: min(20rem, 84vw);
 		height: 100%;
+		margin-inline-end: auto;
 		background: var(--sak-surface, #ffffff);
 		color: var(--sak-foreground, #020617);
 		border-inline-end: 1px solid var(--sak-border, #e2e8f0);
 		box-shadow: var(--sak-dialog-shadow, 0 25px 50px -12px rgb(15 23 42 / 0.25));
+	}
+
+	/* The end edge: the panel moves over and the border, the safe-area insets and
+	   the slide all mirror. The element itself stays the full viewport, so the
+	   scrim is clickable on the start side instead. */
+	.sak-drawer-end .sak-drawer-panel {
+		margin-inline: auto 0;
+		border-inline-end: 0;
+		border-inline-start: 1px solid var(--sak-border, #e2e8f0);
 	}
 
 	.sak-drawer-head {
@@ -126,6 +149,11 @@
 		padding: calc(0.75rem + env(safe-area-inset-top)) 0.75rem 0.75rem
 			calc(1rem + env(safe-area-inset-left));
 		border-bottom: 1px solid var(--sak-border, #e2e8f0);
+	}
+
+	.sak-drawer-end .sak-drawer-head {
+		padding: calc(0.75rem + env(safe-area-inset-top)) calc(0.75rem + env(safe-area-inset-right))
+			0.75rem 1rem;
 	}
 
 	h2 {
@@ -169,6 +197,11 @@
 			calc(0.75rem + env(safe-area-inset-bottom));
 	}
 
+	.sak-drawer-end .sak-drawer-body {
+		padding: 0.75rem calc(0.75rem + env(safe-area-inset-right))
+			calc(0.75rem + env(safe-area-inset-bottom)) 0.75rem;
+	}
+
 	/*
 	 * THE SLIDE.
 	 *
@@ -188,6 +221,10 @@
 		.sak-drawer[open] .sak-drawer-panel {
 			translate: -100% 0;
 		}
+
+		.sak-drawer-end[open] .sak-drawer-panel {
+			translate: 100% 0;
+		}
 	}
 
 	.sak-drawer::backdrop {
@@ -206,7 +243,7 @@
 
 	/*
 	 * Reduced motion gets a drawer that is simply there. This animation has no
-	 * informational content to preserve — it says "from the left" and nothing
+	 * informational content to preserve — it says "from that edge" and nothing
 	 * else — so removing it outright is the correct substitution rather than a
 	 * degradation.
 	 */
