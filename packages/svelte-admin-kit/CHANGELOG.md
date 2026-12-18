@@ -5,6 +5,24 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.11.0
+
+A side sheet and a short message that goes away by itself, both for an app's own tables: a
+record opened from a row, and "Row deleted — Undo". **Nothing existing changes look**, and no
+theme token was added.
+
+### Added
+
+- `Drawer` `side` (`start`, the default, or `end`) and `width` (any CSS length, default `20rem`,
+  still capped at 84vw). The end edge mirrors the border, the safe-area insets and the slide.
+- `Toast` (`./feedback`): a message with an optional action (`actionLabel` + `onaction`) and ✕
+  (`closeLabel`), `tone` (`neutral`, `success`, `error`), `placement` (`bottom`, `bottom-end`)
+  and `duration` (ms, default 6000; 0 keeps it open). The timer stops while the pointer is over
+  it or focus is inside it. The live region is always in the DOM, so the message is announced;
+  an `error` is announced assertively. `onclose` gets the reason: `timeout`, `dismiss` or
+  `action`. Types `ToastTone`, `ToastPlacement`, `ToastCloseReason`.
+- Icons `check` and `alertCircle` in `defaultIcons`.
+
 ## 0.10.0
 
 The last of the audit's gaps: the widgets the app's setup wizard, sign-in screen, record tabs

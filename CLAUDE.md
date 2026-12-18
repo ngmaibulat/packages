@@ -24,7 +24,7 @@ A **pnpm workspace** (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `examples/*
 - `packages/installer` → `@aibulat/installer`, Ubuntu provisioning scripts (`bin`: `i-ubuntu-mysql`, `i-ubuntu-vim`, `c-vim`, `gen-pw`).
 - `packages/ctl-ufw` → `@aibulat/ctl-ufw`, configures ufw from a JSON port list (`bin`: `ctl-ufw`). **Directory name is `ctl-ufw`, not `ufw`** — the release tag is derived from the basename.
 - `packages/create-tsreact` → **`create-tsreact`**, a TypeScript/React scaffolder (`bin`: `create-tsreact`). The other unscoped member, and the only one whose name *must* stay unscoped. Moved in from its own repo, which was itself a four-package workspace — see **The unscoped members** below.
-- `packages/svelte-admin-kit` → `@aibulat/svelte-admin-kit`, a Svelte 5 admin-UI component library (39 components, 16 subpath exports). **The one member that does not build with tsdown** — see **The `svelte-package` exception** below. Moved in from the `siem-tracker` repo; never published from there.
+- `packages/svelte-admin-kit` → `@aibulat/svelte-admin-kit`, a Svelte 5 admin-UI component library (40 components, 16 subpath exports). **The one member that does not build with tsdown** — see **The `svelte-package` exception** below. Moved in from the `siem-tracker` repo; never published from there.
 - `apps/docs` → the VitePress documentation site, deployed to GitHub Pages at `https://ngmaibulat.github.io/packages/`. Private, never published to npm.
 - `examples/table` — workspace member, `private`, not published.
 - `examples/vt` — a Deno scratch experiment (`deno task dev`) using `@sigma/pty-ffi`. No `package.json`, so pnpm skips it; not published.

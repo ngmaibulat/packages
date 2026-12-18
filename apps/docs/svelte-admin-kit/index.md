@@ -24,7 +24,7 @@ dependency-free subpaths, so a bare import never drags Monaco or tiptap into you
 | `.` | Re-exports `./icon`, `./controls`, `./layout`, `./feedback`, `./data`, `./overlay` |
 | `./controls` | `Button`, `ButtonGroup`, `Field`, `TextInput`, `Textarea`, `Select`, `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `ChipList`, `FileDropzone`, `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, plus `formatBytes`, `fileMatchesAccept`, `toColumnDrafts`, `tabIds` |
 | `./layout` | `PageHeader`, `Stepper` |
-| `./feedback` | `Alert`, `EmptyState`, `PasswordPolicy` |
+| `./feedback` | `Alert`, `EmptyState`, `PasswordPolicy`, `Toast` |
 | `./data` | `DataTable`, `Th`, `Td`, `Tr`, `RecordCard`, `Badge`, `Chip`, `ChipSummary` |
 | `./overlay` | `Dialog`, `DialogBody`, `DialogFooter`, `ConfirmDialog`, `Drawer`, `MultiSelectDialog`, `multiSelectDefaultFilter` |
 | `./icon` | `Icon`, `defaultIcons` |
