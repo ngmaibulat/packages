@@ -56,7 +56,10 @@ deliberately still outside.
   as the markdown editor's default document-formatting provider.
 - **`./richtext-editor`** — `RichTextEditor`, a tiptap-based rich-text editor (tables,
   callouts, resizable images, `@`-mentions, emoji, slash menu), with its labels
-  overridable via `./richtext/labels`.
+  overridable via `./richtext/labels`. For a shared (Yjs) document pass the Collaboration
+  extension in `extensions` and set `collaboration`; `editable={false}` shows it read-only.
+  The kit does not depend on Yjs: the app brings `yjs` and `@tiptap/extension-collaboration`
+  at the same tiptap version as the kit.
 - **`./richtext`** — the framework-agnostic half of the same kit: `buildRichtextExtensions`
   and the `RICHTEXT_NODE_TYPES`/`RICHTEXT_MARK_TYPES` allowlists, so a **server** can render
   and sanitise the editor's documents against the exact same schema the client wrote them

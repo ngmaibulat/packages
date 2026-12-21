@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
-	import { Editor } from '@tiptap/core';
+	import { Editor, type AnyExtension } from '@tiptap/core';
 	import type { EditorView } from '@tiptap/pm/view';
 	import {
 		buildRichtextExtensions,
@@ -32,10 +32,17 @@
 		entityTrigger = '[[',
 		placeholder,
 		uploadImage,
-		labels
+		labels,
+		extensions = [],
+		collaboration = false,
+		editable = true
 	}: {
-		/** Stringified tiptap JSON ('' ⇒ empty document). */
-		value: string;
+		/**
+		 * Stringified tiptap JSON ('' ⇒ empty document). Ignored when
+		 * `collaboration` is on: the document then lives in the shared state the
+		 * Collaboration extension is bound to.
+		 */
+		value?: string;
 		dark?: boolean;
 		onChange: (json: string) => void;
 		mentionCandidates?: { id: string; name: string; kind?: string }[];
@@ -54,6 +61,21 @@
 		/** Absent ⇒ image paste/drop/picker is disabled (S3 not configured). */
 		uploadImage?: (file: File) => Promise<{ id: string; url: string }>;
 		labels?: Partial<RichtextLabels>;
+		/**
+		 * Extra tiptap extensions, added after the kit's own (e.g. Collaboration
+		 * and CollaborationCaret). Read once, when the editor is created.
+		 */
+		extensions?: AnyExtension[];
+		/**
+		 * The document is a shared one (Yjs, through an extension in
+		 * `extensions`): the editor sets no content of its own, never replaces it
+		 * from `value`, and leaves StarterKit's undo out — the Collaboration
+		 * extension's undo takes its place, so the toolbar buttons still work.
+		 * Read once, when the editor is created.
+		 */
+		collaboration?: boolean;
+		/** `false` shows the document read-only, without the toolbar. */
+		editable?: boolean;
 	} = $props();
 
 	const L = $derived(resolveRichtextLabels(labels));
@@ -83,7 +105,7 @@
 	// Deliberately the initial value only — this is the echo guard the value
 	// $effect below compares against, not a reactive mirror.
 	// svelte-ignore state_referenced_locally
-	let lastEmitted = value;
+	let lastEmitted = value ?? '';
 
 	function parseContent(json: string): object {
 		if (!json) return { type: 'doc', content: [{ type: 'paragraph' }] };
@@ -200,7 +222,8 @@
 							]
 						: [],
 					mentionKinds,
-					emojiSuggestion: buildEmojiSuggestion(L)
+					emojiSuggestion: buildEmojiSuggestion(L),
+					undoRedo: !collaboration
 				}),
 				buildSlashExtension(L, {
 					promptLink: () => window.prompt(L.linkPrompt),
@@ -208,9 +231,11 @@
 						if (uploadImage) fileInput?.click();
 						else uploadError = L.imageUploadDisabled;
 					}
-				})
+				}),
+				...extensions
 			],
-			content: parseContent(value),
+			...(collaboration ? {} : { content: parseContent(value ?? '') }),
+			editable,
 			editorProps: { handlePaste, handleDrop },
 			onUpdate: ({ editor: current }) => {
 				lastEmitted = JSON.stringify(current.getJSON());
@@ -230,10 +255,16 @@
 	// External value updates (draft restored, form reset) — guarded against the
 	// editor's own onUpdate echo, same feedback-loop pattern as MarkdownEditor.
 	$effect(() => {
-		if (editor && value !== lastEmitted) {
-			lastEmitted = value;
-			editor.commands.setContent(parseContent(value));
+		if (collaboration) return;
+		const next = value ?? '';
+		if (editor && next !== lastEmitted) {
+			lastEmitted = next;
+			editor.commands.setContent(parseContent(next));
 		}
+	});
+
+	$effect(() => {
+		if (editor && editor.isEditable !== editable) editor.setEditable(editable);
 	});
 
 	export function focus(): void {
@@ -445,44 +476,46 @@
 	});
 </script>
 
-<div class="rt-editor" class:rt-dark={dark}>
-	<div class="rt-toolbar" role="toolbar">
-		{#each toolbarGroups as group, gi (gi)}
-			{#if gi > 0}<span class="rt-tb-sep"></span>{/if}
-			{#each group as button (button.key)}
-				{@const active = button.isActive?.() ?? false}
-				<Button
-					variant="ghost"
-					size="sm"
-					shape="square"
-					class="rt-tb-tone-{button.tone}{active ? ' rt-tb-active' : ''}"
-					disabled={button.isDisabled?.() ?? false}
-					title={button.title}
-					ariaLabel={button.title}
-					ariaPressed={button.isActive ? active : undefined}
-					onclick={button.run}
-				>
-					<Icon name={button.icon} registry={richtextIcons} />
-				</Button>
+<div class="rt-editor" class:rt-dark={dark} class:rt-readonly={!editable}>
+	{#if editable}
+		<div class="rt-toolbar" role="toolbar">
+			{#each toolbarGroups as group, gi (gi)}
+				{#if gi > 0}<span class="rt-tb-sep"></span>{/if}
+				{#each group as button (button.key)}
+					{@const active = button.isActive?.() ?? false}
+					<Button
+						variant="ghost"
+						size="sm"
+						shape="square"
+						class="rt-tb-tone-{button.tone}{active ? ' rt-tb-active' : ''}"
+						disabled={button.isDisabled?.() ?? false}
+						title={button.title}
+						ariaLabel={button.title}
+						ariaPressed={button.isActive ? active : undefined}
+						onclick={button.run}
+					>
+						<Icon name={button.icon} registry={richtextIcons} />
+					</Button>
+				{/each}
 			{/each}
-		{/each}
-	</div>
-	{#if highlightOpen}
-		<div class="rt-hl-palette" role="group" aria-label={L.highlight}>
-			{#each HIGHLIGHT_COLORS as color (color)}
-				<button
-					type="button"
-					class="rt-hl-swatch rt-hl rt-hl-{color}"
-					title={L[HIGHLIGHT_LABEL_KEY[color]]}
-					aria-label={L[HIGHLIGHT_LABEL_KEY[color]]}
-					aria-pressed={editor?.isActive('highlight', { color }) ?? false}
-					onclick={() => applyHighlight(color)}
-				></button>
-			{/each}
-			<button type="button" class="rt-hl-remove" onclick={() => applyHighlight(null)}
-				>{L.highlightRemove}</button
-			>
 		</div>
+		{#if highlightOpen}
+			<div class="rt-hl-palette" role="group" aria-label={L.highlight}>
+				{#each HIGHLIGHT_COLORS as color (color)}
+					<button
+						type="button"
+						class="rt-hl-swatch rt-hl rt-hl-{color}"
+						title={L[HIGHLIGHT_LABEL_KEY[color]]}
+						aria-label={L[HIGHLIGHT_LABEL_KEY[color]]}
+						aria-pressed={editor?.isActive('highlight', { color }) ?? false}
+						onclick={() => applyHighlight(color)}
+					></button>
+				{/each}
+				<button type="button" class="rt-hl-remove" onclick={() => applyHighlight(null)}
+					>{L.highlightRemove}</button
+				>
+			</div>
+		{/if}
 	{/if}
 	<div class="rt-content" bind:this={container}></div>
 	{#if uploadError}
