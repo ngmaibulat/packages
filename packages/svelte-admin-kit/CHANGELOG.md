@@ -5,6 +5,24 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.12.0
+
+A rich-text editor that can edit a shared document. **Nothing existing changes**: every
+addition is opt-in, and no theme token was added. The kit gets no new dependency.
+
+### Added
+
+- `RichTextEditor` `extensions`: tiptap extensions added after the kit's own, for example
+  `Collaboration` bound to a `Y.Doc`. Read once, when the editor is created.
+- `RichTextEditor` `collaboration`: the document lives in shared state, so the editor sets no
+  content of its own, never replaces it from `value`, and leaves StarterKit's undo out. The
+  Collaboration extension's undo takes its place, so the toolbar's undo and redo still work.
+  `value` is now optional.
+- `RichTextEditor` `editable` (default `true`): `false` shows the document read-only and hides
+  the toolbar; changing it later switches the editor without recreating it.
+- `buildRichtextExtensions` option `undoRedo` (default `true`); the schema is the same either
+  way, so stored documents read the same.
+
 ## 0.11.0
 
 A side sheet and a short message that goes away by itself, both for an app's own tables: a

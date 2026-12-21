@@ -242,6 +242,12 @@ export interface RichtextKitOptions {
 	mentionKinds?: Record<string, MentionKindStyle>;
 	/** Client-only :emoji: suggestion wiring (omit on the server). */
 	emojiSuggestion?: Omit<SuggestionOptions, 'editor'>;
+	/**
+	 * `false` leaves StarterKit's undo history out. A collaborative editor needs
+	 * this: the Collaboration extension brings its own undo, and the two clash.
+	 * Default `true`.
+	 */
+	undoRedo?: boolean;
 }
 
 function buildMention(options: RichtextKitOptions): AnyExtension {
@@ -262,7 +268,8 @@ export function buildRichtextExtensions(options: RichtextKitOptions = {}): AnyEx
 		StarterKit.configure({
 			// The editor never navigates on link click; rendered read-only views
 			// (renderRichTextSafe output) are plain anchors and navigate normally.
-			link: { openOnClick: false }
+			link: { openOnClick: false },
+			...(options.undoRedo === false ? { undoRedo: false as const } : {})
 		}),
 		TableKit.configure({ table: { resizable: false } }),
 		TaskList,
