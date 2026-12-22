@@ -43,10 +43,8 @@ function readJson(buff: Buffer, len: number): HQueueFile {
     return obj as HQueueFile;
 }
 
-function readEml(buff: Buffer, len: number): string {
-    const newbuff = buff.subarray(len + 4);
-    const strVal = newbuff.toString();
-    return strVal;
+function readEml(buff: Buffer, len: number): Buffer {
+    return buff.subarray(len + 4);
 }
 
 function getAddr(addr: HarakaMailAddr): string {

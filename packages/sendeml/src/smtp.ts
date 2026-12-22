@@ -5,7 +5,7 @@ import dotenv from "dotenv";
 import nodemailer from "nodemailer";
 
 import { simpleParser, type ParsedMail } from "mailparser";
-import type { smtpAuth, smtpOptions, pingOptions } from "./types.js";
+import type { smtpOptions, pingOptions } from "./types.js";
 import { isDir } from "./utils/dir.js";
 import isFile from "@aibulat/isfile";
 
@@ -42,81 +42,70 @@ export function getSmtpOptions() {
     return options;
 }
 
-export function getSmtpTransport() {
+/** With `debug`, nodemailer prints the SMTP conversation (passwords masked). */
+export function getSmtpTransport(debug: boolean = false) {
     const options = getSmtpOptions();
-    const transport = nodemailer.createTransport(options);
+    const transport = nodemailer.createTransport({ ...options, debug, logger: debug });
     return transport;
 }
 
-export async function sendEml(eml: string, from: string, to: string[]) {
-    return sendEmlEx(eml, from, to);
+export type SendSettings = {
+    /** Named in error messages. */
+    filename?: string;
+    debug?: boolean;
+};
+
+/** One line that says what went wrong, whichever way nodemailer reports it. */
+function describeSmtpError(err: any): string {
+    if (err.code === "ESOCKET" || err.code === "ECONNECTION" || err.code === "EDNS") {
+        return `SMTP connection error: ${err.message}`;
+    }
+
+    return [err.command, err.message].filter(Boolean).join(": ");
 }
 
-export async function sendEmlEx(eml: string, from: string, to: string[], filename: string = "") {
-    const envelope = { from, to };
-    const message = { envelope, raw: eml };
-    const toStr = to.join(",");
-
-    // send email
+/**
+ * Send one message. The reason for a failure goes to stderr and to the log.
+ *
+ * `eml` should be a Buffer. A message may be in any charset, and turning its
+ * bytes into a string replaces every one that is not valid UTF-8.
+ *
+ * @returns false if nobody got the message. If only some recipients were
+ * refused the message has been sent, so the answer is true and `onRejected`
+ * names the others.
+ */
+export async function sendEml(
+    eml: Buffer | string,
+    from: string,
+    to: string[],
+    settings: SendSettings = {},
+    onRejected?: (rcpts: string[]) => void
+): Promise<boolean> {
+    const message = { envelope: { from, to }, raw: eml };
 
     try {
-        const transport = getSmtpTransport();
+        const transport = getSmtpTransport(settings.debug);
         const res = await transport.sendMail(message);
         logger.info(res);
+
+        const rejected = (res.rejected ?? []).map(String);
+        if (rejected.length > 0) {
+            onRejected?.(rejected);
+        }
+
         return true;
     } catch (err: any) {
-        //
-        //ECONNREFUSED
-        if (err.code == "ESOCKET") {
-            logger.error(`SMTP connection error: ${err.address} ${err.port}`);
-            return false;
-        }
-
-        // EENVELOPE
-        else if (err.code == "EENVELOPE") {
-            const command = err.command;
-            const response = err.response;
-            const responseCode = err.responseCode;
-
-            const msg = `SMTP error: ${filename} ${from} ${toStr} ${command} ${responseCode} ${response}`;
-            logger.error(msg);
-
-            return false;
-        }
-
-        //Unexpected socket close
-        else if (err.message == "Unexpected socket close") {
-            //Unexpected socket close
-            const msg = `SMTP error: ${err.message} ${filename} ${from} ${toStr}`;
-            logger.error(msg);
-            return false;
-        }
-
-        //Catch other hard bounces
-        else if (err.responseCode && err.responseCode >= 500) {
-            const command = err.command;
-            const response = err.response;
-            const responseCode = err.responseCode;
-
-            const msg = `SMTP error/Hard Bounce: ${filename} ${from} ${toStr} ${command} ${responseCode} ${response}`;
-            logger.error(msg);
-
-            return false;
-        }
-
-        //Other errors
-        else {
-            console.log(JSON.parse(JSON.stringify(err)));
-            console.log(err);
-            return false;
-        }
+        const reason = describeSmtpError(err);
+        const subject = [settings.filename, from, to.join(",")].filter(Boolean).join(" ");
+        logger.error(`${reason} (${subject})`);
+        console.error(reason);
+        return false;
     }
 }
 
-export async function sendEmlFile(filename: string, from: string, to: string[]) {
-    const buff = await fs.readFile(filename);
-    const raw = buff.toString();
-    return sendEmlEx(raw, from, to, filename);
+export async function sendEmlFile(filename: string, from: string, to: string[], debug: boolean = false) {
+    const raw = await fs.readFile(filename);
+    return sendEml(raw, from, to, { filename, debug });
 }
 
 export async function smtpPing(options: pingOptions) {
@@ -133,13 +122,13 @@ ${options.text}
     const message = { envelope, raw };
 
     // send email
-    const transport = getSmtpTransport();
+    const transport = getSmtpTransport(options.debug);
     const res = await transport.sendMail(message);
     return res;
 }
 
 export async function parseEml(filename: string): Promise<ParsedMail> {
-    const emlContents = await fs.readFile(filename, "utf-8");
+    const emlContents = await fs.readFile(filename);
     const res = simpleParser(emlContents);
     return res;
 }
@@ -153,7 +142,7 @@ export async function parseEmlDir(dirname: string) {
         throw new Error(`Invalid dirname argument`);
     }
 
-    if (!isDir(dirname)) {
+    if (!(await isDir(dirname))) {
         throw new Error(`Directory does not exist: ${dirname}`);
     }
 

@@ -16,20 +16,26 @@ export type pingOptions = {
     rcpt: string;
     subject?: string;
     text?: string;
+    debug?: boolean;
 };
 
 export type sendOptions = {
     sender: string;
     rcpt: string;
     file: string;
+    debug?: boolean;
 };
 
-export type sendDirOptions = {
-    sender: string;
-    rcpt: string;
+export type hsendDirOptions = {
     dir: string;
     max?: number;
     moveDest: string;
+    debug?: boolean;
+};
+
+export type sendDirOptions = hsendDirOptions & {
+    sender: string;
+    rcpt: string;
 };
 
 export type lsOptions = {

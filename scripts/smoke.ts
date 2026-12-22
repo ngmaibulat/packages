@@ -133,7 +133,11 @@ const CASES: Record<string, Case[] | Never> = {
     'run/output': [{ args: ['999999'], code: 'fail' }],
     'run/shell': [{ args: [], code: 0, stdin: 'pwd\nexit\n' }],
 
-    'sendeml/sendeml': [{ args: ['ls', '-d', missing], code: 'fail' }],
+    'sendeml/sendeml': [
+        version,
+        { args: ['ls', '-d', missing], code: 'fail' },
+        { args: ['send', '-f', missing], code: 'fail' },
+    ],
 
     // Runs until stopped, so the case that ends by itself is the broken one.
     'watch-dir-count/wdc': [{ args: [], code: 'fail', prints: 'log.cfg.json' }],

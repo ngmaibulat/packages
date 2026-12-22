@@ -29,7 +29,8 @@ export type HQueueFile = {
     fileinfo: QueueElement;
     sender: string;
     recipients: string[];
-    eml: string;
+    /** Raw bytes: the message may be in any charset. */
+    eml: Buffer;
 };
 
 export type Filter = {

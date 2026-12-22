@@ -1,6 +1,6 @@
 # 002: Fix the package audit findings
 
-**Status:** decisions approved; stopgaps done, full fixes not started (2026-12-22)
+**Status:** in progress on local `main`, one release at the end (2026-12-23). Each plan file has its own status.
 
 All 19 packages were audited on 2026-12-22 with Node 26.13.1, against the code published that
 day. Typecheck, lint and every offline test passed at the time, so none of this shows up in CI.

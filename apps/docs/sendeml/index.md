@@ -44,8 +44,10 @@ ls [options]        List eml files in a dir
 help [command]      display help for command
 ```
 
-Every sending command takes `-s/--sender` and `-r/--rcpt`, and `--debug` to
-print the SMTP conversation.
+`ping`, `send` and `senddir` take `-s/--sender` and `-r/--rcpt`; `hsenddir` reads both from the
+queue file. All four take `--debug` to print the SMTP conversation.
+
+Files are sent byte for byte, whatever charset they are in.
 
 ## Examples
 
@@ -67,9 +69,21 @@ sendeml hview -f ./queue/haraka/1699999999999_0_1_1
 `--moveDest` is what makes `hsenddir` re-runnable: a delivered message leaves
 the source directory, so an interrupted run resumes rather than double-sending.
 
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Every message was accepted |
+| `1` | At least one message, or one recipient of it, was not |
+| `2` | Nothing was tried: a file or directory is missing, or an option is wrong |
+
+`senddir` and `hsenddir` move a message only once the server has accepted it. If a sent message cannot
+be moved they stop, because the next run would send it again. If the server takes a message for some
+recipients and refuses others, it is moved and the refused addresses are printed.
+
 ## Status
 
-Parts of this package are mid-restructure — `src/mailsend/` duplicates
+Parts of this package are mid-restructure — `src/mailsend/` holds an old copy of
 `src/smtp.ts`, and the filter, signing and encryption directories are
 placeholders. The commands listed above work; the rest is scaffolding.
 

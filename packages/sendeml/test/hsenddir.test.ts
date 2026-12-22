@@ -1,69 +1,10 @@
 import assert from "node:assert";
-import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 
-const root = path.resolve(import.meta.dirname, "..");
-const register = path.join(root, "test/register.ts");
-const cli = path.join(root, "src/index.ts");
-
-/** Minimal SMTP server. Recipients starting with "bad" are rejected. */
-async function smtpServer(t: TestContext) {
-    let delivered = 0;
-
-    const server = net.createServer((socket) => {
-        let inData = false;
-        let buf = "";
-
-        socket.on("error", () => {});
-        socket.write("220 test\r\n");
-        socket.on("data", (chunk) => {
-            buf += chunk.toString("latin1");
-
-            while (true) {
-                const end = inData ? "\r\n.\r\n" : "\r\n";
-                const at = buf.indexOf(end);
-
-                if (at < 0) return;
-
-                const line = buf.slice(0, at);
-                buf = buf.slice(at + end.length);
-
-                if (inData) {
-                    inData = false;
-                    delivered++;
-                    socket.write("250 ok\r\n");
-                } else if (/^DATA/i.test(line)) {
-                    inData = true;
-                    socket.write("354 go\r\n");
-                } else if (/^RCPT TO:<bad/i.test(line)) {
-                    socket.write("550 no such user\r\n");
-                } else if (/^QUIT/i.test(line)) {
-                    socket.end("221 bye\r\n");
-                } else {
-                    socket.write("250 ok\r\n");
-                }
-            }
-        });
-    });
-
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    t.after(() => server.close());
-
-    return { port: (server.address() as net.AddressInfo).port, delivered: () => delivered };
-}
-
-/** A port that was free a moment ago, so connecting to it is refused. */
-async function closedPort(): Promise<number> {
-    const server = net.createServer();
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const { port } = server.address() as net.AddressInfo;
-    await new Promise((resolve) => server.close(resolve));
-    return port;
-}
+import { closedPort, sendeml, smtpServer } from "./helpers.ts";
 
 /** Temp dir with queue/ and moved/, one queue file per recipient. */
 async function setup(t: TestContext, users: string[]) {
@@ -96,24 +37,9 @@ async function setup(t: TestContext, users: string[]) {
     return { dir, ls };
 }
 
-function hsenddir(dir: string, port: number, moveDest: string) {
-    const args = ["--import", register, cli, "hsenddir", "-d", "queue", "-m", moveDest];
-    const env = {
-        ...process.env,
-        SMTP_HOST: "127.0.0.1",
-        SMTP_PORT: String(port),
-        SMTP_USER: "",
-        LOG_DIR: path.join(dir, "log"),
-    };
-
-    return new Promise<{ code: number | null; out: string }>((resolve, reject) => {
-        const child = spawn(process.execPath, args, { cwd: dir, env, timeout: 20_000 });
-        let out = "";
-        child.stdout.on("data", (d) => (out += d));
-        child.stderr.on("data", (d) => (out += d));
-        child.on("error", reject);
-        child.on("close", (code) => resolve({ code, out }));
-    });
+async function hsenddir(dir: string, port: number, moveDest: string) {
+    const res = await sendeml(dir, port, ["hsenddir", "-d", "queue", "-m", moveDest]);
+    return { code: res.code, out: res.out + res.err };
 }
 
 test("hsenddir keeps the message queued when the server is down", async (t) => {
@@ -150,7 +76,7 @@ test("hsenddir sends nothing when the move dir is missing", async (t) => {
     const { dir, ls } = await setup(t, ["ann"]);
     const { code } = await hsenddir(dir, server.port, "nowhere");
 
-    assert.equal(code, 1);
+    assert.equal(code, 2);
     assert.equal(server.delivered(), 0);
     assert.deepEqual(await ls("queue"), ["ann"]);
 });
