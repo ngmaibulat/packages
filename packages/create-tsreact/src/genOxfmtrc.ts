@@ -20,7 +20,7 @@ import type { Opts } from "./cli.js";
 //                   this produces, so turning it on costs no churn on the
 //                   first "npm run format:fix".
 //
-//src/api/ is ignored because "npm run api:gen" rewrites those files from the
+//src/api/ is ignored because "pnpm api:gen" rewrites those files from the
 //Bruno collection every time it runs - formatting them is churn that comes
 //straight back on the next regeneration. Same reasoning as packages/cli/bin
 //being in this CLI's own .oxfmtrc.json.

@@ -6,8 +6,8 @@
 //worker takes over as soon as it is installed; the trade-off is that a page
 //can briefly hold assets from two versions.
 //
-//Bump VERSION to invalidate everything - the activate handler deletes every
-//cache that is not the current one.
+//BUILD_ID is a hash of the files in the shell, filled in by build-sw.mjs. A new
+//build therefore gets a new cache, and the activate handler deletes the old one.
 export default function genSwTs() {
     const tpl = `
 /// <reference lib="webworker" />
@@ -16,8 +16,10 @@ export default function genSwTs() {
 //declares "self" as, to the service worker flavour that has skipWaiting()
 declare const self: ServiceWorkerGlobalScope;
 
-const VERSION = "v1";
-const SHELL = "shell-" + VERSION;
+//a hash of the build output, put in by build-sw.mjs
+declare const BUILD_ID: string;
+
+const SHELL = "shell-" + BUILD_ID;
 
 //cache.addAll is all-or-nothing: one 404 here fails the install and the
 //worker never activates, silently. Keep this in step with the build output.
@@ -33,9 +35,12 @@ const ASSETS = [
 
 function fetchAndCache(req: Request) {
     return fetch(req).then((res) => {
-        //the body can only be read once, so cache a copy and return the original
-        const copy = res.clone();
-        caches.open(SHELL).then((cache) => cache.put(req, copy));
+        //an error page must not stay around once the server is well again
+        if (res.ok) {
+            //the body can only be read once, so cache a copy and return the original
+            const copy = res.clone();
+            caches.open(SHELL).then((cache) => cache.put(req, copy));
+        }
         return res;
     });
 }

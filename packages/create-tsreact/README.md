@@ -25,9 +25,9 @@ pnpm dev
 ```
 
 Generated apps are pnpm workspaces: a private root that holds the lockfile and
-the scripts, and one directory per app under `apps/`. npm and bun work too —
-the CLI reads `npm_config_user_agent` and prints the commands for whichever one
-you launched it with.
+the scripts, and one directory per app under `apps/`. **They need pnpm.** You can
+scaffold with `npm create` or `bunx`, but npm, yarn and bun cannot install or run
+the result: `npm install -g pnpm` first.
 
 ### Templates
 

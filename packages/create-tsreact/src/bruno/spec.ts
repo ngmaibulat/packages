@@ -42,6 +42,9 @@ export type Endpoint = {
     body?: string;
     //"bearer" | "basic" | ... from the method block's auth: line
     auth?: string;
+    //the token of auth:bearer, still a template. Used for sampling and never
+    //written into the client.
+    bearer?: string;
     //folder path inside the collection, used to break name collisions and to
     //group the generated functions in a comment
     folder: string;
@@ -72,6 +75,13 @@ export type ApiSpec = {
     //Bruno stores only their *names* in the .bru file.
     vars: Record<string, string>;
     secrets: string[];
+    //name of the environment vars came from
+    env?: string;
+    //what config.baseUrl stands for, when an existing client decided that
+    //already. Computed from the endpoints otherwise.
+    base?: string;
+    //the vars that belong to base, when vars came from another environment
+    baseVars?: Record<string, string>;
     endpoints: Endpoint[];
     samples: Samples;
 };

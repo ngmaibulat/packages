@@ -1,4 +1,5 @@
-import { detectPm } from "@/pm/pm.js";
+import { baseUrl } from "@/bruno/emit.js";
+import { PNPM } from "@/pm/pm.js";
 
 import { APPS, scope, standaloneTailwind } from "./cli.js";
 import type { Opts } from "./cli.js";
@@ -25,17 +26,24 @@ import type { Opts } from "./cli.js";
 //pins are exact because the SDK requires it, and they are old enough by the
 //time an SDK ships.
 export default function genRootPackageJson(o: Opts) {
-    const pm = detectPm();
     const apps = APPS[o.template];
 
     //where the Bruno collection lives, and which template this is - the
     //latter is what tells "create-tsreact api" where the client goes. Both
-    //stay at the root even though the client itself lives in an app.
-    const marker = o.api
-        ? `\n    "tsreact": {\n        "api": "${o.api.dir}",\n        "template": "${o.template}"\n    },`
+    //stay at the root even though the client itself lives in an app. The
+    //environment and base are what regeneration needs to produce the same
+    //paths again - see regenerate() in index.ts.
+    const recorded = o.api && {
+        api: o.api.dir,
+        template: o.template,
+        env: o.api.env,
+        base: baseUrl(o.api),
+    };
+    const marker = recorded
+        ? `\n    "tsreact": ${JSON.stringify(recorded, null, 4).replaceAll("\n", "\n    ")},`
         : "";
 
-    const api = o.api ? `\n        "api:gen": "${pm.dlx} create-tsreact@latest api",` : "";
+    const api = o.api ? `\n        "api:gen": "${PNPM.dlx} create-tsreact@latest api",` : "";
 
     //expo is the one template whose app has no src/ - App.tsx and index.ts sit
     //at the app root next to app.json - so pointing at "apps/mobile/src" would
@@ -123,7 +131,7 @@ export default function genRootPackageJson(o: Opts) {
 
     const tpl = `
 {
-    "name": "${o.name}",
+    "name": "${scope(o).slice(1)}",
     "version": "0.0.1",
     "description": "${DESCRIPTIONS[o.template]}",
     "private": true,

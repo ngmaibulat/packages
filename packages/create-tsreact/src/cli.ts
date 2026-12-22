@@ -58,14 +58,14 @@ export const APPS: Record<Template, readonly string[]> = {
 };
 
 //the directory --api writes into, and the one steps() points at
-export function appDir(o: Opts) {
+export function appDir(o: Pick<Opts, "template">) {
     return `apps/${APPS[o.template][0]}`;
 }
 
 //npm package names must be lowercase, and an app name may legitimately not
 //be - "MyApp" is a valid directory but "@MyApp/web" is not a valid manifest.
 export function scope(o: Opts) {
-    return `@${o.name.toLowerCase()}`;
+    return `@${o.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}`;
 }
 
 //Tailwind is not a flag on these - it is part of what the template is. The
@@ -174,7 +174,8 @@ export function validateName(name: string) {
     if (/^[._]/.test(name)) {
         throw new CliError(`App name must not start with "." or "_": ${name}`);
     }
-    if (/["\\\p{Cc}]/u.test(name)) {
+    //the name ends up in jsx, html, json and shell commands
+    if (/["\\{}<>&`$\p{Cc}]/u.test(name)) {
         throw new CliError(`App name contains an unsupported character: ${name}`);
     }
     return name;
@@ -216,6 +217,18 @@ export function recordedTemplate(dir: string): Template | undefined {
     return (TEMPLATES as readonly string[]).includes(recorded ?? "")
         ? (recorded as Template)
         : undefined;
+}
+
+//the environment the client was generated with, so that "api:gen" does not
+//have to ask again. Absent for apps scaffolded before 0.0.33.
+export function recordedEnv(dir: string) {
+    return marker(dir, "env");
+}
+
+//what config.baseUrl stood for when the client was generated. The user may
+//have pointed config.baseUrl at another server since.
+export function recordedBase(dir: string) {
+    return marker(dir, "base");
 }
 
 function marker(dir: string, key: string) {

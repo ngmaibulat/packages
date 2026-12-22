@@ -32,7 +32,7 @@ import type { Files, Opts } from "./cli.js";
 //
 //A function of o.template alone, so that "create-tsreact api" can recover it
 //from the template recorded in package.json - see recordedTemplate in cli.ts.
-export function apiRoot(o: Opts) {
+export function apiRoot(o: Pick<Opts, "template">) {
     return `${appDir(o)}/src/api`;
 }
 

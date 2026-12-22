@@ -78,7 +78,7 @@ describe("validateName", () => {
 
     // The cases the check actually exists for: path escapes and unquotable names.
     it("rejects the names that would break a path or a shell word", () => {
-        for (const bad of ["", "..", "a/b", "a\\b", ".hidden", "_private", 'say"what']) {
+        for (const bad of ["", "..", "a/b", "a\\b", ".hidden", "_private", 'say"what', "{x}", "<b>", "a&b", "a`b", "$HOME"]) {
             assert.throws(() => validateName(bad), CliError, `expected ${bad} to be rejected`);
         }
     });

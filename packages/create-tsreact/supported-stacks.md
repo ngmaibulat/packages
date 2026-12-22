@@ -19,12 +19,9 @@ generators are built.
 - The root scripts spell pnpm out: `pnpm -r --parallel run dev`,
   `pnpm -r run build`, `pnpm -r run typecheck`, and
   `pnpm --filter <scope>/server run dev` for the two-app template.
-- The CLI reads `npm_config_user_agent` and prints the install and run commands
-  for whichever tool you launched it with, so `npm create tsreact myapp` tells
-  you `npm install` and `npm run dev`. That affects **printed text only** —
-  including the `dlx` spelling inside the generated `api:gen` script. The
-  workspace itself still assumes pnpm's semantics either way, and the default
-  when nothing is detected is pnpm.
+- The commands the CLI prints are always pnpm's. If you launched it with another
+  package manager it adds a note, because npm, yarn and bun cannot install or run
+  the generated workspace.
 
 Three pnpm settings are generated, each for a reason worth knowing:
 

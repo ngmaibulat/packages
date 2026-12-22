@@ -1,6 +1,5 @@
-//drizzle-kit runs outside Next, so it does not get Next's .env loading. Node
-//reads .env on its own from 20.6 onward only when told to, so the same ??
-//default as src/db/index.ts stands in - see the note there.
+//drizzle-kit runs outside Next and loads .env, but not .env.local. The same ??
+//default as in src/db/index.ts stands in for a missing file - see the note there.
 export default function genDrizzleConfig() {
     const tpl = `
 import { defineConfig } from "drizzle-kit";

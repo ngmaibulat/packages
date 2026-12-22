@@ -105,7 +105,31 @@ function splitQueryValues(url: string) {
     return out;
 }
 
-function readRequest(file: string, folder: string): Endpoint | undefined {
+//"auth: inherit" takes the settings of the nearest folder.bru, and of
+//collection.bru after that
+function inheritedAuth(root: string, folder: string) {
+    const parts = folder ? folder.split("/") : [];
+    const files = parts
+        .map((_, i) => path.join(root, ...parts.slice(0, parts.length - i), "folder.bru"))
+        .concat(path.join(root, "collection.bru"));
+
+    for (const file of files) {
+        if (!fs.existsSync(file)) {
+            continue;
+        }
+
+        const blocks = parseBru(fs.readFileSync(file, "utf8"), file);
+        const mode = dict(blocks.get("auth")).mode;
+
+        if (mode && mode !== "inherit") {
+            return { mode, token: dict(blocks.get("auth:bearer")).token };
+        }
+    }
+
+    return undefined;
+}
+
+function readRequest(root: string, file: string, folder: string): Endpoint | undefined {
     const blocks = parseBru(fs.readFileSync(file, "utf8"), file);
 
     const method = METHODS.find((m) => blocks.has(m));
@@ -134,6 +158,11 @@ function readRequest(file: string, folder: string): Endpoint | undefined {
         }
     }
 
+    const auth =
+        call.auth === "inherit"
+            ? inheritedAuth(root, folder)
+            : { mode: call.auth, token: dict(blocks.get("auth:bearer")).token };
+
     const name = slug(meta.name || path.basename(file, ".bru"));
     const queryValues = dict(blocks.get("params:query"));
 
@@ -151,7 +180,8 @@ function readRequest(file: string, folder: string): Endpoint | undefined {
         queryValues,
         headers: dict(blocks.get("headers")),
         body: text(blocks.get("body:json")),
-        auth: call.auth && call.auth !== "none" ? call.auth : undefined,
+        auth: auth?.mode && auth.mode !== "none" ? auth.mode : undefined,
+        bearer: auth?.mode === "bearer" ? auth.token || undefined : undefined,
         folder,
         seq: Number(meta.seq) || 0,
     };
@@ -223,6 +253,7 @@ function readEnvironment(dir: string, wanted: string | undefined) {
     );
 
     return {
+        env: chosen,
         vars: dict(blocks.get("vars")),
         //Bruno stores only the *names* of secrets in the file - the values
         //live in its own store, so they can only come from the environment
@@ -231,7 +262,7 @@ function readEnvironment(dir: string, wanted: string | undefined) {
 }
 
 //The scaffolded app gets its own copy of the collection under api/, so that
-//"npm run api:gen" keeps working without the directory the user happened to
+//"pnpm api:gen" keeps working without the directory the user happened to
 //point --api at still being there. Only .bru files and bruno.json are copied:
 //everything else in a Bruno directory is that app's local state.
 //
@@ -288,7 +319,7 @@ export function readCollection(
     const endpoints: Endpoint[] = [];
 
     for (const { file, folder } of walk(dir)) {
-        const endpoint = readRequest(file, folder);
+        const endpoint = readRequest(dir, file, folder);
         if (endpoint) {
             endpoints.push(endpoint);
         }
