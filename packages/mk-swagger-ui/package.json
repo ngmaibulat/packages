@@ -3,12 +3,12 @@
   "version": "1.0.10",
   "description": "Static API reference generator (Scalar UI) from an OpenAPI YAML document",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/lib.js",
+  "types": "./dist/lib.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./dist/lib.d.ts",
+      "default": "./dist/lib.js"
     },
     "./package.json": "./package.json"
   },

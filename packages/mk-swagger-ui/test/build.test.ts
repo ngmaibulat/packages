@@ -204,3 +204,43 @@ test("readDocument reports an unparseable document with exit code 2", async (t) 
         return true;
     });
 });
+
+async function convert(t: Parameters<typeof tmpdir>[0], yaml: string) {
+    const dir = await tmpdir(t);
+    const input = path.join(dir, "api.yaml");
+    await fs.writeFile(input, yaml);
+    const result = await build({ input, outDir: path.join(dir, "out") });
+    return { result, json: await fs.readFile(path.join(dir, "out/api.json"), "utf8") };
+}
+
+test("merge keys are resolved and large integers keep their digits", async (t) => {
+    const { json, result } = await convert(
+        t,
+        "base: &b {a: 1}\nmerged:\n  <<: *b\n  b: 2\nbig: 9223372036854775807\nsmall: -5\n"
+    );
+    assert.deepEqual(JSON.parse(json).merged, { a: 1, b: 2 });
+    assert.match(json, /"big": 9223372036854775807,/);
+    assert.match(json, /"small": -5/);
+    assert.equal(result.warnings.length, 1);
+    assert.match(result.warnings[0], /9223372036854775807/);
+});
+
+test("a $ref to another file is reported, one inside the document is not", async (t) => {
+    const { result } = await convert(t, "a: {$ref: './pet.yaml#/Pet'}\nb: {$ref: '#/a'}\n");
+    assert.deepEqual(result.warnings, ["$ref to another file is not included: ./pet.yaml#/Pet"]);
+});
+
+test("an empty document and an output path that is a file are errors", async (t) => {
+    const dir = await tmpdir(t);
+    const empty = path.join(dir, "empty.yaml");
+    await fs.writeFile(empty, "");
+
+    await assert.rejects(build({ input: empty, outDir: path.join(dir, "out") }), {
+        name: "CliError",
+        code: 2,
+    });
+    await assert.rejects(build({ input: fixture, outDir: empty, force: true }), {
+        name: "CliError",
+        message: /is a file/,
+    });
+});

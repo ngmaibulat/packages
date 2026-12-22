@@ -44,6 +44,9 @@ Four files, and nothing is written outside them:
 By default the tool refuses to run when the output directory already exists; `--force`
 writes into it, leaving unrelated files in place.
 
+A `$ref` to another file is not followed, and an integer too large for a browser is shown rounded;
+the tool warns about both.
+
 Exit codes: `1` for a missing input file or an output directory that already exists, `2`
 for a document that will not parse.
 
@@ -67,16 +70,20 @@ mk-swagger-ui openapi.yaml --fonts
 mk-swagger-ui types openapi.yaml
 ```
 
-Prints one `export interface` per entry in `components.schemas`. `$ref` properties resolve
-to the referenced interface name, `type: array` becomes `Array<T>`, and anything the
-mapping does not recognise falls back to `any`.
+Prints one declaration per entry in `components.schemas`: an `interface` for an object, a `type`
+for anything else. Enums, `allOf`, `oneOf`, `anyOf`, nested objects and nullable types are
+supported, and anything the mapping does not recognise falls back to `any`. A schema name that is not
+a valid identifier is adjusted: `foo.Bar` becomes `foo_Bar`.
+
+Since 1.1.0, properties not listed in the schema's `required` are optional (`name?: string`). Code
+that relied on every property being present may need changes.
 
 ```ts
 export interface Pet {
     id: number;
     name: string;
-    tags: Array<string>;
-    owner: Owner;
+    tags?: Array<string>;
+    owner?: Owner;
 }
 ```
 
@@ -87,8 +94,11 @@ mk-swagger-ui get scalar    # git clone scalar/scalar
 mk-swagger-ui get ui        # git clone swagger-api/swagger-ui
 mk-swagger-ui get editor    # git clone swagger-api/swagger-editor
 mk-swagger-ui get codegen   # git clone swagger-api/swagger-codegen
-mk-swagger-ui clean         # remove whatever `get` cloned
+mk-swagger-ui clean         # remove what `get` cloned, and only that
 ```
+
+`clean` leaves a directory alone unless `get` created it. Clones made before 1.1.0 are not marked, so
+they need `clean --force`, which goes by the name alone.
 
 ## Notes on the 1.x line
 

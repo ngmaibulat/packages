@@ -1,5 +1,8 @@
 # 5. `mk-swagger-ui`
 
+**Status:** done on `main`, not released (2026-12-23). `clean` goes by the marker only; it does not
+accept a matching git remote, because that could be your own clone.
+
 Paths are relative to `packages/mk-swagger-ui/src/`.
 
 ## Findings

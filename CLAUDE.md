@@ -190,7 +190,7 @@ Three things about the published 1.0.6 were fixed rather than restored, and they
 - **It registered six bins**, four of them squatting `list`, `clean`, `get-ui`, `get-editor` and `get-codegen` in the global `PATH` — the same hazard `@aibulat/http` avoids by keeping `head`/`patch` out of its `bin` map. They are commander subcommands of the single `mk-swagger-ui` bin now. `bin/fname.mjs` (a one-line `path.parse().name`) and `bin/help.mjs` have no successor by design.
 - **It ended with `npx serve dist` and blocked.** Preview is opt-in behind `--serve [port]`, served by `src/serve.ts` (~40 lines of `node:http`), so the package needs neither the network nor a dependency to preview.
 
-The `types` subcommand keeps the old `utils.mjs` generator's behaviour with two corrections: an array of `$ref` now renders as `Array<Pet>` rather than `Array<any>` (the original ran the referenced *name* through the primitive mapping), and `number`/`boolean` map to themselves instead of falling back to `any`. Everything unrecognised still answers `any`.
+The `types` subcommand writes a declaration per schema, and has to produce code that compiles whatever the document contains: names that are not identifiers are replaced, and everything unrecognised answers `any`. A property missing from `required` is optional. `clean` deletes only directories holding the marker that `get` writes (`.git/mk-swagger-ui`). `src/lib.ts` is the package entry and `src/index.ts` the bin; importing the package must not run the CLI.
 
 **The renderer is Scalar, not Swagger UI** — the name is now historical. `swagger-ui-dist` is gone; the output is four files (`index.html`, `scalar.js`, `scalar-initializer.js`, `<name>.json`) instead of ten. Three things about that are load-bearing:
 

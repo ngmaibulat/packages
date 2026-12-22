@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import ts from "typescript";
 
 import { getInterface, getInterfaces, mapType, typeByRef } from "@/types";
 
@@ -92,4 +93,81 @@ test("getInterfaces renders every schema in the document", () => {
 test("getInterfaces answers empty for a document with no schemas", () => {
     assert.equal(getInterfaces({}), "");
     assert.equal(getInterfaces({ components: {} }), "");
+});
+
+test("names that are not identifiers are quoted or replaced", () => {
+    const code = getInterfaces({
+        components: {
+            schemas: {
+                "foo.Bar": { type: "object", properties: { "first-name": { type: "string" } } },
+                foo_Bar: { type: "object", properties: { x: { $ref: "#/components/schemas/foo.Bar" } } },
+                string: { type: "integer" },
+            },
+        },
+    });
+
+    assert.match(code, /export interface foo_Bar_2 \{\n    "first-name"\?: string;/);
+    assert.match(code, /export interface foo_Bar \{\n    x\?: foo_Bar_2;/);
+    assert.match(code, /export type _string = number;/);
+});
+
+test("the declarations compile, and mean what the document says", () => {
+    const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
+    const code = getInterfaces({
+        components: {
+            schemas: {
+                Pet: {
+                    type: "object",
+                    required: ["id"],
+                    properties: {
+                        id: { type: "integer" },
+                        "nick-name": { type: "string" },
+                        home: { type: "object", properties: { city: { type: "string" } } },
+                        labels: { type: "object", additionalProperties: { type: "string" } },
+                        grid: { type: "array", items: { type: "array", items: { type: "number" } } },
+                        chip: { type: ["string", "null"] },
+                        owner: { ...ref("Owner"), nullable: true },
+                        elsewhere: { $ref: "other.yaml#/Pet" },
+                    },
+                },
+                Owner: { type: "object", properties: {} },
+                Pets: { type: "array", items: ref("Pet") },
+                Size: { type: "string", enum: ["s", "m", 'l"'] },
+                Dog: {
+                    allOf: [ref("Pet"), { type: "object", required: ["bark"], properties: { bark: { type: "boolean" } } }],
+                },
+                Alias: ref("Pet"),
+                Either: { oneOf: [ref("Size"), { type: "integer" }] },
+                Free: { type: "object" },
+                Anything: true,
+            },
+        },
+    });
+
+    const use = `
+        const pet: Pet = { id: 1, "nick-name": "x", home: { city: "y" }, labels: { a: "b" }, grid: [[1]], chip: null, owner: null, elsewhere: 5 };
+        const pets: Pets = [pet];
+        const dog: Dog = { id: 1, bark: true };
+        const alias: Alias = dog;
+        const either: Either[] = ["s", 3];
+        const free: Free = { a: 1 };
+        // @ts-expect-error id is required
+        const noId: Pet = {};
+        // @ts-expect-error not a size
+        const size: Size = "xl";
+        // @ts-expect-error bark is required
+        const mute: Dog = { id: 1 };
+        export { pets, alias, either, free, noId, size, mute };`;
+
+    const file = "generated.ts";
+    const host = ts.createCompilerHost({});
+    const read = host.getSourceFile.bind(host);
+    host.getSourceFile = (name, target) =>
+        name === file ? ts.createSourceFile(name, code + use, target) : read(name, target);
+    const program = ts.createProgram([file], { strict: true, noEmit: true, types: [] }, host);
+    const problems = ts
+        .getPreEmitDiagnostics(program)
+        .map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
+
+    assert.deepEqual(problems, [], code);
 });

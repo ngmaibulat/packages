@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { Command } from "commander";
+import { Command, InvalidArgumentError } from "commander";
 import packageJson from "$/package.json" with { type: "json" };
 
 import { build, readDocument } from "./build";
@@ -11,6 +11,16 @@ import { serve } from "./serve";
 import { getInterfaces, type OpenApiDocument } from "./types";
 
 const program = new Command();
+
+function parsePort(value: string): number {
+    const port = Number(value);
+
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new InvalidArgumentError("Not a port number.");
+    }
+
+    return port;
+}
 
 program
     .name("mk-swagger-ui")
@@ -23,7 +33,7 @@ program
     .argument("<file>", "OpenAPI/Swagger YAML document")
     .option("-o, --out <dir>", "output directory", "dist")
     .option("-f, --force", "write into the output directory even if it exists")
-    .option("-s, --serve [port]", "serve the bundle after building (port 3000)")
+    .option("-s, --serve [port]", "serve the bundle after building (port 3000)", parsePort)
     .option("--fonts", "load Scalar's webfonts from fonts.scalar.com")
     .action(async (file: string, options) => {
         const result = await build({
@@ -37,17 +47,13 @@ program
         console.log(`Title: ${result.title}`);
         console.log(`Spec: ${result.specFile}`);
 
+        for (const warning of result.warnings) {
+            console.error(`Warning: ${warning}`);
+        }
+
         if (options.serve !== undefined) {
-            const port =
-                typeof options.serve === "string"
-                    ? Number(options.serve)
-                    : 3000;
-
-            if (!Number.isInteger(port) || port < 1 || port > 65535) {
-                throw new CliError(`invalid port ${options.serve}`);
-            }
-
-            serve({ root: result.outDir, port });
+            const port = options.serve === true ? 3000 : options.serve;
+            await serve({ root: result.outDir, port });
         }
     });
 
@@ -76,9 +82,14 @@ program
 
 program
     .command("clean")
-    .description("remove the directories `get` clones")
-    .action(async () => {
-        const removed = await clean();
+    .description("remove the directories `get` cloned")
+    .option("-f, --force", "also remove directories that only have the same name")
+    .action(async (options) => {
+        const { removed, skipped } = await clean(process.cwd(), Boolean(options.force));
+
+        for (const dir of skipped) {
+            console.error(`Left alone: ${dir} was not created by \`get\` (--force removes it)`);
+        }
 
         if (removed.length === 0) {
             console.log("Nothing to remove");

@@ -25,6 +25,8 @@ export interface BuildResult {
     title: string;
     /** Everything written, relative to `outDir`. */
     written: string[];
+    /** What the site will show incompletely or differently. */
+    warnings: string[];
 }
 
 /** The document's own title, falling back to the input filename. */
@@ -63,12 +65,80 @@ export async function readDocument(input: string): Promise<unknown> {
 
     const text = await fs.readFile(input, "utf8");
 
+    let doc: unknown;
+
     try {
-        return YAML.parse(text);
+        // Merge keys (`<<: *base`) are YAML 1.1, off by default, and common in
+        // OpenAPI documents. Integers are read as BigInt so that a large one
+        // is not rounded before anybody can notice.
+        doc = safeIntegers(YAML.parse(text, { merge: true, intAsBigInt: true }));
     } catch (err) {
         const reason = err instanceof Error ? err.message : String(err);
         throw new CliError(`could not parse ${input}: ${reason}`, 2);
     }
+
+    if (doc === null || typeof doc !== "object" || Array.isArray(doc)) {
+        throw new CliError(`${input} is not an OpenAPI document`, 2);
+    }
+
+    return doc;
+}
+
+/** Turn every BigInt that a number can hold back into a number. */
+function safeIntegers(value: unknown, seen = new Set<object>()): unknown {
+    if (typeof value === "bigint") {
+        const number = Number(value);
+        return Number.isSafeInteger(number) ? number : value;
+    }
+
+    // An alias makes the same object appear twice, or inside itself.
+    if (value !== null && typeof value === "object" && !seen.has(value)) {
+        seen.add(value);
+        const container = value as Record<string, unknown>;
+
+        for (const key of Object.keys(container)) {
+            container[key] = safeIntegers(container[key], seen);
+        }
+    }
+
+    return value;
+}
+
+/** JSON with every integer written out in full. */
+export function toJson(doc: unknown): string {
+    // Node 22 has JSON.rawJSON; TypeScript's lib does not know it yet.
+    const { rawJSON } = JSON as unknown as { rawJSON(text: string): unknown };
+
+    return JSON.stringify(
+        doc,
+        (_key, value) => (typeof value === "bigint" ? rawJSON(String(value)) : value),
+        2
+    );
+}
+
+/** What the generated site will not show the way the document says it. */
+export function findProblems(doc: unknown): string[] {
+    const refs = new Set<string>();
+    const integers = new Set<string>();
+    const seen = new Set<object>();
+
+    const visit = (value: unknown, key = "") => {
+        if (typeof value === "bigint") {
+            integers.add(String(value));
+        } else if (typeof value === "string") {
+            if (key === "$ref" && !value.startsWith("#")) refs.add(value);
+        } else if (value !== null && typeof value === "object" && !seen.has(value)) {
+            seen.add(value);
+            for (const [name, child] of Object.entries(value)) visit(child, name);
+        }
+    };
+
+    visit(doc);
+
+    return [
+        ...[...refs].map((ref) => `$ref to another file is not included: ${ref}`),
+        ...[...integers].map((value) => `browsers will show a rounded value for ${value}`),
+    ];
 }
 
 /**
@@ -92,6 +162,19 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
         );
     }
 
+    if ((await exists(outDir)) && !(await fs.stat(outDir)).isDirectory()) {
+        throw new CliError(`${outDir} is a file, not a directory`);
+    }
+
+    let json: string;
+
+    try {
+        json = toJson(doc);
+    } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        throw new CliError(`could not convert ${input} to JSON: ${reason}`, 2);
+    }
+
     await fs.mkdir(outDir, { recursive: true });
 
     const specFile = `${path.parse(input).name}.json`;
@@ -112,9 +195,9 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
 
     await fs.writeFile(
         path.join(outDir, specFile),
-        `${JSON.stringify(doc, null, 2)}\n`
+        `${json}\n`
     );
     written.push(specFile);
 
-    return { outDir, specFile, title, written };
+    return { outDir, specFile, title, written, warnings: findProblems(doc) };
 }
