@@ -22,9 +22,9 @@ export function genPIIData(count: number, pci: boolean = false) {
     let fakeData = "";
 
     for (let i = 0; i < count; i++) {
-        const firstName = faker.name.firstName();
-        const lastName = faker.name.lastName();
-        const email = faker.internet.email(firstName, lastName);
+        const firstName = faker.person.firstName();
+        const lastName = faker.person.lastName();
+        const email = faker.internet.email({ firstName, lastName });
         const phoneNumber = faker.phone.number();
 
         if (pci) {

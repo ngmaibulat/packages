@@ -7,7 +7,7 @@ import { MIN_SECONDS } from './config.js'
 import { renderEmail } from './render.js'
 import { sendEml } from './smtp.js'
 
-dotenv.config()
+dotenv.config({ quiet: true })
 
 export function sleep(ms: number) {
     return new Promise((resolve, reject) => {

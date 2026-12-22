@@ -1,7 +1,7 @@
 import dotenv from 'dotenv'
 import nodemailer from 'nodemailer'
 
-dotenv.config()
+dotenv.config({ quiet: true })
 
 const eml = `From: wdc@example.com
 To: to@example.com,another@example.com

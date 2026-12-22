@@ -85,6 +85,3 @@ const _authed = new GithubApi({token: 'ghp_x', version: '2022-11-28', timeout: 1
 
 // @ts-expect-error -- unknown options are rejected
 new GithubApi({tokne: 'ghp_x'});
-
-
-export type {};

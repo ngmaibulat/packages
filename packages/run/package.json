@@ -47,18 +47,18 @@
     "@arethetypeswrong/core": "^0.18.5",
     "@types/bun": "^1.2.2",
     "@types/node": "^22.13.1",
-    "publint": "^0.3.23",
-    "tsdown": "^0.22.14",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.11",
     "typescript": "^5.7.3"
   },
   "dependencies": {
     "@lydell/node-pty": "^1.1.0",
-    "chokidar": "^4.0.3",
+    "chokidar": "^6.0.1",
     "cli-table3": "^0.6.5",
-    "commander": "^13.1.0",
-    "dotenv": "^16.4.7"
+    "commander": "^15.1.0",
+    "dotenv": "^18.0.10"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=22.12.0"
   }
 }

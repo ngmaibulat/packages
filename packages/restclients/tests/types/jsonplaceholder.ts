@@ -129,6 +129,3 @@ const _aborting = jp.getPost(1, undefined, {signal: controller.signal, timeout: 
 
 /* The rest of RequestInit still passes through untouched. */
 const _forwarded = jp.getPost(1, undefined, {credentials: 'omit', redirect: 'manual'});
-
-
-export type {};

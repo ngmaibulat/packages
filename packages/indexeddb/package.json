@@ -64,11 +64,11 @@
         "@arethetypeswrong/core": "^0.18.5",
         "@types/chai": "^5.2.2",
         "@types/node": "^26.0.0",
-        "chai": "^5.2.0",
+        "chai": "^6.3.0",
         "conditional-type-checks": "^1.0.6",
         "@aibulat/indexeddb-impl": "^0.1.2",
-        "publint": "^0.3.23",
-        "tsdown": "^0.22.14",
+        "publint": "^0.3.25",
+        "tsdown": "^0.23.11",
         "typescript": "^5.9.3"
     },
     "engines": {

@@ -18,10 +18,10 @@ export async function run(
 
     const dotenv = await import("dotenv");
     if (envfile) {
-        dotenv.config({ path: envfile });
+        dotenv.config({ path: envfile, quiet: true });
         envFullPath = path.resolve(envfile);
     } else {
-        dotenv.config();
+        dotenv.config({ quiet: true });
     }
 
     const uuid = crypto.randomUUID();

@@ -1,3 +1,8 @@
+# Unreleased
+
+`dist/index.js` has a new recorded digest. Only the bundler's region comments changed (tsdown
+0.23); the code is identical to 0.1.6.
+
 # 0.1.6 — a full review of both APIs
 
 A code review of both entries against real Dexie 4.4.4 and against the IndexedDB spec, with

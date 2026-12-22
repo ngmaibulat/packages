@@ -84,9 +84,8 @@ export const logger = pino(
 )
 
 /**
- * nodemailer's `Logger` type wants `level` as a *method*; pino exposes it as a
- * string property. bunyan happened to satisfy the former, which is why the old
- * logger could be passed straight through. Adapt rather than cast.
+ * nodemailer calls these with a (data, message, ...args) shape that pino's
+ * overloads do not accept structurally, so adapt each level rather than cast.
  */
 const bind =
     (level: pino.Level) =>
@@ -95,9 +94,6 @@ const bind =
     }
 
 export const mailLogger: MailLogger = {
-    level: (level) => {
-        logger.level = level
-    },
     trace: bind('trace'),
     debug: bind('debug'),
     info: bind('info'),

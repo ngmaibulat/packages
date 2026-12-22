@@ -1,6 +1,6 @@
 import cliTable from "cli-table3";
 import color from "@colors/colors";
-import { ParsedMail } from "mailparser";
+import type { ParsedMail } from "mailparser";
 
 function getSenderAddress(data: ParsedMail): string {
     return data.from?.value[0].address || "";
