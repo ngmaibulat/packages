@@ -157,7 +157,7 @@ export async function parseEmlDir(dirname: string) {
         throw new Error(`Invalid dirname argument`);
     }
 
-    if (!isDir(dirname)) {
+    if (!(await isDir(dirname))) {
         throw new Error(`Directory does not exist: ${dirname}`);
     }
 

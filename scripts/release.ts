@@ -188,9 +188,12 @@ else if (willPublish && !dryRun) {
 //    This also leaves dist/ in place for `npm publish` further down; prepack
 //    rebuilds it per package anyway, and dist/ is gitignored so the worktree check
 //    above stays satisfied.
+//
+//    The two smoke scripts are the last look before npm: every command started
+//    for real, first from dist/ and then from the packed tarballs.
 if (!dryRun) {
     console.log('\nverifying...');
-    for (const script of ['build', 'typecheck', 'test']) {
+    for (const script of ['build', 'typecheck', 'test', 'smoke', 'smoke:packed']) {
         const proc = spawnSync('pnpm', ['run', script], { cwd: ROOT, stdio: 'inherit' });
         if (proc.error || proc.status !== 0) problems.push(`\`pnpm run ${script}\` failed`);
     }

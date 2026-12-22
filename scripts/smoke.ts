@@ -9,6 +9,9 @@
 //   pnpm smoke               every command
 //   pnpm smoke run http      only these packages (directory name)
 //
+// SMOKE_ROOT names a folder with the packages installed in its node_modules, to
+// run those instead of the workspace's. scripts/packed.ts uses it.
+//
 // A command with no entry in CASES fails the script, so a new one cannot be
 // added without deciding how to check it.
 
@@ -210,6 +213,7 @@ function check(pkg: Pkg, item: Case, result: Result): string | null
 }
 
 
+const installed = process.env.SMOKE_ROOT;
 const only = process.argv.slice(2);
 const packages = readPackages().filter(isPublishable);
 const unknown = only.filter((name) => !packages.some((p) => basename(p.dir) === name));
@@ -236,7 +240,7 @@ for (const pkg of packages) {
 
         if (only.length && !only.includes(dir)) continue;
 
-        const path = join(pkg.dir, target);
+        const path = join(installed ? join(installed, 'node_modules', pkg.name) : pkg.dir, target);
         const cases = CASES[id];
 
         if (!cases) {

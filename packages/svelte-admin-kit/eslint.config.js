@@ -31,6 +31,12 @@ export default defineConfig(
 				extraFileExtensions: ['.svelte'],
 				parser: ts.parser
 			}
+		},
+		// The root lint checks the .ts files; oxlint cannot read .svelte.
+		plugins: { '@typescript-eslint': ts.plugin },
+		rules: {
+			'@typescript-eslint/no-floating-promises': 'error',
+			'@typescript-eslint/no-misused-promises': 'error'
 		}
 	}
 );

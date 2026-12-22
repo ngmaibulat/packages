@@ -8,8 +8,10 @@
     "test": "pnpm -r run test",
     "test:live": "pnpm -r run test:live",
     "typecheck": "pnpm -r run typecheck",
-    "lint": "pnpm -r run lint",
+    "lint": "pnpm run lint:await && pnpm -r run lint",
+    "lint:await": "oxlint --type-aware --disable-nested-config packages scripts",
     "smoke": "node scripts/smoke.ts",
+    "smoke:packed": "node scripts/packed.ts",
     "bump": "node scripts/bump.ts",
     "release": "node scripts/release.ts",
     "release:dry": "node scripts/release.ts --dry-run"
@@ -17,6 +19,8 @@
   "devDependencies": {
     "@types/node": "^22.13.1",
     "@types/semver": "^7.7.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.0.2009",
     "semver": "^7.8.6"
   },
   "repository": {

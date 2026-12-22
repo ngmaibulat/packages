@@ -1,5 +1,8 @@
 # 12. CI smoke checks
 
+**Status:** done on `main`, not released (2026-12-23). The await rules run through type-aware oxlint;
+they found six tests whose assertions could never fail. The three "Done when" cases were tried and all fail the script.
+
 Not a package, but the cheapest protection against repeats. It can be done at any time, and adding each
 check along with its package fix keeps CI green.
 

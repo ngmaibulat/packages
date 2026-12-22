@@ -42,12 +42,22 @@ pnpm run build       # pnpm -r run build      — RUN THIS FIRST, see below
 pnpm run test        # pnpm -r run test      — offline, always
 pnpm run test:live   # pnpm -r run test:live — talks to the real internet
 pnpm run typecheck   # pnpm -r run typecheck
-pnpm run lint        # pnpm -r run lint      — only restclients and svelte-admin-kit define it
+pnpm run lint        # lint:await over everything, then pnpm -r run lint (restclients,
+                     # create-tsreact and svelte-admin-kit define their own)
+pnpm run smoke       # every published command, for real, from dist/
+pnpm run smoke:packed   # the same from packed tarballs in an empty folder; needs the network
 ```
 
 **`build` must run before `typecheck` on a fresh checkout.** This is not a preference;
 it is a hard ordering constraint, and getting it wrong produces an error that names
 neither the cause nor the culprit. See **Build order** under Conventions.
+
+**A new bin needs an entry in `CASES` in `scripts/smoke.ts`**, or the smoke script fails.
+Give it a case that succeeds and one that fails, or `neverRun` if it changes the machine.
+`scripts/packed.ts` installs without hoisting, so an undeclared dependency or a file missing
+from `files` fails there. The root `.oxlintrc.json` holds only the two missing-`await` rules;
+it is type-aware through `oxlint-tsgolint`, and `.svelte` files get the same rules from
+ESLint.
 
 `pnpm run test` is hermetic and must stay that way: it is what CI gates on. The two
 members with live suites (`restclients`, `funtest`) expose them as `test:live`, which
@@ -97,7 +107,7 @@ pnpm bump --no-git        # write the manifests, skip the commit and tags
 
 Then `git push --follow-tags` — a bare push leaves the tags behind.
 
-`scripts/release.ts` (`pnpm release`, `pnpm release:dry`) publishes in topological order. Every check runs against every package before anything reaches the registry: clean worktree, registry state, internal range consistency, credentials, then `build`, `typecheck` and `test`. Versions already on npm are **skipped, not failed**, so a half-finished release is safe to re-run.
+`scripts/release.ts` (`pnpm release`, `pnpm release:dry`) publishes in topological order. Every check runs against every package before anything reaches the registry: clean worktree, registry state, internal range consistency, credentials, then `build`, `typecheck`, `test`, `smoke` and `smoke:packed`. Versions already on npm are **skipped, not failed**, so a half-finished release is safe to re-run.
 
 `build` leads that trio and cannot be dropped from it — see **Build order** under Conventions. It runs on a fresh CI checkout with no `dist/` anywhere, and every package with an internal dependency fails `typecheck` until one exists.
 
@@ -443,7 +453,7 @@ the same pass/skip/fail totals as the Node job.
 
   That message names a module, not the missing build, and not the setting that redirected the lookup. It reads like a broken dependency.
 
-  `pnpm -r run build` is topological, so one root build fixes the whole graph: `isfile` before `json`/`fs`/`mark`/`naser`/`sendeml`, `fs` and `json` before `watch-dir-count`. Both places that gate on `typecheck` build first — `ci.yml`'s step order and `release.ts`'s verify loop (`['build', 'typecheck', 'test']`). **Do not reorder either one**, and do not "optimise" the build away because a previous step already produced `dist/`; CI starts from nothing every run.
+  `pnpm -r run build` is topological, so one root build fixes the whole graph: `isfile` before `json`/`fs`/`mark`/`naser`/`sendeml`, `fs` and `json` before `watch-dir-count`. Both places that gate on `typecheck` build first — `ci.yml`'s step order and `release.ts`'s verify loop (`['build', 'typecheck', 'test', …]`). **Do not reorder either one**, and do not "optimise" the build away because a previous step already produced `dist/`; CI starts from nothing every run.
 
   It passes locally with stale `dist/` directories left over from an earlier build, so a local green typecheck proves nothing here. Reproduce CI with `rm -rf packages/*/dist packages/*/.svelte-kit` first.
 
