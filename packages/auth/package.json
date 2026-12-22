@@ -9,6 +9,8 @@
     "bcrypt-compare": "dist/bcrypt-compare.js"
   },
   "scripts": {
+    "test": "node --import ./test/register.ts --test \"test/*.test.ts\"",
+    "test:db": "node --import ./test/register.ts --test \"test/db/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "build": "tsdown",
     "dev": "tsdown --watch",

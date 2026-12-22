@@ -28,6 +28,13 @@ AUTH_DB_PASS = "P@ssw0rd"
 AUTH_DB_NAME = "userdb"
 ```
 
+Only MySQL and MariaDB are supported. `AUTH_DB_HOST`, `AUTH_DB_USER` and
+`AUTH_DB_NAME` are required. `AUTH_DB_PORT` defaults to `3306`, `AUTH_DB_PASS` to no
+password, and `AUTH_DB_DRIVER` to `mysql2`, the only accepted value.
+
+MySQL 8 accounts use `caching_sha2_password` by default. `auth` connects without TLS,
+where that login is refused, so the account needs `mysql_native_password` instead.
+
 Use commands:
 
 ```bash
@@ -47,14 +54,29 @@ auth init
 auth list
 
 # create user
-auth add:
+auth add <email> <password>
 
-# delete user
-auth delete
+# delete user (alias: del)
+auth delete <email>
 
 # change password for user
-auth chpass
+auth chpass <email> <password>
 
 # check user/pass combination
-auth check:
+auth check <email> <password>
 ```
+
+New passwords are limited to 72 bytes, because bcrypt ignores everything after that.
+`auth add`, `auth chpass` and `bcrypt` refuse longer ones. `auth check` and
+`bcrypt-compare` still accept them, so existing users are not locked out.
+
+### Exit codes
+
+| Code | Meaning | Examples |
+|---|---|---|
+| 0 | Yes, or done | password correct, user added, empty `list` |
+| 1 | No | wrong password, unknown user, user or table already exists, hash mismatch |
+| 2 | Could not run | bad usage, missing settings, database unreachable, no schema, password too long |
+
+Up to `0.0.11`, `auth check` exited 0 even for a wrong password or an unreachable
+database, so `auth check "$u" "$p" && ...` always continued. Failures now go to stderr.

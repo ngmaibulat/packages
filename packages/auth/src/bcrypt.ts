@@ -1,16 +1,19 @@
 #!/usr/bin/env -S node --no-warnings
 
-import bcrypt from "bcryptjs";
+import { describeError } from "./errors.js";
+import { hashPassword } from "./password.js";
 
-if (process.argv.length < 3) {
-    console.log("example: bcrypt 'someSecurePassword%^&'");
-    process.exit(1);
-}
-
+// Exit codes: 0 done, 2 could not run.
 const input = process.argv[2];
 
-const salt = await bcrypt.genSalt(10);
-
-const hash = await bcrypt.hash(input, salt);
-
-console.log(hash);
+if (input === undefined) {
+    console.error("example: bcrypt 'someSecurePassword%^&'");
+    process.exitCode = 2;
+} else {
+    try {
+        console.log(await hashPassword(input));
+    } catch (err) {
+        console.error(describeError(err));
+        process.exitCode = 2;
+    }
+}

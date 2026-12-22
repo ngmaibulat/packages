@@ -1,205 +1,178 @@
 import bcrypt from "bcryptjs";
 
-import { db } from "./db.js";
-import { dbinfo } from "./db.js";
-import { schemaCreated } from "./schema.js";
+import type { DbConfig } from "./db.js";
+import { describeError, isDuplicate } from "./errors.js";
+import { hashPassword } from "./password.js";
+import type { UserStore } from "./store.js";
 
-import { User } from "./types.js";
+/**
+ * What every command returns, and the process exits with.
+ *
+ * YES: the answer is yes, or it is done. NO: wrong password, no such user,
+ * already exists. FAILED: it could not run, so there is no answer.
+ */
+export const YES = 0;
+export const NO = 1;
+export const FAILED = 2;
 
-async function rping() {
+export type ExitCode = typeof YES | typeof NO | typeof FAILED;
+
+function usage(text: string): ExitCode {
+    console.error(`Usage: auth ${text}`);
+    return FAILED;
+}
+
+function no(text: string): ExitCode {
+    console.error(text);
+    return NO;
+}
+
+/** Run `action` only if the database is reachable and has the users table. */
+async function withSchema(
+    store: UserStore,
+    failure: string,
+    action: () => Promise<ExitCode>
+): Promise<ExitCode> {
     try {
-        await db.raw("SELECT 1");
-        return [true, null];
-    } catch (e) {
-        return [false, e];
+        await store.ping();
+    } catch (err) {
+        console.error(`Cannot access the database: ${describeError(err)}`);
+        return FAILED;
+    }
+
+    try {
+        if (!(await store.hasSchema())) {
+            console.error("schema has not been created");
+            console.error("run: auth init");
+            return FAILED;
+        }
+
+        return await action();
+    } catch (err) {
+        console.error(`${failure}: ${describeError(err)}`);
+        return FAILED;
     }
 }
 
-export async function ping() {
-    console.log("Testing db connection...");
-    const [res, error] = await rping();
-
-    if (res) {
-        console.log("OK");
-    }
-    //Error
-    else {
-        const err = error as Error;
-        console.error("Cannot access the database");
-        console.error(err.message);
-    }
-}
-
-export function info() {
+export function info(config: DbConfig): ExitCode {
     console.log("");
-    console.log(dbinfo);
+    console.log({ ...config, pass: config.pass ? "********" : "(not set)" });
+    return YES;
 }
 
-async function preCheck() {
-    //ping
-    const [res, error] = await rping();
-
-    if (!res) {
-        console.log("Cannot access database");
-        return false;
-    }
-
-    //check schema
-    const schema = await schemaCreated();
-
-    if (!schema) {
-        console.error("schema has not been created");
-        console.log("run: auth init");
-        return false;
-    }
-
-    return true;
-}
-
-export async function list() {
-    if (!preCheck()) {
-        return;
-    }
-
-    const data = await db<User>("users").select("email", "created_at");
-
-    if (!data.length) {
-        console.log("No records found");
-    } else {
-        // console.log(data);
-        for (const item of data) {
-            console.log(item);
-        }
-    }
-}
-
-export async function add(user: string, pass: string) {
-    if (!preCheck()) {
-        return;
-    }
-
-    if (!user) {
-        console.log("Usage: add <user> <pass>");
-        return;
-    }
-
-    if (!pass) {
-        console.log("Usage: add <user> <pass>");
-        return;
-    }
-
-    const salt = await bcrypt.genSalt(10);
-    const hash = await bcrypt.hash(pass, salt);
+export async function ping(store: UserStore): Promise<ExitCode> {
+    console.log("Testing db connection...");
 
     try {
-        await db<User>("users").insert({
-            email: user,
-            hash: hash,
-        });
-
-        console.log("OK");
+        await store.ping();
     } catch (err) {
-        console.error("Creation failed");
+        console.error(`Cannot access the database: ${describeError(err)}`);
+        return FAILED;
     }
+
+    console.log("OK");
+    return YES;
 }
 
-export async function chpw(user: string, pass: string) {
-    if (!preCheck()) {
-        return;
-    }
-
-    if (!user) {
-        console.log("Usage: chpass <user> <pass>");
-        return;
-    }
-
-    if (!pass) {
-        console.log("Usage: chpass <user> <pass>");
-        return;
-    }
-
-    const salt = await bcrypt.genSalt(10);
-    const hash = await bcrypt.hash(pass, salt);
-
+export async function init(store: UserStore): Promise<ExitCode> {
     try {
-        const data = await db<User>("users").where({
-            email: user,
-        });
-
-        if (!data.length) {
-            console.error("User not found");
-            return;
+        if (await store.hasSchema()) {
+            return no("table exists: users");
         }
 
-        const record = data[0];
-        record.hash = hash;
-
-        const res = await db<User>("users")
-            .where({
-                email: user,
-            })
-            .update(record);
-
-        console.log("OK");
+        await store.createSchema();
     } catch (err) {
-        console.error("Change Password failed");
+        console.error(`Init failed: ${describeError(err)}`);
+        return FAILED;
     }
+
+    console.log("OK");
+    return YES;
 }
 
-export async function del(user: string) {
-    if (!preCheck()) {
-        return;
-    }
+export async function list(store: UserStore): Promise<ExitCode> {
+    return withSchema(store, "List failed", async () => {
+        const users = await store.list();
 
-    if (!user) {
-        console.log("Usage: add <user> <pass>");
-        return;
-    }
-
-    try {
-        const res = await db<User>("users").where({ email: user }).del();
-        if (!res) {
-            console.log("Record not found");
-        } else {
-            console.log("OK");
-        }
-    } catch (err) {
-        console.error("Delete failed");
-    }
-}
-
-export async function checkpw(user: string, pass: string) {
-    if (!preCheck()) {
-        return;
-    }
-
-    if (!user) {
-        console.log("Usage: check <user> <pass>");
-        return;
-    }
-
-    if (!pass) {
-        console.log("Usage: check <user> <pass>");
-        return;
-    }
-
-    try {
-        const data = await db<User>("users").where({ email: user }).select("email", "hash", "created_at");
-
-        if (!data.length) {
+        if (!users.length) {
             console.log("No records found");
-            return;
+        }
+        for (const user of users) {
+            console.log(user);
         }
 
-        const record = data[0];
-        const res = bcrypt.compareSync(pass, record.hash);
+        return YES;
+    });
+}
 
-        if (res) {
-            console.log("Success: Correct username/password!");
-        } else {
-            console.log("Fail: Username/password IS NOT correct");
-        }
-    } catch (err) {
-        console.error("Check failed");
+export async function add(store: UserStore, email?: string, pass?: string): Promise<ExitCode> {
+    if (!email || !pass) {
+        return usage("add <email> <password>");
     }
+
+    return withSchema(store, "Creation failed", async () => {
+        const hash = await hashPassword(pass);
+
+        try {
+            await store.create(email, hash);
+        } catch (err) {
+            if (isDuplicate(err)) {
+                return no("User already exists");
+            }
+            throw err;
+        }
+
+        console.log("OK");
+        return YES;
+    });
+}
+
+export async function chpw(store: UserStore, email?: string, pass?: string): Promise<ExitCode> {
+    if (!email || !pass) {
+        return usage("chpass <email> <password>");
+    }
+
+    return withSchema(store, "Change Password failed", async () => {
+        if (!(await store.setHash(email, await hashPassword(pass)))) {
+            return no("User not found");
+        }
+
+        console.log("OK");
+        return YES;
+    });
+}
+
+export async function del(store: UserStore, email?: string): Promise<ExitCode> {
+    if (!email) {
+        return usage("delete <email>");
+    }
+
+    return withSchema(store, "Delete failed", async () => {
+        if (!(await store.remove(email))) {
+            return no("User not found");
+        }
+
+        console.log("OK");
+        return YES;
+    });
+}
+
+export async function checkpw(store: UserStore, email?: string, pass?: string): Promise<ExitCode> {
+    if (!email || !pass) {
+        return usage("check <email> <password>");
+    }
+
+    return withSchema(store, "Check failed", async () => {
+        const user = await store.find(email);
+
+        if (!user) {
+            return no("User not found");
+        }
+        if (!(await bcrypt.compare(pass, user.hash))) {
+            return no("Fail: Username/password IS NOT correct");
+        }
+
+        console.log("Success: Correct username/password!");
+        return YES;
+    });
 }

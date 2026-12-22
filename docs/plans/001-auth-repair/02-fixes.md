@@ -74,6 +74,6 @@ come with it, and prefer `sqlMessage` when it is present. **Fixes J.**
 ## 8. Say clearly that this is MySQL/MariaDB only
 
 `AUTH_DB_DRIVER=pg` fails today because only `mysql2` is installed. Default the driver to
-`mysql2` when unset, and reject other values with a clear message. This would break anyone
-who installed another driver next to `auth` themselves; allow that instead if you know of
-such a setup.
+`mysql2` when unset, and reject other values with a clear message. **Decided
+2026-12-22:** reject, although this breaks anyone who installed another driver next to `auth`
+themselves.
