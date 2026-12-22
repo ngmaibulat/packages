@@ -99,7 +99,8 @@
 		highlightOpen = false;
 	}
 	let editor: Editor | undefined = $state();
-	// Bumped on every transaction so toolbar active-states re-derive.
+	// Bumped after transactions, at most once per microtask (see queueTick), so
+	// toolbar active-states re-derive.
 	let tick = $state(0);
 	// Never bump it inside the transaction itself. When the parent removes this
 	// component while the editor has the focus, Svelte takes the DOM out before
@@ -304,7 +305,7 @@
 	};
 
 	const toolbarGroups = $derived.by((): ToolbarButton[][] => {
-		void tick; // re-derive active states on every transaction
+		void tick; // re-derive active states after transactions (see queueTick)
 		const e = editor;
 		if (!e) return [];
 		const chain = () => e.chain().focus();
