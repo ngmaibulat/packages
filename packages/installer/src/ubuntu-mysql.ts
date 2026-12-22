@@ -9,69 +9,99 @@ import "zx/globals";
 $.verbose = true;
 
 import fs from "node:fs";
-import { isRoot, genPassword, genSql, createEnv, genKnex } from "./utils";
+import {
+    checkDatabaseName,
+    genPassword,
+    genSql,
+    isRoot,
+    outputFiles,
+    removeFiles,
+    writePrivate,
+} from "./utils";
+
+function stop(message: string, code: number): never {
+    console.error(chalk.red(message));
+    process.exit(code);
+}
 
 const msg = "The script will deploy MySQL Server and set a random root password";
 
 console.log("");
 console.log(chalk.yellowBright(msg));
-console.log(chalk.yellowBright(`Platform: ${os.platform}`));
+console.log(chalk.yellowBright(`Platform: ${os.platform()}`));
 console.log("");
 
-const root = isRoot();
-
-if (!root) {
-    console.error(chalk.red("This program must be run as root!"));
-    process.exit(1);
-}
-
-//get policy path from argv
 if (!argv._.length) {
-    const errmsg = chalk.red("Please specify database name to create\n");
-    const help = chalk.greenBright("example: sudo npx i-ubuntu-mysql blogapp\n");
-    console.error(errmsg);
-    console.log(help);
-    process.exit(1);
+    console.log(chalk.greenBright("example: sudo npx i-ubuntu-mysql blogapp\n"));
+    stop("Please specify database name to create", 2);
 }
 
-const dbname = argv._[0];
+const dbname = String(argv._[0]);
+const problem = checkDatabaseName(dbname);
 
-const pass = genPassword(12);
-const approPw = genPassword(12);
-const apprwPw = genPassword(12);
+if (problem) {
+    stop(problem, 2);
+}
 
-genSql(pass, approPw, apprwPw, dbname, "tmp.sql");
+if (!isRoot()) {
+    stop("This program must be run as root!", 2);
+}
 
-await $`apt install -qq mysql-server`;
-echo(``);
+const passwords = {
+    root: genPassword(12),
+    appro: genPassword(12),
+    apprw: genPassword(12),
+};
+const files = outputFiles(dbname, passwords);
 
-await $`systemctl start mysql.service`;
-echo(``);
+// An earlier run left these, and they may hold the only copy of its passwords.
+const existing = Object.keys(files).filter((name) => fs.existsSync(name));
 
-await $`systemctl enable mysql.service`;
-echo(``);
+if (existing.length) {
+    stop(`Already here, move them away first: ${existing.join(", ")}`, 1);
+}
 
-await $`cat tmp.sql | mysql`;
-echo(``);
+let written: string[] = [];
 
-let env = createEnv(dbname, "root", pass);
-let fstream = fs.createWriteStream("root.env");
-fstream.write(env);
+try {
+    await $`DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mysql-server`;
+    echo(``);
 
-env = createEnv(dbname, "appro", approPw);
-fstream = fs.createWriteStream("appro.env");
-fstream.write(env);
+    await $`systemctl start mysql.service`;
+    echo(``);
 
-env = createEnv(dbname, "apprw", approPw);
-fstream = fs.createWriteStream("apprw.env");
-fstream.write(env);
+    await $`systemctl enable mysql.service`;
+    echo(``);
 
-const script = genKnex();
-fstream = fs.createWriteStream("db.js");
-fstream.write(script);
+    const users = await $({
+        nothrow: true,
+        input: "select user from mysql.user where user in ('appro', 'apprw');",
+    })`mysql --skip-column-names`;
 
-echo(chalk.yellowBright(`Review files: tmp.sql, root.env, appro.env, apprw.env`));
-echo(chalk.yellowBright(`Secure them, as they contain sensitive information`));
+    if (users.exitCode !== 0) {
+        stop("MySQL is already set up: root cannot log in without a password. Nothing was changed.", 1);
+    }
+
+    if (users.stdout.trim()) {
+        stop("MySQL is already set up: it has the users appro or apprw. Nothing was changed.", 1);
+    }
+
+    // Before the passwords are set, so that they cannot be set and then lost.
+    written = writePrivate(".", files);
+
+    // Through stdin: a file would leave the passwords on disk, and an argument
+    // would show them to every user in the process list.
+    await $({
+        input: genSql(passwords.root, passwords.appro, passwords.apprw, dbname),
+    })`mysql`;
+    echo(``);
+} catch (err) {
+    removeFiles(written);
+    stop(`Failed: ${err instanceof Error ? err.message : err}`, 1);
+}
+
+echo(chalk.yellowBright(`Created: ${Object.keys(files).join(", ")}`));
+echo(chalk.yellowBright(`The .env files contain passwords. Only you can read them; keep it that way`));
 echo(``);
 
 echo(chalk.yellowBright(`Review db.js with knex initialization`));

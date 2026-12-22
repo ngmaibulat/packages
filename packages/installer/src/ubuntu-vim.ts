@@ -14,8 +14,8 @@ const root = isRoot();
 
 if (!root) {
     console.error(chalk.red("This program must be run as root!"));
-    process.exit(1);
+    process.exit(2);
 }
 
-await $`apt install -qq vim`;
+await $`DEBIAN_FRONTEND=noninteractive apt-get install -y -qq vim`;
 echo(``);

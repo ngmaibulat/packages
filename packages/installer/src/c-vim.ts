@@ -4,6 +4,8 @@
 // os, ...) have to be imported rather than supplied by the interpreter.
 import "zx/globals";
 
+import { replaceRuntime } from "./vim";
+
 // zx 8 defaults $.verbose to false. This script exists to show the output of
 // the commands it drives, which is what zx 7 did by default.
 $.verbose = true;
@@ -27,17 +29,21 @@ https://github.com/amix/vimrc
 
 console.log("");
 console.log(chalk.yellowBright(msg));
-console.log(chalk.yellowBright(`Platform: ${os.platform}`));
+console.log(chalk.yellowBright(`Platform: ${os.platform()}`));
 console.log("");
 
-await $`rm -rf ~/.vim_runtime`;
+const home = os.homedir();
+const fresh = path.join(home, `.vim_runtime.new-${process.pid}`);
+
+// Nothing of the current setup is touched until the new one is here.
+await $`git clone --depth=1 https://github.com/amix/vimrc.git ${fresh}`;
 echo(``);
 
-await $`git clone --depth=1 https://github.com/amix/vimrc.git ~/.vim_runtime`;
+const backups = replaceRuntime(home, fresh);
+
+await $`sh ${path.join(home, ".vim_runtime/install_awesome_vimrc.sh")}`;
 echo(``);
 
-await $`sh ~/.vim_runtime/install_awesome_vimrc.sh`;
-echo(``);
-
-await $`echo "set nu" >> ~/.vim_runtime/my_configs.vim`;
-echo(``);
+for (const backup of backups) {
+    echo(chalk.yellowBright(`Your previous setup was kept: ${backup}`));
+}
