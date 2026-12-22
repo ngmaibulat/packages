@@ -140,7 +140,7 @@ importers:
   packages/fs:
     dependencies:
       '@aibulat/isfile':
-        specifier: ^0.0.8
+        specifier: ^0.0.9
         version: link:../isfile
       '@colors/colors':
         specifier: ^1.6.1
@@ -316,7 +316,7 @@ importers:
   packages/json:
     dependencies:
       '@aibulat/isfile':
-        specifier: ^0.0.8
+        specifier: ^0.0.9
         version: link:../isfile
     devDependencies:
       '@arethetypeswrong/core':
@@ -338,7 +338,7 @@ importers:
   packages/mark:
     dependencies:
       '@aibulat/isfile':
-        specifier: ^0.0.8
+        specifier: ^0.0.9
         version: link:../isfile
       commander:
         specifier: ^15.1.0
@@ -397,7 +397,7 @@ importers:
   packages/naser:
     dependencies:
       '@aibulat/isfile':
-        specifier: ^0.0.8
+        specifier: ^0.0.9
         version: link:../isfile
       anser:
         specifier: ^2.4.0
@@ -483,7 +483,7 @@ importers:
   packages/sendeml:
     dependencies:
       '@aibulat/isfile':
-        specifier: ^0.0.8
+        specifier: ^0.0.9
         version: link:../isfile
       '@colors/colors':
         specifier: ^1.6.1
@@ -626,10 +626,10 @@ importers:
   packages/watch-dir-count:
     dependencies:
       '@aibulat/fs':
-        specifier: ^0.0.11
+        specifier: ^0.0.12
         version: link:../fs
       '@aibulat/json':
-        specifier: ^0.0.12
+        specifier: ^0.0.13
         version: link:../json
       '@colors/colors':
         specifier: ^1.6.1
