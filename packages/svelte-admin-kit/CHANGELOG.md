@@ -5,6 +5,14 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.13.2
+
+### Fixed
+
+- `RichTextEditor`: removing the editor while it has the focus (a form that closes on Ctrl+Enter,
+  for example) no longer throws `state_unsafe_mutation`. The toolbar now updates once per
+  microtask instead of inside every transaction; `onChange` is still called at once.
+
 ## 0.13.1
 
 ### Fixed

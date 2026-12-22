@@ -101,6 +101,20 @@
 	let editor: Editor | undefined = $state();
 	// Bumped on every transaction so toolbar active-states re-derive.
 	let tick = $state(0);
+	// Never bump it inside the transaction itself. When the parent removes this
+	// component while the editor has the focus, Svelte takes the DOM out before
+	// it runs onDestroy; the browser fires `blur` at that moment, tiptap answers
+	// with a transaction, and a state write there throws state_unsafe_mutation.
+	// By the time the microtask runs, onDestroy has cleared `editor`.
+	let tickQueued = false;
+	function queueTick(): void {
+		if (tickQueued) return;
+		tickQueued = true;
+		queueMicrotask(() => {
+			tickQueued = false;
+			if (editor) tick += 1;
+		});
+	}
 	let uploadError = $state<string | null>(null);
 	// Deliberately the initial value only — this is the echo guard the value
 	// $effect below compares against, not a reactive mirror.
@@ -241,9 +255,7 @@
 				lastEmitted = JSON.stringify(current.getJSON());
 				onChange(lastEmitted);
 			},
-			onTransaction: () => {
-				tick += 1;
-			}
+			onTransaction: queueTick
 		});
 	});
 
