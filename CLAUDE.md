@@ -15,7 +15,7 @@ A **pnpm workspace** (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `examples/*
 - `packages/json` → `@aibulat/json`, `readJson<T>()` over `isfile`.
 - `packages/indexeddb` → `@aibulat/indexeddb`, a promise wrapper over IndexedDB. **Its tests run against the sibling `@aibulat/indexeddb-impl`, which must be built first** — the exports map resolves into that package's gitignored `dist/`, so on a fresh checkout `pnpm --filter @aibulat/indexeddb run test` fails until a build has run. That is the same `linkWorkspacePackages` trap as **Build order** below, extended from `typecheck` to `test`; CI and `release.ts` already build first, so only local runs are affected. Forked from [`idb`](https://github.com/jakearchibald/idb) at v8.0.3 and maintained as an **API-compatible superset** — everything idb does behaves identically, plus fixes and additions upstream never shipped (see its CHANGELOG for the list and the upstream issue numbers). A browser library with no `bin`; like `restclients` it builds `platform: "neutral"` and must stay browser-safe. **The only package whose tests need an IndexedDB implementation** — they run on `fake-indexeddb` under `node:test`, not in a browser. Its tsconfig `lib` includes `ESNext.Disposable` for `Symbol.dispose`; consumers do **not** need it, because `entry.ts` keys that member off a type that collapses to `never` when the lib is absent. Do not "simplify" that to a plain `[Symbol.dispose]()` — it would break consumers on a narrower `lib`, which is upstream's `WeakKey` bug (#331). **It has a second entry, `./nexie`** — see **Nexie** below.
 - `packages/fs` → `@aibulat/fs`, filesystem helpers plus an `fs` bin. The only package with a native compile (`posix`) and a WASM dep (`@npcz/magic`).
-- `packages/indexeddb-impl` → `@aibulat/indexeddb-impl`, a pure-JS in-memory implementation of IndexedDB. Forked from [`fake-indexeddb`](https://github.com/dumbmatter/fakeIndexedDB) at v6.2.5 (no history grafted), API unchanged apart from an added `installGlobals()`. **Apache-2.0, not MIT** — it is the one package with a `NOTICE`, which the licence requires; keep both in the published `files`. Like `restclients` and `indexeddb` it builds `platform: "neutral"` and must stay browser-safe. Its four test suites (WPT conformance, the QUnit corpus, unit, smoke — 1,793 tests) all run headless, and **the same suites must pass under both `node --test` and `bun test`** with identical totals; `test:bun` is what proves the second half. See **The two runtimes** below.
+- `packages/indexeddb-impl` → `@aibulat/indexeddb-impl`, a pure-JS in-memory implementation of IndexedDB. Forked from [`fake-indexeddb`](https://github.com/dumbmatter/fakeIndexedDB) at v6.2.5 (no history grafted), API unchanged apart from an added `installGlobals()`. **Apache-2.0, not MIT** — it is the one package with a `NOTICE`, which the licence requires; keep both in the published `files`. Like `restclients` and `indexeddb` it builds `platform: "neutral"` and must stay browser-safe. Its four test suites (WPT conformance, the QUnit corpus, unit, smoke — 1,794 tests) all run headless, and **the same suites must pass under both `node --test` and `bun test`** with identical totals; `test:bun` is what proves the second half. See **The two runtimes** below.
 - `packages/mark` → `@aibulat/mark`, a terminal Markdown renderer (`bin`: `mark`).
 - `packages/mk-swagger-ui` → **`mk-swagger-ui`**, a static OpenAPI reference generator, rendering with **Scalar** despite the name (`bin`: `mk-swagger-ui`). One of the two members published without the `@aibulat` scope — see **The unscoped members** below.
 - `packages/sendeml` → `@aibulat/sendeml`, sends raw `.eml` files to SMTP, including Haraka queue dirs (`bin`: `sendeml`). Mid-restructure — see below.
@@ -346,6 +346,21 @@ Two more things that are load-bearing, both found by tests rather than reasoning
   **Test both open paths.** Bugs of this family reproduce only when
   `db.transaction()` reaches the scope synchronously; opening lazily inserts a
   microtask that hides them, and a suite that always opens lazily sees nothing.
+
+- **A write lock belongs to one operation, not to the zone that called it.** Two
+  updates started side by side share the caller's zone, so a lock keyed on that zone
+  stopped neither. `_promise` takes the lock synchronously and runs the operation in a
+  zone of its own one virtual-queue hop later; nested scopes hold their parent's lock
+  for as long as they run. Locks live on the root transaction.
+- **Whatever waits for a COMMIT must be registered in the root zone.** In the scope's
+  zone it counts as unfinished work, and an upgrade then waits for its own transaction
+  to end. The observability middleware's listener is the example.
+- **`or()` is a union of two complete queries**, each with its own filters, offset and
+  limit (`Collection._iterate` recurses). An operator's own condition is therefore an
+  *algorithm*; a *filter* applies to everything joined so far.
+
+`test/nexie/dexie-parity.test.ts` runs scenarios on Nexie and on real Dexie (a dev
+dependency only) and is the first place to add a case when the two disagree.
 
 `erasableSyntaxOnly` is set: no parameter properties, no enums. `Symbol.observable`
 is read off `Symbol` at runtime with an `'@@observable'` fallback rather than

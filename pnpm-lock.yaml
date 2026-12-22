@@ -227,6 +227,9 @@ importers:
       conditional-type-checks:
         specifier: ^1.0.6
         version: 1.0.6
+      dexie:
+        specifier: ^4.4.7
+        version: 4.4.7
       publint:
         specifier: ^0.3.25
         version: 0.3.25

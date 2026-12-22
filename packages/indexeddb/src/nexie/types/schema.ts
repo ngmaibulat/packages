@@ -41,7 +41,6 @@ export interface TableSchema {
     mappedClass?: (new (...args: any[]) => unknown) | undefined;
     /** The `reading` hook installed by `mapToClass`, so a re-map can drop it. */
     mappedReadHook?: ((value: any) => any) | undefined;
-    readHook?: ((value: any) => any) | undefined;
     /**
      * The table's CRUD hook set, attached lazily by the hooks middleware. Typed
      * loosely here to keep the schema module at the bottom of the graph; it is
@@ -59,7 +58,6 @@ export interface TableSchema {
 export const CARRIED_SCHEMA_KEYS = [
     'mappedClass',
     'mappedReadHook',
-    'readHook',
     'hooks',
 ] as const;
 

@@ -87,12 +87,6 @@ export function getTableHooks(schema: TableSchema): TableHooks {
         const event = hooks[eventName];
         if (!event) throw new TypeError(`Unknown hook: ${eventName}`);
         event.subscribe(subscriber);
-
-        // The read hook doubles as the collection's value mapper, so wiring it
-        // here means every read path picks it up without further plumbing.
-        if (eventName === 'reading') {
-            schema.readHook = reading.fire as (value: any) => any;
-        }
         return hooks;
     } as unknown as TableHooks;
 
@@ -105,6 +99,21 @@ export function getTableHooks(schema: TableSchema): TableHooks {
 
     schema.hooks = hooks;
     return hooks;
+}
+
+/**
+ * The function every read goes through, or undefined when nothing listens.
+ *
+ * Asked for on each read instead of stored when a hook subscribes: a stored
+ * copy went on running after the hook had unsubscribed.
+ */
+export function readHookOf(
+    schema: TableSchema,
+): ((value: any) => any) | undefined {
+    const reading = (schema.hooks as TableHooks | undefined)?.reading;
+    return reading?.hasSubscribers
+        ? (reading.fire as (value: any) => any)
+        : undefined;
 }
 
 function primaryKeyOf(
@@ -182,11 +191,24 @@ export function createHooksMiddleware(): Middleware<DBCore> {
                             }
 
                             if (request.type === 'deleteRange') {
-                                // Range deletes carry no keys, so a deleting
-                                // hook needs them resolved first. Left to the
-                                // caller: Collection.delete() only takes the
-                                // range path when no hook is subscribed.
-                                return table.mutate(request);
+                                if (!wantsDelete) return table.mutate(request);
+                                // Range deletes carry no keys, and a deleting
+                                // hook is called with each one. This is what
+                                // `table.clear()` sends.
+                                return table
+                                    .query({
+                                        trans: request.trans,
+                                        index: null,
+                                        range: request.range ?? null,
+                                        values: false,
+                                    })
+                                    .then(({ result }) =>
+                                        applyDeleteHooks(table, hooks, {
+                                            type: 'delete',
+                                            trans: request.trans,
+                                            keys: result as IndexableType[],
+                                        }),
+                                    );
                             }
 
                             if (request.type === 'delete') {
@@ -247,22 +269,37 @@ function applyWriteHooks(
 ): NexiePromise<DBCoreMutateResponse> {
     const schema = table.schema;
     const values = [...(request.values ?? [])];
-    const keys = request.keys ? [...request.keys] : undefined;
+    let keys: (IndexableType | undefined)[] | undefined = request.keys
+        ? [...request.keys]
+        : undefined;
 
     const probeKeys = values.map((value, index) =>
         primaryKeyOf(schema, value, keys?.[index] as IndexableType | undefined),
     );
 
     // `add` can only ever create, so it needs no existence probe.
-    const needsProbe =
-        request.type === 'put' && probeKeys.some((key) => key !== undefined);
+    // Neither can a record whose key is still to be generated, and asking
+    // IndexedDB for a missing key is an error rather than a miss.
+    const probed =
+        request.type === 'put'
+            ? probeKeys.flatMap((key, index) => (key === undefined ? [] : [index]))
+            : [];
 
-    const existingValues = needsProbe
-        ? table.getMany({
-              trans: request.trans,
-              keys: probeKeys.map((key) => key ?? null) as IndexableType[],
-          })
-        : NexiePromise.resolve(values.map(() => undefined));
+    const existingValues: NexiePromise<any[]> =
+        probed.length > 0
+            ? table
+                  .getMany({
+                      trans: request.trans,
+                      keys: probed.map((index) => probeKeys[index]!),
+                  })
+                  .then((found) => {
+                      const byPosition: any[] = values.map(() => undefined);
+                      probed.forEach((index, at) => {
+                          byPosition[index] = found[at];
+                      });
+                      return byPosition;
+                  })
+            : NexiePromise.resolve(values.map(() => undefined));
 
     return existingValues.then((existing) => {
         const contexts: HookContext[] = [];
@@ -284,13 +321,15 @@ function applyWriteHooks(
                 // A creating hook may assign the primary key by returning it.
                 if (result !== undefined) {
                     if (schema.primKey.keyPath === null) {
-                        if (keys) keys[index] = result as IndexableType;
+                        keys ??= values.map(() => undefined);
+                        keys[index] = result as IndexableType;
                     } else {
                         setByKeyPath(value, schema.primKey.keyPath, result);
                     }
                 }
             } else {
                 const modifications = diff(previous, value);
+                const own = { ...modifications };
                 const extra = hooks.updating.fire.call(
                     context,
                     modifications,
@@ -306,8 +345,11 @@ function applyWriteHooks(
                     Object.assign(modifications, extra);
                 }
                 // Anything the subscribers added to `modifications` has to be
-                // folded back into the record actually being written.
+                // folded back into the record actually being written -- and
+                // only that. The rest is in the record already, and writing it
+                // again by path turned a property named 'a.b' into a nested one.
                 for (const path of Object.keys(modifications)) {
+                    if (path in own && own[path] === modifications[path]) continue;
                     setByKeyPath(value, path, modifications[path]);
                 }
             }
@@ -316,7 +358,7 @@ function applyWriteHooks(
         const outgoing: DBCoreMutateRequest = {
             ...request,
             values,
-            ...(keys ? { keys } : {}),
+            ...(keys ? { keys: keys as IndexableType[] } : {}),
         };
 
         return table.mutate(outgoing).then((response) => {

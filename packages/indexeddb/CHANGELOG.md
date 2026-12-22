@@ -1,3 +1,52 @@
+# 0.2.0 — Nexie data-loss fixes
+
+An audit compared Nexie with Dexie 4.4.7 and found cases where it deleted the wrong rows, lost
+writes or accepted a failed upgrade. All are fixed. `test/nexie/dexie-parity.test.ts` now runs each
+scenario on both libraries, and `dexie-random.test.ts` does the same with random query chains. The
+suite grows from 485 to 556 tests, with equal totals on Node and Bun; the Nexie tests that touch
+transactions also pass in Chromium and Firefox. `dist/index.js` is unchanged.
+
+**Check your data if a database was upgraded by 0.1.7 or earlier.** It may carry the new version
+number without the migration, or without a table that version added.
+
+## Data loss
+
+- **A query that matches nothing now matches nothing.** `anyOf([]).limit(2).delete()` and
+  `anyOf([]).or('age').equals(2).delete()` deleted unrelated rows. An unindexed first branch of an
+  `or()` rejects instead of matching everything.
+- **Each side of `or()` is a query of its own.** `a.or(b).and(f)` applied `f` to `b` only, and
+  `a.limit(2).or(b)` ignored the limit.
+- **Parallel writes in one transaction all land.** `update()`, `modify()`, `upsert()`,
+  `bulkUpdate()` and nested scopes started side by side overwrote each other.
+- **A failed upgrader fails the upgrade.** An async `upgrade()` or `on('populate')` callback that
+  threw was ignored, and the version number moved on.
+- **Upgrading through several versions works** when an early upgrader writes. It used to reject and
+  leave the database half upgraded.
+- **An upgrader can read a table that is being dropped**, so "copy, then drop" works.
+- **A failed nested scope aborts the whole transaction**, even when the error is caught.
+- **Changing a primary key in `update()` or `modify()` moves the record.** It left a copy behind.
+
+## Hangs and stale views
+
+- A query after the browser closed the connection reopens the database instead of looping forever.
+- `close()` cancels an `open()` under way. It was ignored, and the connection could leak.
+- `liveQuery` no longer misses a write that lands during a re-run, or an `add()` that affects an
+  index containing the generated key.
+
+## Behaviour changes to check for
+
+- `bulkUpdate()` throws a `BulkError` when a row fails, instead of returning a lower count.
+- `limit()` can only narrow an earlier `limit()`; `offset()` calls add up and reduce the limit.
+- `table.clear()` fires `deleting` hooks.
+- An older declared version opens a newer database instead of rejecting.
+- `where('id')` and `orderBy('id')` work on a simple primary key.
+- A foreign `await` after a write is reported as `ForeignAwaitError`, as documented.
+- `where({...})` no longer depends on key order when one criterion has a multiEntry index.
+- `uniqueKeys()` on part of a compound index no longer repeats keys.
+- `updating` hooks leave property names containing dots alone; `creating` hooks can supply the key
+  of a table without inline keys; `bulkPut` can mix rows with and without keys; `reading` hooks stop
+  when unsubscribed.
+
 # 0.1.7 — build tooling update
 
 `dist/index.js` has a new recorded digest. Only the bundler's region comments changed (tsdown

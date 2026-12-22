@@ -410,3 +410,26 @@ function isActive(store: FDBObjectStore): boolean {
         return false;
     }
 }
+
+describe("key generator", () => {
+    it("is restored when a put with an explicit key is aborted", async () => {
+        const db = await new Promise<any>((resolve, reject) => {
+            const request = fakeIndexedDB.open("keygen-abort");
+            request.onupgradeneeded = () =>
+                request.result.createObjectStore("s", { autoIncrement: true });
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        await new Promise<void>((resolve) => {
+            const tx = db.transaction("s", "readwrite");
+            tx.onabort = () => resolve();
+            tx.objectStore("s").put("x", 100).onsuccess = () => tx.abort();
+        });
+        const key = await new Promise((resolve) => {
+            db.transaction("s", "readwrite").objectStore("s").add("y").onsuccess =
+                (event: any) => resolve(event.target.result);
+        });
+        assert.equal(key, 1);
+        db.close();
+    });
+});

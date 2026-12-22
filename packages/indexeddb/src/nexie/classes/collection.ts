@@ -1,5 +1,5 @@
 import { exceptions } from '../errors/errors.ts';
-import { cmp } from '../functions/cmp.ts';
+import { cmp, isValidKey } from '../functions/cmp.ts';
 import { getByKeyPath, isArray } from '../functions/utils.ts';
 import {
     applyUpdateSpec,
@@ -44,19 +44,22 @@ export interface CollectionContext {
     dir: 'next' | 'prev';
     unique: boolean;
     algorithmFactory: AlgorithmFactory | null;
-    filter: CursorAlgorithm | null;
+    /** Built afresh for each iteration, like the algorithm: `offset` counts. */
+    filterFactory: (() => CursorAlgorithm) | null;
+    /** Records to skip before the filters see any. */
     offset: number;
     limit: number;
+    /**
+     * This branch matches no record, whatever is chained onto it.
+     *
+     * A flag of its own rather than `limit: 0`: a later `limit(5)` or
+     * `first()` replaced that limit, and `anyOf([]).limit(2).delete()` then
+     * deleted real rows.
+     */
+    empty: boolean;
     error: unknown;
     or: Collection<any, any> | null;
     valueMapper: ((value: any) => any) | null;
-}
-
-interface IterationState {
-    offsetLeft: number;
-    limitLeft: number;
-    stopped: boolean;
-    seen: Set<string> | null;
 }
 
 /** A stable string form for any valid key, for de-duplication. */
@@ -110,8 +113,11 @@ export class Collection<T = any, TKey = IndexableType> {
 
     // ------------------------------------------------------------ internals
 
-    _addFilter(filter: CursorAlgorithm): void {
-        this._ctx.filter = combineAlgorithms(this._ctx.filter, filter);
+    _addFilter(factory: () => CursorAlgorithm): void {
+        const existing = this._ctx.filterFactory;
+        this._ctx.filterFactory = existing
+            ? () => combineAlgorithms(existing(), factory())
+            : factory;
     }
 
     _addAlgorithm(factory: AlgorithmFactory): void {
@@ -127,17 +133,37 @@ export class Collection<T = any, TKey = IndexableType> {
         // A collection built from an invalid operator carries its reason and
         // must never reach a cursor -- the fast paths below touch the store
         // before any iteration would check.
-        if (this._ctx.error) return NexiePromise.reject(this._ctx.error);
+        const error = this._error();
+        if (error) return NexiePromise.reject(error);
         return this._ctx.table._trans('readonly', fn);
     }
 
     private _write<R>(
         fn: (trans: Transaction) => R | PromiseLike<R>,
     ): NexiePromise<R> {
-        if (this._ctx.error) return NexiePromise.reject(this._ctx.error);
+        const error = this._error();
+        if (error) return NexiePromise.reject(error);
         // Mutations take the write lock so sub-operations serialise rather than
         // interleaving requests into the same transaction.
         return this._ctx.table._trans('readwrite', fn, true);
+    }
+
+    /**
+     * Why this query cannot run, if it cannot.
+     *
+     * Any branch of an `or()` can be the invalid one. Looking only at the last
+     * let an unindexed first branch through, and it was then walked as an
+     * unbounded range over the whole table.
+     */
+    private _error(): unknown {
+        for (
+            let branch: Collection<any, any> | null = this;
+            branch;
+            branch = branch._ctx.or
+        ) {
+            if (branch._ctx.error) return branch._ctx.error;
+        }
+        return null;
     }
 
     /**
@@ -154,7 +180,9 @@ export class Collection<T = any, TKey = IndexableType> {
     /** True when the query is a bare key range, so a getAll fast path applies. */
     private _isPlain(): boolean {
         const ctx = this._ctx;
-        return !ctx.algorithmFactory && !ctx.filter && !ctx.or;
+        return (
+            !ctx.empty && !ctx.algorithmFactory && !ctx.filterFactory && !ctx.or
+        );
     }
 
     private _mapValue(value: any): any {
@@ -163,22 +191,20 @@ export class Collection<T = any, TKey = IndexableType> {
     }
 
     /**
-     * Walk the cursor, applying the algorithm and filters, and hand every
-     * surviving record to `emit`. `emit` returns false to end the walk.
+     * Walk this branch's own index, applying the algorithm, and hand every
+     * matching record to `emit`. `emit` returns false to end the walk.
      */
     private _walk(
         trans: Transaction,
         keysOnly: boolean,
-        state: IterationState,
         emit: (cursor: DBCoreCursor) => boolean,
     ): NexiePromise<void> {
         const ctx = this._ctx;
-        if (state.stopped) return NexiePromise.resolve();
+        if (ctx.empty) return NexiePromise.resolve();
 
         const algorithm = ctx.algorithmFactory
             ? ctx.algorithmFactory(ctx.dir)
             : null;
-        const filter = ctx.filter;
 
         return ctx.table.core
             .openCursor({
@@ -187,52 +213,27 @@ export class Collection<T = any, TKey = IndexableType> {
                 range: ctx.range,
                 reverse: ctx.dir === 'prev',
                 unique: ctx.unique,
-                // A key cursor exposes no `value`, and user filters are written
-                // against the record. So a filtered `count()` or `keys()` still
-                // has to walk a value cursor -- the caller only asked not to be
-                // HANDED values, not for them to be unavailable to its own
-                // predicate. Algorithms are exempt: they read `cursor.key` only.
-                keysOnly: keysOnly && !filter,
+                keysOnly,
             })
             .then((cursor) => {
                 // Held in an object rather than a local: the algorithm assigns
-                // these from inside a callback, and TypeScript's control-flow
-                // analysis would otherwise narrow the locals to their initial
-                // values at every use site.
-                const control = {
-                    advancer: null as (() => void) | null,
-                    finished: false,
-                };
+                // this from inside a callback, and TypeScript's control-flow
+                // analysis would otherwise narrow the local to its initial
+                // value at every use site.
+                const control = { advancer: null as (() => void) | null };
 
                 const advance = (fn: () => void) => {
                     control.advancer = fn;
                 };
-                const stop = () => {
-                    control.finished = true;
-                    state.stopped = true;
-                    // Must settle here. Operators hand `stop` to `advance()`
-                    // rather than calling it inline, so by the time it runs it
-                    // IS the cursor-movement step -- if it does not end the
-                    // walk, nothing else will and it simply stalls.
-                    cursor.stop();
-                };
+                const stop = () => cursor.stop();
 
                 return cursor.start(() => {
-                    if (state.stopped) {
-                        cursor.stop();
-                        return;
-                    }
-
                     control.advancer = null;
-                    let include = true;
+                    const include = algorithm
+                        ? algorithm(cursor, advance, stop)
+                        : true;
 
-                    if (algorithm) include = algorithm(cursor, advance, stop);
-                    if (include && filter) include = filter(cursor, advance, stop);
-
-                    if (control.finished) {
-                        // `until` includes its stop entry before ending, so
-                        // honour the algorithm's verdict before unwinding.
-                        if (include) emit(cursor);
+                    if (include && !emit(cursor)) {
                         cursor.stop();
                         return;
                     }
@@ -241,18 +242,6 @@ export class Collection<T = any, TKey = IndexableType> {
                     // null above narrows the property, and TypeScript does not
                     // widen it again for the callback that may have reassigned it.
                     const advancer = control.advancer as (() => void) | null;
-
-                    if (!include) {
-                        if (advancer) advancer();
-                        else cursor.continue();
-                        return;
-                    }
-
-                    if (!emit(cursor)) {
-                        cursor.stop();
-                        return;
-                    }
-
                     if (advancer) advancer();
                     else cursor.continue();
                 });
@@ -260,64 +249,66 @@ export class Collection<T = any, TKey = IndexableType> {
     }
 
     /**
-     * Iterate this collection, and anything unioned onto it by `or()`,
-     * de-duplicating by primary key and applying offset and limit across the
-     * whole result rather than per branch.
+     * Iterate the whole query and hand each record of the result to `onItem`,
+     * which may return false to end it.
+     *
+     * What `or()` joined on is a complete query of its own, with its own
+     * filters, offset and limit. Its result and this branch's index are then
+     * de-duplicated by primary key, and THIS collection's filters, offset and
+     * limit apply to the two together. Treating them all as one flat list of
+     * branches dropped the limit in `a.limit(2).or(b)`, and applied the filter
+     * in `a.or(b).and(f)` to `b` alone.
      */
     private _iterate(
         trans: Transaction,
         keysOnly: boolean,
-        onItem: (cursor: DBCoreCursor) => void,
+        onItem: (cursor: DBCoreCursor) => boolean | void,
     ): NexiePromise<void> {
         const ctx = this._ctx;
-        if (ctx.error) return NexiePromise.reject(ctx.error);
+        const filter = ctx.filterFactory?.() ?? null;
+        const joined = ctx.or as Collection<any, any> | null;
+        const seen = joined ? new Set<string>() : null;
 
-        const state: IterationState = {
-            offsetLeft: ctx.offset,
-            limitLeft: ctx.limit,
-            stopped: false,
-            seen: ctx.or ? new Set<string>() : null,
+        let offsetLeft = ctx.offset;
+        let limitLeft = ctx.limit;
+        let stopped = false;
+        const stop = () => {
+            stopped = true;
         };
 
-        if (state.limitLeft <= 0) return NexiePromise.resolve();
+        if (limitLeft <= 0) return NexiePromise.resolve();
 
         const emit = (cursor: DBCoreCursor): boolean => {
-            if (state.seen) {
+            if (seen) {
                 const id = keyToString(cursor.primaryKey);
-                if (state.seen.has(id)) return true;
-                state.seen.add(id);
+                if (seen.has(id)) return true;
+                seen.add(id);
             }
-            if (state.offsetLeft > 0) {
-                state.offsetLeft--;
+            if (offsetLeft > 0) {
+                offsetLeft--;
                 return true;
             }
-            onItem(cursor);
-            if (--state.limitLeft <= 0) {
-                state.stopped = true;
-                return false;
-            }
-            return true;
+            // `until()` asks to stop, and says separately whether the record
+            // it stopped at still belongs to the result.
+            if (filter && !filter(cursor, (fn) => fn(), stop)) return !stopped;
+            if (onItem(cursor) === false || --limitLeft <= 0) stopped = true;
+            return !stopped;
         };
 
-        const branches: Collection<any, any>[] = [];
-        for (
-            let branch: Collection<any, any> | null = this;
-            branch;
-            branch = branch._ctx.or
-        ) {
-            branches.unshift(branch);
-        }
+        // A key cursor exposes no `value`, and user filters are written against
+        // the record. So a filtered `count()` or `keys()` still has to walk a
+        // value cursor -- the caller only asked not to be HANDED values, not
+        // for them to be unavailable to its own predicate. Algorithms are
+        // exempt: they read `cursor.key` only.
+        const withoutValues = keysOnly && !filter;
 
-        // Sequential rather than concurrent: the shared seen-set and the shared
+        // One after the other rather than concurrently: the seen-set and the
         // limit both need a deterministic order to be reproducible.
-        return branches.reduce<NexiePromise<void>>(
-            (chain, branch) =>
-                chain.then(() =>
-                    state.stopped
-                        ? undefined
-                        : branch._walk(trans, keysOnly, state, emit),
-                ),
-            NexiePromise.resolve(),
+        const before = joined
+            ? joined._iterate(trans, withoutValues, emit)
+            : NexiePromise.resolve();
+        return before.then(() =>
+            stopped ? undefined : this._walk(trans, withoutValues, emit),
         );
     }
 
@@ -423,7 +414,34 @@ export class Collection<T = any, TKey = IndexableType> {
     }
 
     uniqueKeys(): NexiePromise<IndexableType[]> {
-        return this.clone({ unique: true }).keys();
+        return this._unique().keys();
+    }
+
+    /**
+     * This query, visiting each key once.
+     *
+     * A unique cursor compares physical keys. On a virtual index those are
+     * whole compound arrays, so `[a+b]` queried by `a` still repeats `a` once
+     * per `b`; equal logical keys are adjacent, so comparing with the previous
+     * one is enough to drop the repeats.
+     */
+    private _unique(): Collection<T, TKey> {
+        const clone = this.clone({ unique: true });
+        const { resolved } = this._ctx;
+        if (!resolved.isVirtual) return clone;
+
+        clone._addAlgorithm(() => {
+            let previous: IndexableType | undefined;
+            return (cursor) => {
+                const key = toLogicalKey(resolved, cursor.key as IndexableType);
+                if (previous !== undefined && cmp(previous, key) === 0) {
+                    return false;
+                }
+                previous = key;
+                return true;
+            };
+        });
+        return clone;
     }
 
     first(): NexiePromise<T | undefined> {
@@ -507,7 +525,7 @@ export class Collection<T = any, TKey = IndexableType> {
             cursor: { key: IndexableType; primaryKey: TKey },
         ) => unknown,
     ): NexiePromise<void> {
-        return this.clone({ unique: true }).eachKey(callback);
+        return this._unique().eachKey(callback);
     }
 
     sortBy(keyPath: string): NexiePromise<T[]> {
@@ -524,12 +542,30 @@ export class Collection<T = any, TKey = IndexableType> {
 
     // ------------------------------------------------------------- chaining
 
+    /** At most `n` records. A second call can only narrow the first. */
     limit(n: number): Collection<T, TKey> {
-        return this.clone({ limit: n });
+        return this.clone({ limit: Math.min(this._ctx.limit, n) });
     }
 
+    /**
+     * Skip `n` records of the result so far. Calls add up, and what an earlier
+     * `limit()` allowed shrinks with them: `limit(2).offset(1)` is the second
+     * of two records, as in Dexie. Also as in Dexie, the order relative to a
+     * filter matters: `offset(1).and(f)` skips a record `f` never sees.
+     */
     offset(n: number): Collection<T, TKey> {
-        return this.clone({ offset: n });
+        if (!(n > 0)) return this.clone();
+
+        const clone = this.clone({ limit: this._ctx.limit - n });
+        if (!this._ctx.filterFactory) {
+            clone._ctx.offset = this._ctx.offset + n;
+            return clone;
+        }
+        clone._addFilter(() => {
+            let left = n;
+            return () => left-- <= 0;
+        });
+        return clone;
     }
 
     reverse(): Collection<T, TKey> {
@@ -543,10 +579,8 @@ export class Collection<T = any, TKey = IndexableType> {
 
     filter(predicate: (value: T) => boolean): Collection<T, TKey> {
         const clone = this.clone();
-        clone._addFilter((cursor) =>
-            predicate(
-                clone._mapValue(cursor.value) as T,
-            ),
+        clone._addFilter(
+            () => (cursor) => predicate(clone._mapValue(cursor.value) as T),
         );
         return clone;
     }
@@ -560,7 +594,7 @@ export class Collection<T = any, TKey = IndexableType> {
         includeStopEntry = false,
     ): Collection<T, TKey> {
         const clone = this.clone();
-        clone._addFilter((cursor, advance, stop) => {
+        clone._addFilter(() => (cursor, advance, stop) => {
             // Mapped like `filter()`'s predicate: with `mapToClass` installed
             // the caller wrote the predicate against instances of the class.
             if (predicate(clone._mapValue(cursor.value) as T)) {
@@ -624,11 +658,16 @@ export class Collection<T = any, TKey = IndexableType> {
 
         return this._write((trans) => {
             const table = this._ctx.table;
-            const outbound = table.schema.primKey.keyPath === null;
+            const { keyPath } = table.schema.primKey;
+            const outbound = keyPath === null;
 
             const updates: unknown[] = [];
             const updateKeys: IndexableType[] = [];
             const deleteKeys: IndexableType[] = [];
+            // Records whose primary key the callback changed. Written as they
+            // are, they would leave the original behind under the old key.
+            const moves: unknown[] = [];
+            const movedFrom: IndexableType[] = [];
             const failures: unknown[] = [];
             const failedKeys: IndexableType[] = [];
 
@@ -655,9 +694,18 @@ export class Collection<T = any, TKey = IndexableType> {
                 // this is how `delete()` is expressed.
                 if (wrapper.value === null || wrapper.value === undefined) {
                     deleteKeys.push(primaryKey);
-                } else {
+                    return;
+                }
+
+                const newKey = outbound
+                    ? primaryKey
+                    : getByKeyPath(wrapper.value, keyPath);
+                if (isValidKey(newKey) && cmp(newKey, primaryKey) === 0) {
                     updates.push(wrapper.value);
                     updateKeys.push(primaryKey);
+                } else {
+                    moves.push(wrapper.value);
+                    movedFrom.push(primaryKey);
                 }
             })
                 .then(() => {
@@ -675,6 +723,7 @@ export class Collection<T = any, TKey = IndexableType> {
                     const operations: NexiePromise<{
                         numFailures: number;
                         failures: Record<number, unknown>;
+                        keys: readonly IndexableType[];
                     }>[] = [];
 
                     for (let at = 0; at < updates.length; at += chunk) {
@@ -686,27 +735,53 @@ export class Collection<T = any, TKey = IndexableType> {
                                 trans,
                                 values: slice,
                                 ...(outbound ? { keys } : {}),
-                            }),
+                            }).then((response) => ({ ...response, keys })),
                         );
                     }
 
                     for (let at = 0; at < deleteKeys.length; at += chunk) {
+                        const keys = deleteKeys.slice(at, at + chunk);
                         operations.push(
-                            table.core.mutate({
-                                type: 'delete',
-                                trans,
-                                keys: deleteKeys.slice(at, at + chunk),
-                            }),
+                            table.core
+                                .mutate({ type: 'delete', trans, keys })
+                                .then((response) => ({ ...response, keys })),
+                        );
+                    }
+
+                    // `add`, so a move never overwrites the record already at
+                    // the new key; and the original goes only once its copy is
+                    // in, so a move that fails loses nothing.
+                    for (let at = 0; at < moves.length; at += chunk) {
+                        const keys = movedFrom.slice(at, at + chunk);
+                        operations.push(
+                            table.core
+                                .mutate({
+                                    type: 'add',
+                                    trans,
+                                    values: moves.slice(at, at + chunk),
+                                })
+                                .then((added) => {
+                                    const done = keys.filter(
+                                        (_key, index) => !(index in added.failures),
+                                    );
+                                    const response = { ...added, keys };
+                                    if (done.length === 0) return response;
+                                    return table.core
+                                        .mutate({ type: 'delete', trans, keys: done })
+                                        .then(() => response);
+                                }),
                         );
                     }
 
                     return NexiePromise.all(operations);
                 })
                 .then((responses) => {
-                    let attempted = updates.length + deleteKeys.length;
+                    let attempted =
+                        updates.length + deleteKeys.length + moves.length;
                     for (const response of responses) {
                         for (const index of Object.keys(response.failures)) {
                             failures.push(response.failures[Number(index)]);
+                            failedKeys.push(response.keys[Number(index)]!);
                         }
                         attempted -= response.numFailures;
                     }

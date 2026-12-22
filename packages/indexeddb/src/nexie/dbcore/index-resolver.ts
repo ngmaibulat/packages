@@ -78,6 +78,11 @@ export function resolveIndex(
         ? `[${indexName.join('+')}]`
         : indexName;
 
+    // By its own name as well as `:id`: `where('id')` on a `++id` table.
+    if (name !== '' && name === keyPathName(schema.primKey.keyPath)) {
+        return resolveIndex(schema, PRIMARY_KEY_NAME);
+    }
+
     const exact = schema.idxByName[name];
     if (exact) {
         return {
