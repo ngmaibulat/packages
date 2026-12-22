@@ -20,6 +20,7 @@
 		required = false,
 		id: idProp,
 		class: className = '',
+		labelEnd,
 		children
 	}: {
 		label?: string;
@@ -28,6 +29,8 @@
 		required?: boolean;
 		id?: string;
 		class?: string;
+		/** Content at the end of the label row, outside the `<label>` itself. */
+		labelEnd?: Snippet;
 		children: Snippet<[{ id: string; describedBy: string | undefined; invalid: boolean }]>;
 	} = $props();
 
@@ -42,12 +45,23 @@
 	const describedBy = $derived(error ? errorId : help ? helpId : undefined);
 </script>
 
-<div class="sak-field {className}">
+{#snippet labelText()}
 	{#if label}
 		<label class="sak-field-label" for={id}>
 			{label}
 			{#if required}<span class="sak-field-required" aria-hidden="true">*</span>{/if}
 		</label>
+	{/if}
+{/snippet}
+
+<div class="sak-field {className}">
+	{#if labelEnd}
+		<div class="sak-field-head">
+			{@render labelText()}
+			{@render labelEnd()}
+		</div>
+	{:else}
+		{@render labelText()}
 	{/if}
 
 	{@render children({ id, describedBy, invalid })}
@@ -64,6 +78,19 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
+		min-width: 0;
+	}
+
+	/* `relative` for the counter's screen-reader text, which is positioned: without
+	   it that text would be placed against the page and not scroll with the field. */
+	.sak-field-head {
+		position: relative;
+		display: flex;
+		align-items: baseline;
+		gap: 0.5rem;
+	}
+
+	.sak-field-head .sak-field-label {
 		min-width: 0;
 	}
 

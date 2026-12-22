@@ -36,7 +36,7 @@ deliberately still outside.
   as chips, "+N more", and a slot for the button that changes them. `Chip` is the one chip all
   of these draw: a label, an optional × (`onremove` + `removeLabel`, which is required with it),
   Badge's tones, and two sizes (`sm`, the entry chip; `md`, the bordered read-out chip).
-- **`./overlay`** — `Dialog`, `DialogBody`, `DialogFooter`, `ConfirmDialog`, `Drawer`, over the native
+- **`./overlay`** — `Dialog`, `DialogBody`, `DialogPinned`, `DialogFooter`, `ConfirmDialog`, `Drawer`, over the native
   `<dialog>` element (which already gives focus trapping, page inertness, Escape-to-close and
   top-layer stacking). `Drawer` takes `side="end"` and a `width` to be a record side sheet
   instead of the navigation drawer. The body and footer are separate components rather than snippets so a
@@ -207,6 +207,28 @@ mode and wrong in dark, which is the worst way for it to fail. The kit's own
 `src/tests/themeTokens.test.ts` asserts that `theme.css` lists exactly the tokens the components
 read, in both directions; a consuming app that maps tokens instead of importing that file wants
 the same assertion over its own stylesheet.
+
+### A pinned dialog section, a character counter (0.13.0)
+
+- `DialogPinned` keeps the first part of a `DialogBody` in view while the rest scrolls. Put it
+  first, directly in the form that holds all the fields:
+
+  ```svelte
+  <DialogBody>
+  	<form>
+  		<DialogPinned><TextInput label="Name" bind:value={name} /></DialogPinned>
+  		<!-- the other fields -->
+  	</form>
+  </DialogBody>
+  ```
+
+  A sticky element stays only while its parent is in view, so inside one column of a grid it
+  would leave with that column. On a screen lower than 30rem it scrolls with the rest.
+
+- `TextInput` and `Textarea` take `counter` with `maxlength`: `true` shows `72 / 80` at the end of
+  the label row always, a number shows it from that many characters. The place is reserved, so
+  nothing moves when it appears. `counterLabel={(count, max) => …}` is what a screen reader hears
+  at the threshold and at the limit. Reaching the limit is not an error: no `aria-invalid`.
 
 ### The auth layer
 

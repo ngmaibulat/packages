@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CharCounter from './CharCounter.svelte';
 	import Field from './Field.svelte';
 	import './inputSurface.css';
 
@@ -22,6 +23,8 @@
 		id,
 		name,
 		maxlength,
+		counter = false,
+		counterLabel,
 		mono = false,
 		class: className = '',
 		fieldClass = '',
@@ -43,6 +46,13 @@
 		name?: string;
 		maxlength?: number;
 		/**
+		 * Shows how many characters are used, at the end of the label row: `true`
+		 * always, a number from that many characters. Needs `maxlength`.
+		 */
+		counter?: boolean | number;
+		/** What a screen reader hears at the threshold and at the limit. */
+		counterLabel?: (count: number, max: number) => string;
+		/**
 		 * Render the value in the monospace data face. For a textarea this is
 		 * usually a pasted PEM block, a header dump or a list of hosts.
 		 */
@@ -60,7 +70,26 @@
 	} = $props();
 </script>
 
-<Field {label} {help} {error} {required} {id} class={fieldClass}>
+{#snippet charCounter()}
+	{#if maxlength !== undefined}
+		<CharCounter
+			count={String(value ?? '').length}
+			max={maxlength}
+			from={counter === true ? 0 : Number(counter)}
+			label={counterLabel}
+		/>
+	{/if}
+{/snippet}
+
+<Field
+	{label}
+	{help}
+	{error}
+	{required}
+	{id}
+	class={fieldClass}
+	labelEnd={counter !== false && maxlength !== undefined ? charCounter : undefined}
+>
 	{#snippet children({ id: controlId, describedBy, invalid })}
 		<textarea
 			id={controlId}

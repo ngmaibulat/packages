@@ -160,6 +160,9 @@
 		margin: 0;
 		font-size: var(--sak-font-size-lg, 1rem);
 		font-weight: 700;
+		/* A long word wraps instead of pushing ✕ out — see dialog.css. */
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.sak-drawer-x {

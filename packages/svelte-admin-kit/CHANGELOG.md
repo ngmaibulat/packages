@@ -5,6 +5,27 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.13.0
+
+Long titles, a dialog section that stays in view, and a character counter. The two additions
+are opt-in, no theme token was added, and only a title that did not fit before looks different.
+
+### Added
+
+- `DialogPinned` (`./overlay`): a section at the top of `DialogBody` that stays in view while the
+  rest scrolls. A field below it that takes the focus is not hidden behind it. On a screen
+  lower than 30rem it scrolls with the rest.
+- `TextInput` and `Textarea` `counter` (`true`, or the number of characters it appears from) and
+  `counterLabel`: `72 / 80` at the end of the label row. Needs `maxlength`. Its place is
+  reserved, so it moves nothing when it appears; a screen reader hears it at the threshold and
+  at the limit, not on every key.
+- `Field` `labelEnd`: a snippet at the end of the label row, outside the `<label>`.
+
+### Fixed
+
+- A long word in the title of `Dialog`, `Drawer` or `ConfirmDialog` wraps. It used to push the
+  close button outside the dialog, and opening it then scrolled the content sideways.
+
 ## 0.12.0
 
 A rich-text editor that can edit a shared document. **Nothing existing changes**: every
