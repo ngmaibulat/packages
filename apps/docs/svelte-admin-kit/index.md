@@ -26,7 +26,7 @@ dependency-free subpaths, so a bare import never drags Monaco or tiptap into you
 | `./layout` | `PageHeader`, `Stepper` |
 | `./feedback` | `Alert`, `EmptyState`, `PasswordPolicy`, `Toast` |
 | `./data` | `DataTable`, `Th`, `Td`, `Tr`, `RecordCard`, `Badge`, `Chip`, `ChipSummary` |
-| `./overlay` | `Dialog`, `DialogBody`, `DialogFooter`, `ConfirmDialog`, `Drawer`, `MultiSelectDialog`, `multiSelectDefaultFilter` |
+| `./overlay` | `Dialog`, `DialogBody`, `DialogPinned`, `DialogFooter`, `ConfirmDialog`, `Drawer`, `MultiSelectDialog`, `multiSelectDefaultFilter` |
 | `./icon` | `Icon`, `defaultIcons` |
 | `./editor` | `MarkdownEditor`, `MjmlSourceEditor`, `ensureMonacoConfigured`, `setMentionCandidates` — **needs `monaco-editor`** |
 | `./editor/format-markdown-tables` | `formatMarkdownTables`, `buildMarkdownTable` — dependency-free GFM table pretty-printer |
@@ -143,6 +143,10 @@ app may already define.
   and strands per-row state on the wrong record.
 - **`DialogBody`/`DialogFooter` are components, not snippets.** A dialog that submits needs one
   `<form>` wrapping both, and `DialogBody` takes `as="form"` to be that form.
+- **`DialogPinned` goes first, directly in the form.** It keeps a dialog's first field in view while
+  the rest scrolls; a sticky element leaves with its parent, so not inside a grid column.
+- **The character counter lives in the label row.** `counter` on `TextInput`/`Textarea` (with
+  `maxlength`) has its place reserved there, so it moves nothing when it appears.
 - **`CheckboxGroup` and `RadioGroup` have no column count.** One option per row, always: a
   horizontal row of options is what they exist to prevent. Radios move with the browser's own
   arrow keys.

@@ -316,6 +316,7 @@
 		font-size: var(--sak-dialog-title-size, 1.125rem);
 		font-weight: 600;
 		line-height: 1.4;
+		overflow-wrap: anywhere;
 	}
 
 	.sak-confirm-close {

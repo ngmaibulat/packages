@@ -95,6 +95,16 @@
 	   the scale to its own. */
 	font-size: var(--sak-dialog-title-size, 1.125rem);
 	font-weight: 600;
+	/* Both are needed: a flex item does not shrink below its longest word, so one
+	   long name pushed ✕ outside the surface — and showModal(), which focuses ✕,
+	   then scrolled the whole dialog sideways to show it. Wrapped rather than cut
+	   with an ellipsis, because a title may name the thing about to be deleted. */
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.sak-dialog-head > .sak-btn {
+	flex-shrink: 0;
 }
 
 .sak-dialog-body {
@@ -104,6 +114,35 @@
 	flex: 1 1 auto;
 	overflow-y: auto;
 	padding: var(--sak-dialog-body-pad-y, 1.5rem) var(--sak-dialog-pad-x, 1.5rem);
+}
+
+/*
+ * The section that stays at the top of the body (DialogPinned). The negative
+ * margins let it cover the body's own padding, edge to edge.
+ */
+.sak-dialog-pinned {
+	margin-top: calc(-1 * var(--sak-dialog-body-pad-y, 1.5rem));
+	margin-inline: calc(-1 * var(--sak-dialog-pad-x, 1.5rem));
+	border-bottom: 1px solid var(--sak-dialog-border, #e2e8f0);
+	background: var(--sak-dialog-bg, #ffffff);
+	padding: var(--sak-dialog-bar-pad-y, 1rem) var(--sak-dialog-pad-x, 1.5rem);
+}
+
+/* Not on a very low screen: a phone with its keyboard open needs the space. */
+@media (min-height: 30rem) {
+	.sak-dialog-pinned {
+		position: sticky;
+		/* MINUS the body's padding: `top` is measured from inside that padding, so
+		   `top: 0` stops one padding too low and content shows above the section. */
+		top: calc(-1 * var(--sak-dialog-body-pad-y, 1.5rem));
+		z-index: 1;
+	}
+
+	/* A field that takes the focus must not stop behind the section. The height
+	   is written by DialogPinned; it is internal, hence no `--sak-` name. */
+	.sak-dialog-body:has(.sak-dialog-pinned) {
+		scroll-padding-top: var(--_sak-pinned-height, 0px);
+	}
 }
 
 .sak-dialog-footer {

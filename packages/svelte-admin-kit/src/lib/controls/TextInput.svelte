@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
+	import CharCounter from './CharCounter.svelte';
 	import Field from './Field.svelte';
 	import Icon from '../icon/Icon.svelte';
 	import './inputSurface.css';
@@ -44,6 +45,8 @@
 		max,
 		step,
 		maxlength,
+		counter = false,
+		counterLabel,
 		inputmode,
 		mono = false,
 		size = 'md',
@@ -83,6 +86,13 @@
 		max?: string | number;
 		step?: string | number;
 		maxlength?: number;
+		/**
+		 * Shows how many characters are used, at the end of the label row: `true`
+		 * always, a number from that many characters. Needs `maxlength`.
+		 */
+		counter?: boolean | number;
+		/** What a screen reader hears at the threshold and at the limit. */
+		counterLabel?: (count: number, max: number) => string;
 		inputmode?: HTMLInputAttributes['inputmode'];
 		/**
 		 * Render the value in the monospace data face. For values a reader
@@ -128,7 +138,26 @@
 	}
 </script>
 
-<Field {label} {help} {error} {required} {id} class={fieldClass}>
+{#snippet charCounter()}
+	{#if maxlength !== undefined}
+		<CharCounter
+			count={String(value ?? '').length}
+			max={maxlength}
+			from={counter === true ? 0 : Number(counter)}
+			label={counterLabel}
+		/>
+	{/if}
+{/snippet}
+
+<Field
+	{label}
+	{help}
+	{error}
+	{required}
+	{id}
+	class={fieldClass}
+	labelEnd={counter !== false && maxlength !== undefined ? charCounter : undefined}
+>
 	{#snippet children({ id: controlId, describedBy, invalid })}
 		{#snippet input()}
 			<input
