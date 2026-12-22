@@ -11,4 +11,6 @@ export type HashResults = {
     filetype: string;
     md5: string;
     sha256: string;
+    /** Why the file could not be read. The hashes are empty then. */
+    error?: string;
 };

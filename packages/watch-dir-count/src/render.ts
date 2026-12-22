@@ -2,6 +2,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import handlebars from 'handlebars'
 
+import type { EmailConfig } from './config.js'
+
 /**
  * Locate the bundled `templates/` directory.
  *
@@ -34,38 +36,41 @@ function templatesDir(): string {
     }
 }
 
+/** Handlebars, with the values escaped for HTML in the body but not in the headers. */
+function renderMessage(template: string, values: Record<string, unknown>): string {
+    const end = /\r?\n\r?\n/.exec(template)
+    const split = end ? end.index : template.length
+
+    for (const [name, value] of Object.entries(values)) {
+        const inHeader = new RegExp(`{{\\s*${name}\\s*}}`).test(template.slice(0, split))
+
+        if (inHeader && /[\r\n]/.test(String(value))) {
+            throw new Error(`${name} contains a line break and cannot be used in an email header`)
+        }
+    }
+
+    const headers = handlebars.compile(template.slice(0, split), { noEscape: true })
+    const body = handlebars.compile(template.slice(split))
+    return headers(values) + body(values)
+}
+
 export function renderEmail(
+    email: Pick<EmailConfig, 'from' | 'to' | 'subject' | 'template'>,
     directory: string,
     numFiles: number,
     execStr: string,
-    retcode: number
+    retcode: number | string
 ): string {
-    //use env vars
-    const templatePath =
-        process.env.EMAIL_TEMPLATE || path.join(templatesDir(), 'default.eml')
-    const from = process.env.EMAIL_FROM || 'wdc@example.com'
-    const to = process.env.EMAIL_TO || 'to@example.com'
-    const subject = process.env.EMAIL_SUBJECT || 'Queue Report'
+    const templatePath = email.template ?? path.join(templatesDir(), 'default.eml')
 
-    const date = new Date().toTimeString()
-
-    // Read the email template file
-    const template = fs.readFileSync(templatePath, 'utf8')
-
-    // Compile the template using Handlebars
-    const compiledTemplate = handlebars.compile(template)
-
-    // Render the template with the directoryName and numberOfFiles values
-    const html = compiledTemplate({
-        from,
-        to,
-        subject,
+    return renderMessage(fs.readFileSync(templatePath, 'utf8'), {
+        from: email.from,
+        to: email.to.join(', '),
+        subject: email.subject,
         directory,
         numFiles,
-        date,
+        date: new Date().toTimeString(),
         execStr,
         retcode,
     })
-
-    return html
 }

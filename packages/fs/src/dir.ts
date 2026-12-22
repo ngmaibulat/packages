@@ -84,6 +84,23 @@ export async function stat(path: PathLike) {
     }
 }
 
+/** Undefined for a group this machine does not know, which is common in containers. */
+function groupOf(gid: number) {
+    try {
+        return posix.getgrnam(gid);
+    } catch {
+        return undefined;
+    }
+}
+
+function fileTypeOf(file: string): string {
+    try {
+        return getFileType(file);
+    } catch {
+        return '';
+    }
+}
+
 async function lsDirEx(dirname: string, filesOnly: boolean = false): Promise<DirContents> {
     const entries = await lsDirWithDetails(dirname, filesOnly);
     const files: FileStat[] = [];
@@ -101,7 +118,7 @@ async function lsDirEx(dirname: string, filesOnly: boolean = false): Promise<Dir
         }
 
         const userinfo = await passwdUser(st.uid);
-        const groupinfo = posix.getgrnam(st.gid);
+        const groupinfo = groupOf(st.gid);
 
         if (file.isDirectory()) {
             dirs.push({
@@ -113,7 +130,7 @@ async function lsDirEx(dirname: string, filesOnly: boolean = false): Promise<Dir
         }
         //Not a Directory
         else {
-            const filetype = getFileType(rpath);
+            const filetype = fileTypeOf(rpath);
 
             files.push({
                 filename: file.name,

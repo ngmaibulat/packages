@@ -1,116 +1,95 @@
 import child_process from 'node:child_process'
 
-import dotenv from 'dotenv'
 import color from '@colors/colors'
 import { countDir } from '@aibulat/fs'
-import { MIN_SECONDS } from './config.js'
+import type { Config, EmailConfig } from './config.js'
 import { renderEmail } from './render.js'
-import { sendEml } from './smtp.js'
 
-dotenv.config({ quiet: true })
+export { ConfigError, getConfig, type Config, type EmailConfig } from './config.js'
+export { renderEmail } from './render.js'
+
+/** Sends a complete message. Resolves to whether that worked. */
+export type SendMail = (eml: string, from: string, to: string[]) => Promise<boolean>
 
 export function sleep(ms: number) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
         setTimeout(resolve, ms)
     })
 }
 
-export function getInterval() {
-    let tm = parseInt(process.env.INTERVAL || `${MIN_SECONDS}`)
-
-    if (tm < MIN_SECONDS) {
-        tm = MIN_SECONDS
-    }
-
-    tm *= 1000 //convert seconds to milliseconds
-    return tm
-}
-
-export function getThreshold() {
-    let threshold = parseInt(process.env.THRESHOLD || `0`)
-    return threshold
-}
-
-export function getTime() {
-    const dt = new Date()
-    const msg = dt.toTimeString()
-    return msg
-}
-
-export async function exec(cmd: string, args: string[]): Promise<number> {
-    return new Promise((resolve, reject) => {
+/** What became of the command: its exit code, or why there is none. */
+export function exec(cmd: string, args: string[]): Promise<number | string> {
+    return new Promise((resolve) => {
         const child = child_process.spawn(cmd, args, { stdio: 'inherit' })
 
-        child.on('error', (err) => {
-            reject(err)
+        child.on('error', (err: NodeJS.ErrnoException) => {
+            resolve(`could not start: ${err.code ?? err.message}`)
         })
 
-        child.on('close', (code) => {
-            //check return code
-            if (code === null) {
-                reject()
-                return
-            }
-
-            resolve(code)
+        child.on('close', (code, signal) => {
+            resolve(code ?? `ended by ${signal}`)
         })
     })
 }
 
-export async function run() {
-    console.log('')
-    const tm = getTime()
-    const threshold = getThreshold()
+/**
+ * Split the command into words, then fill in the values, so that a directory
+ * with a space in its name stays one argument.
+ */
+export function parseCommand(command: string, dir: string, count: number): string[] {
+    return command.split(/\s+/).map((word) =>
+        word.replaceAll('{{dir}}', () => dir).replaceAll('{{count}}', () => String(count)),
+    )
+}
 
-    const dir = process.env.DIR || `.`
-    const res = await countDir(dir)
+/**
+ * Returns the function that does one check. It never throws: whatever goes
+ * wrong is reported, and the next check gets its chance.
+ */
+export function createWatcher(config: Config, send: SendMail, now = Date.now) {
+    /** When the last email went out since the count crossed the threshold. */
+    let lastEmail: number | undefined
 
-    let msg: string = `[${tm}] dir=${dir} threshold=${threshold} count=${res}\n`
-    let shouldExec = false
-
-    if (res > threshold) {
-        msg = color.red(msg)
-        shouldExec = true
-    } else {
-        msg = color.green(msg)
+    function isEmailDue(email: EmailConfig): boolean {
+        if (email.repeat === undefined || lastEmail === undefined) return true
+        if (email.repeat === 0) return false
+        return now() - lastEmail >= email.repeat * 1000
     }
 
-    process.stdout.write(msg)
-
-    if (shouldExec) {
-        // const program = process.env.EXEC || 'ls'
-        // const args = ['-la']
-        // {{dir}} {{count}}
-
-        let execStr = process.env.EXEC || 'ls -la'
-        execStr = execStr.replace('{{dir}}', dir)
-        execStr = execStr.replace('{{count}}', res.toString())
-        const execArr = execStr.split(/\s+/)
-
-        const program = execArr[0]
-        const args = execArr.slice(1)
-        let retcode = 0
-
+    return async function check(): Promise<void> {
         try {
-            retcode = await exec(program, args)
-            const execmsg = color.green(
-                `exec="${execStr}" retcode=${retcode}\n`
-            )
-            process.stdout.write(execmsg)
+            const { dir, threshold, email } = config
+            const count = await countDir(dir)
+            const over = count > threshold
+            const time = new Date().toTimeString()
+            const msg = `\n[${time}] dir=${dir} threshold=${threshold} count=${count}`
+
+            console.log(over ? color.red(msg) : color.green(msg))
+
+            if (!over) {
+                lastEmail = undefined
+                return
+            }
+
+            const [program = '', ...args] = parseCommand(config.exec, dir, count)
+            const command = [program, ...args].join(' ')
+            const result = await exec(program, args)
+
+            if (result === 0) {
+                console.log(color.green(`exec="${command}" retcode=0`))
+            } else {
+                console.error(color.red(`exec="${command}" retcode=${result}`))
+            }
+
+            if (email && isEmailDue(email)) {
+                const eml = renderEmail(email, dir, count, command, result)
+
+                if (await send(eml, email.from, email.to)) {
+                    lastEmail = now()
+                }
+            }
         } catch (err) {
-            console.error(`Error executing: "${execStr}"`)
-        }
-
-        const eml = renderEmail(dir, res, execStr, retcode)
-        const from = process.env.EMAIL_FROM || 'wdc@example.com'
-        const toStr = process.env.EMAIL_TO || 'to@example.com'
-        const to = toStr.split(/,/)
-
-        try {
-            const sent = await sendEml(eml, from, to)
-        } catch (err: any) {
-            console.error('Error sending email')
-            console.error(err)
+            console.error(color.red(`Check failed: ${err instanceof Error ? err.message : err}`))
         }
     }
 }

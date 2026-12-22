@@ -19,6 +19,9 @@ fs hashes -d ./downloads   # MD5 and SHA-256 per file — resource intensive
 fs help-chmod              # explain the rwx bits
 ```
 
+`fs hashes` reads regular files only. A file it cannot read shows the error in its row, and the
+command then exits 1.
+
 `fs help-chmod` also takes `-f cli|html|markdown`.
 
 ## Library
@@ -39,7 +42,7 @@ getFileType("package.json"); // "JSON text data"
 | `isDir(path)`                   | directory predicate; throws on an empty argument      |
 | `lsDir(dir, filesOnly?)`        | entry names, or absolute paths when `filesOnly`       |
 | `countDir(dir, filesOnly?)`     | entry count — what `wdc` watches                      |
-| `moveFile(src, dst)`            | rename, falling back to copy across devices           |
+| `moveFile(src, dst)`            | rename, falling back to copy across devices; `false` if it failed, with the source intact |
 | `hashMD5` / `hashSHA256`        | stream a file through a digest                        |
 | `readFile` / `readFileAsString` | read helpers                                          |
 | `getFileType(path)`             | libmagic content sniffing                             |
