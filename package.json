@@ -9,6 +9,7 @@
     "test:live": "pnpm -r run test:live",
     "typecheck": "pnpm -r run typecheck",
     "lint": "pnpm -r run lint",
+    "smoke": "node scripts/smoke.ts",
     "bump": "node scripts/bump.ts",
     "release": "node scripts/release.ts",
     "release:dry": "node scripts/release.ts --dry-run"
