@@ -5,6 +5,14 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## Unreleased
+
+### Fixed
+
+- The `monaco-editor` peer range is `^0.55.0` again. 0.13.3 also allowed 0.58, where the worker file
+  `./editor` imports has moved: the app builds, then the editor throws at runtime. If you use 0.13.3,
+  stay on monaco 0.55.
+
 ## 0.13.3
 
 ### Changed
