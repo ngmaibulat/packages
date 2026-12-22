@@ -1,11 +1,10 @@
 # Nexie — the high-level API
 
-::: warning
-**Nexie has known data-loss bugs; do not use it for data you cannot afford to lose.** Deleting with an
-empty `anyOf([])` plus `limit()` or `or()` can remove rows that do not match, parallel updates to one
-row in a transaction can lose writes, and a failed async `upgrade()` is treated as successful. The
-low-level `@aibulat/indexeddb` entry is not affected. The full list and the fix plan are in
-[the audit plan](https://github.com/ngmaibulat/packages/blob/main/docs/plans/002-package-audit/01-indexeddb-nexie.md).
+::: warning Upgrade from 0.1.7 or earlier
+Those versions could delete the wrong rows, lose parallel updates and accept a failed upgrade. A
+database upgraded by one of them may have the new version number but an unfinished migration, so
+check its data. Details are in the
+[changelog](https://github.com/ngmaibulat/packages/blob/main/packages/indexeddb/CHANGELOG.md).
 :::
 
 `@aibulat/indexeddb` ships [two API sets](./index.md) from one package. The

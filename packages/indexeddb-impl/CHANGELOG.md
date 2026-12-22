@@ -1,3 +1,8 @@
+# 0.2.0
+
+- **Aborting a `put` or `add` with an explicit numeric key restores the key generator.** The next
+  generated key used to continue from the aborted one.
+
 # Unreleased — spec conformance at the edges, and two quadratic paths
 
 A code review against the IndexedDB spec. None of these moved a conformance

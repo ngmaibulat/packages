@@ -1,7 +1,7 @@
 import { exceptions } from '../errors/errors.ts';
 import { Events, type NexieEventSet } from '../functions/events.ts';
 import { NexiePromise } from '../zone/nexie-promise.ts';
-import { getZone, runInZone, type Zone } from '../zone/zone.ts';
+import { getZone, newZone, runInZone, type Zone } from '../zone/zone.ts';
 import type { Nexie } from './nexie.ts';
 import type { Table } from './table.ts';
 import type { ParsedMode, TransactionMode } from '../types/transaction.ts';
@@ -13,6 +13,12 @@ const TransactionInactiveError = exceptions['TransactionInactive']!;
 const AbortError = exceptions['Abort']!;
 
 type BlockedFunc = [fn: () => void, zone: Zone];
+
+interface WriteLock {
+    /** The zone of the operation holding it; null until that has started. */
+    owner: Zone | null;
+    released: boolean;
+}
 
 /** Decompose a mode string into its IDB mode plus the `!` / `?` modifiers. */
 export function parseMode(mode: TransactionMode): ParsedMode {
@@ -32,7 +38,7 @@ export function parseMode(mode: TransactionMode): ParsedMode {
 export class Transaction {
     readonly db: Nexie;
     readonly mode: IDBTransactionMode;
-    readonly storeNames: string[];
+    storeNames: string[];
     readonly parent: Transaction | undefined;
 
     /**
@@ -99,17 +105,19 @@ export class Transaction {
     _completionError: unknown = null;
 
     /**
-     * Recursive write lock. Counted rather than boolean because a locked
-     * operation may legitimately re-enter (Collection.modify issuing writes
-     * while it holds the lock), and keyed on the owning zone rather than any
-     * thread-local, since that is the only notion of "same logical caller" we
-     * have.
+     * Write locks held right now, innermost last. Root transaction only: every
+     * sub-transaction writes through the same IDB transaction.
+     *
+     * Each lock belongs to one operation, identified by the zone that operation
+     * runs in. It used to belong to the zone that *called* it, and two updates
+     * started side by side in one scope share that zone -- so neither waited
+     * for the other, both read the old record, and the second write erased the
+     * first.
      */
-    private _reculock = 0;
-    private _lockOwner: Zone | null = null;
+    private _locks: WriteLock[] = [];
     private _blockedFuncs: BlockedFunc[] = [];
 
-    private _memoizedTables = new Map<string, Table>();
+    _memoizedTables = new Map<string, Table>();
 
     /**
      * What this transaction has written, accumulated by the observability
@@ -155,13 +163,22 @@ export class Transaction {
         // `trans.friends` resolves to a transaction-bound table. Defined per
         // instance rather than on the prototype, so two databases with a
         // same-named table cannot shadow each other.
-        for (const storeName of storeNames) {
-            if (storeName in this) continue;
-            Object.defineProperty(this, storeName, {
-                get: () => this.table(storeName),
-                configurable: true,
-            });
-        }
+        for (const storeName of storeNames) this._defineTable(storeName);
+    }
+
+    private _defineTable(storeName: string): void {
+        if (storeName in this) return;
+        Object.defineProperty(this, storeName, {
+            get: () => this.table(storeName),
+            configurable: true,
+        });
+    }
+
+    /** Extend an upgrade transaction to a table its schema no longer has. */
+    _addStore(storeName: string): void {
+        if (this.storeNames.includes(storeName)) return;
+        this.storeNames = [...this.storeNames, storeName];
+        this._defineTable(storeName);
     }
 
     /** Open the underlying IDB transaction, or adopt the parent's. */
@@ -230,7 +247,17 @@ export class Transaction {
 
     _reject(error: unknown): void {
         this._settleCompletion(error);
-        if (!this.parent && this.active) {
+        if (this.parent) {
+            // Everything shares one IDB transaction, so this scope's writes
+            // cannot be taken back on their own. Failing the parent as well is
+            // what stops a caller who catches the error from committing half of
+            // them.
+            this.active = false;
+            this.parent._reject(error);
+            return;
+        }
+        if (this.active) {
+            this.active = false;
             try {
                 this.idbtrans.abort();
             } catch {
@@ -248,32 +275,36 @@ export class Transaction {
 
     // ---------------------------------------------------------------- locking
 
-    _lock(): this {
-        if (this._reculock === 0) this._lockOwner = getZone();
-        ++this._reculock;
-        return this;
+    private _lock(): WriteLock {
+        const lock: WriteLock = { owner: null, released: false };
+        this._locks.push(lock);
+        return lock;
     }
 
-    _unlock(): this {
-        if (--this._reculock === 0) {
-            this._lockOwner = null;
-            while (this._blockedFuncs.length > 0 && !this._locked()) {
-                const [fn, zone] = this._blockedFuncs.shift()!;
-                runInZone(zone, fn);
-            }
+    private _unlock(lock: WriteLock): void {
+        lock.released = true;
+        // An inner lock can outlive the outer one, when the outer operation
+        // started it without waiting for it.
+        while (this._locks.at(-1)?.released) this._locks.pop();
+
+        // Oldest first, and from the top again after each: whatever runs may
+        // take the lock itself.
+        for (;;) {
+            const at = this._blockedFuncs.findIndex(
+                ([, zone]) => !this._locked(zone),
+            );
+            if (at === -1) return;
+            const [[fn, zone]] = this._blockedFuncs.splice(at, 1) as [BlockedFunc];
+            runInZone(zone, fn);
         }
-        return this;
     }
 
-    _locked(): boolean {
-        if (this._reculock === 0) return false;
+    private _locked(caller: Zone): boolean {
+        const lock = this._locks.at(-1);
+        if (!lock) return false;
         // The lock holder itself, and anything nested inside it, may proceed.
-        for (
-            let zone: Zone | null = getZone();
-            zone;
-            zone = zone.parent as Zone | null
-        ) {
-            if (zone === this._lockOwner) return false;
+        for (let zone: Zone | null = caller; zone; zone = zone.parent) {
+            if (zone === lock.owner) return false;
         }
         return true;
     }
@@ -297,32 +328,50 @@ export class Transaction {
             );
         }
 
-        if (!this.active) {
+        const root = this._root();
+
+        if (!this.active || !root.active) {
             return NexiePromise.reject(new TransactionInactiveError());
         }
 
-        if (this._locked()) {
+        const zone = getZone();
+
+        if (root._locked(zone)) {
             return new NexiePromise<R>((resolve, reject) => {
-                this._blockedFuncs.push([
+                root._blockedFuncs.push([
                     () => {
                         this._promise(mode, fn, bWriteLock).then(resolve, reject);
                     },
-                    getZone(),
+                    zone,
                 ]);
             });
         }
 
-        if (bWriteLock) this._lock();
-
-        let result: NexiePromise<R>;
-        try {
-            result = NexiePromise.resolve(fn());
-        } catch (error) {
-            if (bWriteLock) this._unlock();
-            return NexiePromise.reject(error);
+        if (!bWriteLock) {
+            try {
+                return NexiePromise.resolve(fn());
+            } catch (error) {
+                return NexiePromise.reject(error);
+            }
         }
 
-        return bWriteLock ? result.finally(() => this._unlock()) : result;
+        // Taken now, so that whatever the caller starts next queues behind it;
+        // entered one hop later, on the virtual queue. Entering a zone straight
+        // from the caller's code would hand that zone to whichever native job
+        // the caller had already queued -- see `enterTransactionScope`.
+        const lock = root._lock();
+        return NexiePromise.resolve()
+            .then(() => {
+                if (!root.active) throw new TransactionInactiveError();
+                return newZone(
+                    () => {
+                        lock.owner = getZone();
+                        return fn();
+                    },
+                    { trans: zone.trans, transless: zone.transless },
+                );
+            })
+            .finally(() => root._unlock(lock));
     }
 
     /**

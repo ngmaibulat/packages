@@ -4,7 +4,7 @@ import { MAX_KEY, MIN_KEY } from '../globals/constants.ts';
 import { globalEvents } from '../globals/global-events.ts';
 import { NexiePromise } from '../zone/nexie-promise.ts';
 import { publishMutations } from './propagate-locally.ts';
-import { getSubscr } from '../zone/zone.ts';
+import { getSubscr, rootZone, runInZone } from '../zone/zone.ts';
 import {
     obsKey,
     partOf,
@@ -151,17 +151,25 @@ export function createObservabilityMiddleware(): Middleware<DBCore> {
                         // already has its own catch, and adding a bare `.then`
                         // to it would create a second, unhandled rejection out
                         // of every aborted transaction.
-                        void root._completion.then(
-                            () => {
-                                root._mutatedParts = undefined;
-                                if (Object.keys(parts).length > 0) {
-                                    publishMutations(parts);
-                                }
-                            },
-                            () => {
-                                root._mutatedParts = undefined;
-                            },
-                        );
+                        //
+                        // In the root zone, because this waits for the COMMIT.
+                        // In the caller's it counted as work the scope still
+                        // had to finish, so an upgrade waited for its own
+                        // transaction to end before starting the next version
+                        // -- and by then there was nothing left to upgrade.
+                        runInZone(rootZone, () => {
+                            void root._completion.then(
+                                () => {
+                                    root._mutatedParts = undefined;
+                                    if (Object.keys(parts).length > 0) {
+                                        publishMutations(parts);
+                                    }
+                                },
+                                () => {
+                                    root._mutatedParts = undefined;
+                                },
+                            );
+                        });
 
                         return parts;
                     };
@@ -216,9 +224,27 @@ export function createObservabilityMiddleware(): Middleware<DBCore> {
                         // different thing from reading and finding nothing.
                         const exact = request.type === 'add' || displaced !== null;
 
+                        // The store fills in a generated key itself, so the
+                        // value here lacks it, and with it the entry in any
+                        // index that contains the key.
+                        const { primKey } = schema;
+                        const generatesKey =
+                            primKey.auto &&
+                            typeof primKey.keyPath === 'string' &&
+                            (request.values ?? []).some(
+                                (value) =>
+                                    getByKeyPath(value, primKey.keyPath!) ===
+                                    undefined,
+                            );
+                        const incomplete = (index: IndexSpec): boolean =>
+                            generatesKey &&
+                            (isArray(index.keyPath)
+                                ? index.keyPath.includes(primKey.keyPath as string)
+                                : index.keyPath === primKey.keyPath);
+
                         for (const index of secondaryIndexes(schema)) {
                             const part = partOf(parts, keyFor(index.name));
-                            if (!exact) {
+                            if (!exact || incomplete(index)) {
                                 part.addRange(ALL.from, ALL.to);
                                 continue;
                             }

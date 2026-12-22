@@ -136,7 +136,12 @@ class ObjectStore {
 
         const rollbackLogForThisOperation = [];
 
-        if (this.keyGenerator !== null && newRecord.key === undefined) {
+        // An explicit numeric key moves the generator too, so both cases have
+        // to be undone when the transaction aborts.
+        if (
+            this.keyGenerator !== null &&
+            (newRecord.key === undefined || typeof newRecord.key === "number")
+        ) {
             let rolledBack = false;
             const keyGeneratorBefore = this.keyGenerator.num;
             const rollbackKeyGenerator = () => {
@@ -152,7 +157,9 @@ class ObjectStore {
             if (rollbackLog) {
                 rollbackLog.push(rollbackKeyGenerator);
             }
+        }
 
+        if (this.keyGenerator !== null && newRecord.key === undefined) {
             newRecord.key = this.keyGenerator.next();
 
             // Set in value if keyPath defiend but led to no key

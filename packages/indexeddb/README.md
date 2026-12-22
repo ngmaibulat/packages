@@ -4,12 +4,11 @@ IndexedDB with usability. One package, **two APIs** — install it once and impo
 
 > A fork of [`idb`](https://github.com/jakearchibald/idb) by Jake Archibald, forked at v8.0.3. The low-level API is an **API-compatible superset** of idb: everything idb does works the same way, plus fixes and additions upstream has not shipped — see [Changes](#changes) for the list. Ships ESM only, and is maintained as part of the [`@aibulat`](https://github.com/ngmaibulat/packages) workspace. See [LICENSE](LICENSE) for the retained upstream notice.
 
-> [!WARNING]
-> **Nexie has known data-loss bugs; do not use it for data you cannot afford to lose.** Deleting with an
-> empty `anyOf([])` plus `limit()` or `or()` can remove rows that do not match, parallel updates to one
-> row in a transaction can lose writes, and a failed async `upgrade()` is treated as successful. The
-> low-level `@aibulat/indexeddb` entry is not affected. The full list and the fix plan are in
-> [the audit plan](https://github.com/ngmaibulat/packages/blob/main/docs/plans/002-package-audit/01-indexeddb-nexie.md).
+> [!IMPORTANT]
+> **Upgrade from 0.1.7 or earlier if you use Nexie.** Those versions could delete the wrong rows, lose
+> parallel updates and accept a failed upgrade. A database upgraded by one of them may have the new
+> version number but an unfinished migration, so check its data. Details are in the
+> [changelog](CHANGELOG.md).
 
 ## Two APIs
 
@@ -647,13 +646,6 @@ Note: Types like `IDBPDatabase` are used by TypeScript only. The implementation 
 
 # Part 2 — Nexie, the high-level API (`@aibulat/indexeddb/nexie`)
 
-> [!WARNING]
-> **Nexie has known data-loss bugs; do not use it for data you cannot afford to lose.** Deleting with an
-> empty `anyOf([])` plus `limit()` or `or()` can remove rows that do not match, parallel updates to one
-> row in a transaction can lose writes, and a failed async `upgrade()` is treated as successful. The
-> low-level `@aibulat/indexeddb` entry is not affected. The full list and the fix plan are in
-> [the audit plan](https://github.com/ngmaibulat/packages/blob/main/docs/plans/002-package-audit/01-indexeddb-nexie.md).
-
 ```ts
 import Nexie, { liveQuery } from '@aibulat/indexeddb/nexie';
 ```
@@ -796,7 +788,7 @@ Nexie.ignoreTransaction() if this call is genuinely unrelated to it.
 
 `Nexie.ignoreTransaction(fn)` is the other side of that: it runs `fn` outside the ambient transaction, so bookkeeping that must survive a rollback of the work that triggered it gets a transaction of its own.
 
-Nested scopes join the enclosing transaction when they can. A `'rw'` scope inside an `'r'` one is a `SubTransactionError`, as is a nested scope naming a table the parent did not include; the Dexie modifiers work as documented — `'rw!'` always opens a fresh top-level transaction, `'rw?'` joins the parent when it is still active and otherwise opens its own.
+Nested scopes join the enclosing transaction when they can. A `'rw'` scope inside an `'r'` one is a `SubTransactionError`, as is a nested scope naming a table the parent did not include; the Dexie modifiers work as documented — `'rw!'` always opens a fresh top-level transaction (do not await one inside another write scope: browsers run one writer per database at a time, so the two wait for each other), `'rw?'` joins the parent when it is still active and otherwise opens its own.
 
 The `Transaction` object (`Nexie.currentTransaction`, or the argument to a scope) carries `on('complete')`, `on('error')` and `on('abort')`, and `Nexie.waitFor()` may be outstanding more than once at a time.
 
@@ -953,6 +945,13 @@ The API surface is complete, with two deliberate exceptions:
 
 Two things are shaped differently rather than missing: `Nexie.vip(fn)` is a function rather than a property, and long-stack support is replaced by `Nexie.debug`, which asserts the engine's own invariant instead of rewriting stack traces.
 
+Four things behave differently because Dexie's answer looked like a bug:
+
+- After an `or()`, a record that both sides match counts once towards `offset()` and `limit()`; Dexie counts it twice. `offset(a).and(f).offset(b)` skips `a` and then `b` records.
+- An async `on('populate')` subscriber that throws fails the open, and no database is left behind. Dexie opens the half-populated database.
+- `close()` cancels an `open()` that is under way, and an `open()` straight after it works. In Dexie that second one is rejected too.
+- An older declared version opens a newer database, as in Dexie, but `db.verno` then reports the version on disk.
+
 Two things are stricter than Dexie, on purpose: awaiting a foreign promise inside a scope is a `ForeignAwaitError` rather than a silently opened second transaction, and an unhandled rejection outside any scope is reported (see [Transactions](#transactions)) rather than dropped.
 
 # Developing
@@ -967,7 +966,7 @@ pnpm run test        # node:test against @aibulat/indexeddb-impl
 pnpm run test:bun    # the same suite under Bun, and the totals must match
 ```
 
-The suite is 485 tests over `node:test`, run against the sibling [`@aibulat/indexeddb-impl`](../indexeddb-impl) rather than a real browser, so it needs no web server and runs in CI. That package has to be **built** first — the exports map resolves into its `dist/`, and a fresh checkout has none. Some of the assertions are compile-time `typeAssert<IsExact<…>>` checks from `conditional-type-checks`; those fail `typecheck`, not `test`.
+The suite is 556 tests over `node:test`, run against the sibling [`@aibulat/indexeddb-impl`](../indexeddb-impl) rather than a real browser, so it needs no web server and runs in CI. That package has to be **built** first — the exports map resolves into its `dist/`, and a fresh checkout has none. Some of the assertions are compile-time `typeAssert<IsExact<…>>` checks from `conditional-type-checks`; those fail `typecheck`, not `test`.
 
 It must report **identical totals under Node and Bun**. That is not ceremony: Nexie's transaction zone rests on the normative ordering of `Await` and promise-resolve-thenable jobs, and Bun is JSC where Node is V8. A divergence there is a bug in the design rather than a runtime quirk, which is why there are no per-runtime expectations to absorb one.
 

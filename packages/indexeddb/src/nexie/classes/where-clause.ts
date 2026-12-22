@@ -11,6 +11,7 @@ import {
     type ResolvedIndex,
 } from '../dbcore/index-resolver.ts';
 import { Collection, type CollectionContext } from './collection.ts';
+import { readHookOf } from '../hooks/hooks-middleware.ts';
 import type { Table } from './table.ts';
 import type { IndexableType } from '../types/schema.ts';
 
@@ -82,12 +83,13 @@ export class WhereClause<T = any, TKey = IndexableType> {
             dir: 'next',
             unique: false,
             algorithmFactory: null,
-            filter: null,
+            filterFactory: null,
             offset: 0,
             limit: Infinity,
+            empty: false,
             error: null,
             or: this._or as Collection<any, any> | null,
-            valueMapper: this._table.schema.readHook ?? null,
+            valueMapper: readHookOf(this._table.schema) ?? null,
         };
     }
 
@@ -111,7 +113,7 @@ export class WhereClause<T = any, TKey = IndexableType> {
         if (!resolved) return this._notIndexed();
         return new Collection<T, TKey>({
             ...this._baseContext(resolved),
-            limit: 0,
+            empty: true,
         });
     }
 
@@ -495,7 +497,9 @@ export class WhereClause<T = any, TKey = IndexableType> {
         if (!resolved) return this._notIndexed();
 
         const collection = this._collection(range);
-        collection._addFilter((cursor) => {
+        // An algorithm rather than a filter: it is part of this clause, and a
+        // filter would also apply to whatever `or()` joined it to.
+        collection._addAlgorithm(() => (cursor) => {
             const key = toLogicalKey(resolved, cursor.key as IndexableType);
             if (typeof key !== 'string') return false;
             const candidate = key.toLowerCase();

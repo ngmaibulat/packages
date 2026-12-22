@@ -92,6 +92,15 @@ interface OpenState {
      */
     onReadyBeingFired: Array<(db: Nexie) => unknown> | null;
     openPromise: NexiePromise<Nexie> | null;
+    /** The open under way, or the last one, so `close()` can call it off. */
+    openAttempt: OpenAttempt | null;
+}
+
+interface OpenAttempt {
+    cancelled: boolean;
+    reject: (error: unknown) => void;
+    /** Ask IndexedDB again, for another version. */
+    retry: (version: number | undefined) => void;
 }
 
 /** Table properties are installed on the instance, so `db.friends` works. */
@@ -111,6 +120,32 @@ function describeKey(keyPath: string | null, auto: boolean): string {
     return `${auto ? '++' : ''}${keyPath ?? '(outbound)'}`;
 }
 
+/**
+ * Run an upgrader or `populate` subscriber, and wait for everything it did.
+ *
+ * Both halves are needed. `follow` waits for operations that were started and
+ * never returned, but sees only this library's promises: an async function's
+ * own promise is a native one, and ignoring it meant an upgrader that threw was
+ * taken for one that had finished.
+ */
+function followResult(
+    fn: () => unknown,
+    trans: Transaction,
+): NexiePromise<void> {
+    let returned: unknown;
+    // The zone props are passed down rather than left to the fresh zone
+    // `follow` creates: without them an upgrader calling `db.table(...)`
+    // rather than `trans.table(...)` finds no ambient transaction, opens its
+    // own, and waits for the open it is itself part of.
+    const followed: NexiePromise<unknown> = NexiePromise.follow(
+        () => {
+            returned = fn();
+        },
+        { trans, vip: true },
+    );
+    return NexiePromise.all([followed, returned]).then(() => undefined);
+}
+
 export class Nexie {
     readonly name: string;
     readonly _options: Required<Pick<NexieOptions, 'autoOpen'>> & NexieOptions;
@@ -128,6 +163,7 @@ export class Nexie {
         dbOpenError: null,
         onReadyBeingFired: null,
         openPromise: null,
+        openAttempt: null,
     };
 
     /** Internal: the IndexedDB factory and key-range constructor in use. */
@@ -525,13 +561,10 @@ export class Nexie {
             return this._openDynamically(indexedDB);
         }
 
-        this._state.isBeingOpened = true;
-        this._state.dbOpenError = null;
-
         const idbVersion = Math.round(this.verno * 10);
 
-        const openPromise = new NexiePromise<Nexie>((resolve, reject) => {
-            const request = indexedDB.open(this.name, idbVersion);
+        return this._attemptOpen((attempt, resolve, reject, version) => {
+            const request = indexedDB.open(this.name, version);
 
             // The upgrade runs asynchronously inside the version-change
             // transaction, so its outcome has to be carried to onsuccess --
@@ -571,22 +604,7 @@ export class Nexie {
             };
 
             request.onsuccess = () => {
-                const idbdb = request.result;
-                this.idbdb = idbdb;
-                registerConnection(this.name, this._options.maxConnections);
-                this._observeBfcache();
-                this._state.isBeingOpened = false;
-                this._state.openComplete = true;
-
-                idbdb.onversionchange = (event) => {
-                    this.on['versionchange']!.fire(event);
-                };
-                idbdb.onclose = (event) => {
-                    this.idbdb = null;
-                    unregisterConnection(this.name);
-                    this._unobserveBfcacheIfIdle();
-                    this.on['close']!.fire(event);
-                };
+                if (!this._adoptConnection(attempt, request.result)) return;
 
                 // `ready` subscribers may return a promise, and open() does not
                 // resolve until they have all settled. They run VIP: the open
@@ -599,20 +617,95 @@ export class Nexie {
             };
 
             request.onerror = () => {
-                this._state.isBeingOpened = false;
-                this._state.openComplete = true;
-                this._state.dbOpenError = request.error;
+                if (request.error?.name === 'VersionError') {
+                    // A newer version of the application has been here. Use
+                    // what it left rather than refuse, as Dexie does: an open
+                    // tab running last week's code still has work to finish.
+                    attempt.retry(undefined);
+                    return;
+                }
                 reject(new OpenFailedError(request.error));
             };
-        });
+        }, idbVersion);
+    }
 
+    /**
+     * Run one attempt at opening, and keep it cancellable.
+     *
+     * `close()` cannot stop an `indexedDB.open()` that is under way, so the
+     * attempt is marked instead: its promise rejects at once, and the
+     * connection is closed as soon as it arrives. Ignoring it left `close()`
+     * without effect, and a second `open()` with two connections of which only
+     * one could ever be closed.
+     */
+    private _attemptOpen(
+        start: (
+            attempt: OpenAttempt,
+            resolve: (db: Nexie) => void,
+            reject: (error: unknown) => void,
+            version: number | undefined,
+        ) => void,
+        version?: number,
+    ): NexiePromise<Nexie> {
+        this._state.isBeingOpened = true;
+        this._state.dbOpenError = null;
+
+        const attempt: OpenAttempt = {
+            cancelled: false,
+            reject: () => {},
+            retry: () => {},
+        };
+        this._state.openAttempt = attempt;
+
+        const openPromise = new NexiePromise<Nexie>((resolve, reject) => {
+            attempt.reject = reject;
+            attempt.retry = (at) => start(attempt, resolve, reject, at);
+            start(attempt, resolve, reject, version);
+        });
         this._state.openPromise = openPromise;
 
         return openPromise.catch((error) => {
-            this._state.openPromise = null;
-            this._state.dbOpenError = error;
+            // A cancelled attempt no longer owns the state: `close()` has
+            // reset it, and a newer attempt may already have set it.
+            if (!attempt.cancelled) {
+                this._state.isBeingOpened = false;
+                this._state.openComplete = true;
+                this._state.openPromise = null;
+                this._state.dbOpenError = error;
+            }
             throw error;
         });
+    }
+
+    /** Take ownership of a new connection. False if it is no longer wanted. */
+    private _adoptConnection(attempt: OpenAttempt, idbdb: IDBDatabase): boolean {
+        if (attempt.cancelled) {
+            idbdb.close();
+            return false;
+        }
+
+        this.idbdb = idbdb;
+        registerConnection(this.name, this._options.maxConnections);
+        this._observeBfcache();
+        this._state.isBeingOpened = false;
+        this._state.openComplete = true;
+
+        idbdb.onversionchange = (event) => {
+            this.on['versionchange']!.fire(event);
+        };
+        idbdb.onclose = (event) => {
+            if (this.idbdb !== idbdb) return;
+            this.idbdb = null;
+            // Forgotten along with the connection. Kept, it told the next
+            // query that the database was open, and the query then looped
+            // forever between finding it closed and "opening" it.
+            this._state.openPromise = null;
+            this._state.openComplete = false;
+            unregisterConnection(this.name);
+            this._unobserveBfcacheIfIdle();
+            this.on['close']!.fire(event);
+        };
+        return true;
     }
 
     /**
@@ -627,10 +720,7 @@ export class Nexie {
      * upgrade transaction is aborted so the empty database is not left behind.
      */
     private _openDynamically(indexedDB: IDBFactory): NexiePromise<Nexie> {
-        this._state.isBeingOpened = true;
-        this._state.dbOpenError = null;
-
-        const openPromise = new NexiePromise<Nexie>((resolve, reject) => {
+        return this._attemptOpen((attempt, resolve, reject) => {
             const request = indexedDB.open(this.name);
             let missing = false;
 
@@ -650,22 +740,8 @@ export class Nexie {
 
             request.onsuccess = () => {
                 const idbdb = request.result;
-                this.idbdb = idbdb;
-                registerConnection(this.name, this._options.maxConnections);
-                this._observeBfcache();
+                if (!this._adoptConnection(attempt, idbdb)) return;
                 this._dynamicallyOpened = true;
-                this._state.isBeingOpened = false;
-                this._state.openComplete = true;
-
-                idbdb.onversionchange = (event) => {
-                    this.on['versionchange']!.fire(event);
-                };
-                idbdb.onclose = (event) => {
-                    this.idbdb = null;
-                    unregisterConnection(this.name);
-                    this._unobserveBfcacheIfIdle();
-                    this.on['close']!.fire(event);
-                };
 
                 try {
                     this._dbSchema = schemaFromIdb(idbdb);
@@ -684,25 +760,14 @@ export class Nexie {
             };
 
             request.onerror = () => {
-                this._state.isBeingOpened = false;
-                this._state.openComplete = true;
                 const error = missing
                     ? new NoSuchDatabaseError(
                           `Database ${this.name} does not exist. Declare a schema with ` +
                               'version().stores(), or pass { allowEmptyDB: true } to create it.',
                       )
                     : new OpenFailedError(request.error);
-                this._state.dbOpenError = error;
                 reject(error);
             };
-        });
-
-        this._state.openPromise = openPromise;
-
-        return openPromise.catch((error) => {
-            this._state.openPromise = null;
-            this._state.dbOpenError = error;
-            throw error;
         });
     }
 
@@ -734,6 +799,32 @@ export class Nexie {
         let previous = this._schemaAtVersion(oldVersion);
         const isNewDatabase = oldVersion === 0;
 
+        // A table goes only once every upgrader has run, so that a migration
+        // can copy out of it; until then it is here, under its last schema.
+        const dropped: DbSchema = {};
+        const doomed = new Set<string>();
+        const finalSchema = this._dbSchema;
+        const finalTables = { ...this._allTables };
+
+        /**
+         * Let upgraders reach `tables` as well as the final schema's. The final
+         * schema knows nothing of a table that a version drops, nor of the key
+         * one had before it was dropped and created again.
+         */
+        const expose = (tables: DbSchema): void => {
+            this._dbSchema = { ...finalSchema, ...tables };
+            this._coreCache = null;
+            trans._memoizedTables.clear();
+            for (const name of Object.keys(this._allTables)) {
+                if (!finalTables[name]) delete this._allTables[name];
+            }
+            Object.assign(this._allTables, finalTables);
+            for (const name of Object.keys(tables)) {
+                this._allTables[name] = this._createTable(name);
+                trans._addStore(name);
+            }
+        };
+
         return newZone(() => {
             let chain = NexiePromise.resolve();
 
@@ -745,33 +836,43 @@ export class Nexie {
                 previous = target;
 
                 chain = chain.then(() => {
-                    this._applySchemaDiff(idbdb, idbtrans, from, target);
+                    this._applySchemaDiff(idbdb, idbtrans, target, doomed);
+                    for (const name of Object.keys({ ...from, ...dropped })) {
+                        if (!doomed.has(name)) delete dropped[name];
+                        else dropped[name] ??= from[name]!;
+                    }
+                    const temporary = { ...dropped };
+                    for (const name of Object.keys(target)) {
+                        const final = finalSchema[name]?.primKey.src;
+                        if (final !== target[name]!.primKey.src) {
+                            temporary[name] = target[name]!;
+                        }
+                    }
+                    expose(temporary);
+
                     // A brand-new database has nothing to migrate; it gets
                     // `populate` instead, once all the stores exist.
                     if (isNewDatabase || !upgrader) return undefined;
-                    // The zone props are passed down rather than left to the
-                    // fresh zone `follow` creates: without them an upgrader
-                    // calling `db.table(...)` rather than `trans.table(...)`
-                    // finds no ambient transaction, opens its own, and waits
-                    // for the open it is itself part of.
-                    return NexiePromise.follow(() => {
-                        upgrader(trans);
-                    }, { trans, vip: true });
+
+                    return followResult(() => upgrader(trans), trans);
                 });
             }
 
+            chain = chain.then(() => {
+                for (const name of doomed) idbdb.deleteObjectStore(name);
+                expose({});
+            });
+
             if (isNewDatabase) {
                 chain = chain.then(() =>
-                    NexiePromise.follow(
-                        () => {
-                            this.on['populate']!.fire(trans);
-                        },
-                        { trans, vip: true },
-                    ),
+                    followResult(() => this.on['populate']!.fire(trans), trans),
                 );
             }
 
-            return chain;
+            return chain.catch((error) => {
+                expose({});
+                throw error;
+            });
             // VIP: `idbdb` is not assigned until onsuccess, which fires after
             // this transaction commits. An upgrader or a populate subscriber
             // that calls db.transaction() would otherwise wait on the open it
@@ -779,21 +880,26 @@ export class Nexie {
         }, { trans, vip: true });
     }
 
-    /** Create, drop and re-index object stores to move `from` to `to`. */
+    /**
+     * Create and re-index object stores to match `to`.
+     *
+     * Stores `to` does not have are added to `doomed` rather than deleted. One
+     * that is already there and comes back is a new table under an old name --
+     * the documented way to change a primary key -- so its predecessor goes now.
+     */
     private _applySchemaDiff(
         idbdb: IDBDatabase,
         idbtrans: IDBTransaction,
-        from: DbSchema,
         to: DbSchema,
+        doomed: Set<string>,
     ): void {
-        const existing = Array.from(idbdb.objectStoreNames);
-
-        for (const name of existing) {
-            if (!to[name]) idbdb.deleteObjectStore(name);
+        for (const name of Array.from(idbdb.objectStoreNames)) {
+            if (!to[name]) doomed.add(name);
         }
 
         for (const name of Object.keys(to)) {
             const tableSchema = to[name]!;
+            if (doomed.delete(name)) idbdb.deleteObjectStore(name);
             if (idbdb.objectStoreNames.contains(name)) {
                 const store = idbtrans.objectStore(name);
                 this._checkPrimaryKey(store, tableSchema);
@@ -883,6 +989,13 @@ export class Nexie {
     }
 
     close(): void {
+        const attempt = this._state.openAttempt;
+        if (attempt) {
+            this._state.openAttempt = null;
+            attempt.cancelled = true;
+            attempt.reject(this._closedError());
+        }
+        this._state.isBeingOpened = false;
         if (this.idbdb) {
             this.idbdb.close();
             this.idbdb = null;
@@ -1040,6 +1153,25 @@ export class Nexie {
             // A `?` scope on a parent that has already ended would only fail
             // with TransactionInactiveError; starting fresh is what `?` means.
             if (parent && parsed.lenient && !parent.active) parent = undefined;
+        }
+
+        // A sub-transaction holds its parent's write lock for as long as it
+        // runs, so that two started side by side do not read the same record
+        // and overwrite each other's changes.
+        if (parent && (this.isOpen() || isVip())) {
+            const outer = parent;
+            return outer._promise(
+                'readonly',
+                () =>
+                    enterTransactionScope<R>(
+                        this,
+                        parsed.idbMode,
+                        storeNames,
+                        outer,
+                        scopeFunc,
+                    ),
+                true,
+            );
         }
 
         // A VIP caller is inside the open it would otherwise wait for, and it

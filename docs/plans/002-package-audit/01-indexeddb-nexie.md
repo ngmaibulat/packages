@@ -1,5 +1,12 @@
 # 1. `@aibulat/indexeddb`: Nexie
 
+**Status:** done on `main`, not released (2026-12-23). All findings reproduced and are fixed.
+
+Found on the way, by the random comparison with Dexie: `a.limit(2).or(b)` ignored the limit, and an
+async `populate` subscriber that threw was ignored like an upgrader. Both are fixed. The tests also ran
+in Chromium and Firefox. One existing test cannot pass there: awaiting a `rw!` scope inside another
+write scope waits forever, because browsers run one writer per database at a time. It is documented.
+
 Nexie (`./nexie`) has several data-loss bugs. The low-level `.` entry had none in spot checks,
 and `indexeddb-impl` has one minor bug. Paths are relative to `packages/indexeddb/src/nexie/`.
 

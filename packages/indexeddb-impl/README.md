@@ -72,7 +72,7 @@ page against a database that resets on reload.
 
 ## Tests
 
-Four suites, 1,793 tests, all headless and all hermetic:
+Four suites, 1,794 tests, all headless and all hermetic:
 
 | Suite                | What it is                                                                                                                                                     |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

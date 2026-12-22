@@ -6,7 +6,7 @@ import {
     type UpdateSpec,
 } from '../functions/prop-modification.ts';
 import { resolveIndex } from '../dbcore/index-resolver.ts';
-import { getTableHooks, type TableHooks } from '../hooks/hooks-middleware.ts';
+import { getTableHooks, readHookOf, type TableHooks } from '../hooks/hooks-middleware.ts';
 import { PRIMARY_KEY_NAME } from '../globals/constants.ts';
 import { NexiePromise } from '../zone/nexie-promise.ts';
 import { getZone } from '../zone/zone.ts';
@@ -140,7 +140,7 @@ export class Table<T = any, TKey = IndexableType, TInsertType = T> {
 
     /** Apply the read hook, if one is installed. */
     private _mapRead(value: any): any {
-        const readHook = this.schema.readHook;
+        const readHook = readHookOf(this.schema);
         return readHook && value !== undefined ? readHook(value) : value;
     }
 
@@ -184,7 +184,7 @@ export class Table<T = any, TKey = IndexableType, TInsertType = T> {
             this.core
                 .query({ trans, index: null, range: null, values: true })
                 .then(({ result }) =>
-                    this.schema.readHook
+                    readHookOf(this.schema)
                         ? (result as T[]).map(
                               (value) => this._mapRead(value) as T,
                           )
@@ -353,16 +353,11 @@ export class Table<T = any, TKey = IndexableType, TInsertType = T> {
                     }
 
                     if (response.numFailures > 0) {
-                        const label = op === 'add' ? 'Add' : 'Put';
-                        const error = new BulkError(
-                            `${this.name}.bulk${label}(): ${response.numFailures} of ${items.length} operations failed`,
-                        ) as InstanceType<typeof BulkError> & {
-                            failures: unknown[];
-                            failuresByPos: Record<number, unknown>;
-                        };
-                        error.failuresByPos = response.failures;
-                        error.failures = Object.values(response.failures);
-                        throw error;
+                        throw this._bulkError(
+                            op === 'add' ? 'Add' : 'Put',
+                            items.length,
+                            response.failures,
+                        );
                     }
 
                     return wantAllKeys
@@ -370,6 +365,23 @@ export class Table<T = any, TKey = IndexableType, TInsertType = T> {
                         : resultKeys[resultKeys.length - 1];
                 }),
         );
+    }
+
+    private _bulkError(
+        label: string,
+        total: number,
+        failuresByPos: Record<number, unknown>,
+    ): Error {
+        const failures = Object.values(failuresByPos);
+        const error = new BulkError(
+            `${this.name}.bulk${label}(): ${failures.length} of ${total} operations failed`,
+        ) as InstanceType<typeof BulkError> & {
+            failures: unknown[];
+            failuresByPos: Record<number, unknown>;
+        };
+        error.failuresByPos = failuresByPos;
+        error.failures = failures;
+        return error;
     }
 
     // ---------------------------------------------------------- querying
@@ -434,9 +446,14 @@ export class Table<T = any, TKey = IndexableType, TInsertType = T> {
         }
 
         // Fall back to the best single index, filtering the remaining criteria.
-        const indexed = paths.find(
-            (path) => resolveIndex(this.schema, path) !== null,
-        );
+        // A multiEntry index is the first choice, so that the answer does not
+        // depend on the order the criteria were written in.
+        const isMulti = (path: string): boolean =>
+            this.schema.idxByName[path]?.multi === true &&
+            !isArray(criteria[path]);
+        const indexed =
+            paths.find(isMulti) ??
+            paths.find((path) => resolveIndex(this.schema, path) !== null);
         const remaining = indexed
             ? paths.filter((path) => path !== indexed)
             : paths;
@@ -453,9 +470,14 @@ export class Table<T = any, TKey = IndexableType, TInsertType = T> {
             remaining.every((path) => {
                 const actual = getByKeyPath(value, path);
                 const wanted = criteria[path];
-                return isValidKey(actual) && isValidKey(wanted)
-                    ? cmp(actual, wanted) === 0
-                    : actual === wanted;
+                const matches = (value: unknown): boolean =>
+                    isValidKey(value) && isValidKey(wanted)
+                        ? cmp(value, wanted) === 0
+                        : value === wanted;
+                // As the index would: one entry per array element.
+                return isMulti(path) && isArray(actual)
+                    ? actual.some(matches)
+                    : matches(actual);
             }),
         );
     }
@@ -594,6 +616,9 @@ export class Table<T = any, TKey = IndexableType, TInsertType = T> {
                     .then((existingValues) => {
                         const values: unknown[] = [];
                         const keys: IndexableType[] = [];
+                        // Where each written value came from: records that do
+                        // not exist are skipped, so positions shift.
+                        const positions: number[] = [];
 
                         keysAndChanges.forEach(({ key, changes }, index) => {
                             const existing = existingValues[index];
@@ -624,6 +649,7 @@ export class Table<T = any, TKey = IndexableType, TInsertType = T> {
                             );
                             values.push(existing);
                             keys.push(key as IndexableType);
+                            positions.push(index);
                         });
 
                         if (values.length === 0) return 0;
@@ -635,10 +661,17 @@ export class Table<T = any, TKey = IndexableType, TInsertType = T> {
                                 values,
                                 ...(primKeyPath === null ? { keys } : {}),
                             })
-                            .then(
-                                (response) =>
-                                    values.length - response.numFailures,
-                            );
+                            .then((response) => {
+                                if (response.numFailures > 0) {
+                                    const byPos: Record<number, unknown> = {};
+                                    for (const at of Object.keys(response.failures)) {
+                                        byPos[positions[Number(at)]!] =
+                                            response.failures[Number(at)];
+                                    }
+                                    throw this._bulkError('Update', keysAndChanges.length, byPos);
+                                }
+                                return values.length;
+                            });
                     }),
             true,
         );

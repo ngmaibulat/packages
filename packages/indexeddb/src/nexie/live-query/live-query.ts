@@ -82,6 +82,8 @@ export function liveQuery<T>(querier: () => T | PromiseLike<T>): Observable<T> {
             /** A mutation landed while the querier was in flight. */
             let restart = false;
             let observed: ObservabilitySet | null = null;
+            /** What the run in progress has read so far. */
+            let current: ObservabilitySet = {};
 
             const run = (): void => {
                 if (closed) return;
@@ -109,6 +111,7 @@ export function liveQuery<T>(querier: () => T | PromiseLike<T>): Observable<T> {
 
             const runQuery = (): void => {
                 const subscr: ObservabilitySet = {};
+                current = subscr;
 
                 // The zone has to be entered synchronously here, not inside a
                 // `.then`: it is what the querier's very first read looks up.
@@ -159,7 +162,15 @@ export function liveQuery<T>(querier: () => T | PromiseLike<T>): Observable<T> {
                     if (running) restart = true;
                     return;
                 }
-                if (obsSetsOverlap(observed, parts)) run();
+                // `observed` is what the previous run read. A re-run in flight
+                // may already have read something else, and a write to that is
+                // just as stale -- `run` queues another one.
+                if (
+                    obsSetsOverlap(observed, parts) ||
+                    (running && obsSetsOverlap(current, parts))
+                ) {
+                    run();
+                }
             };
 
             // Opened here rather than at module load: a channel nobody is
