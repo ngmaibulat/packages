@@ -19,8 +19,8 @@ npm create tsreact myapp
 pnpm create tsreact myapp
 ```
 
-It tells you which package manager you used and prints the follow-up commands
-for that one, rather than assuming npm.
+The generated app is a pnpm workspace and **needs pnpm**, whichever command you
+created it with: `npm install -g pnpm`.
 
 ## Templates
 
@@ -66,6 +66,14 @@ create-tsreact myapp --api ./collection --api-env local
 `--api-sample safe` — the default — only replays requests that are safe to
 issue. Inside an already-generated app, `create-tsreact api` regenerates
 `src/api/` from the collection recorded in its `package.json`.
+
+Regenerating never touches `config.ts`, which holds your base URL and token. The
+other files are written to fit it. If an endpoint you added does not start with
+that base URL, the command stops, writes nothing and tells you what to change.
+The environment you generated with is remembered.
+
+Bearer tokens in the collection are used for sampling and never written into the
+client. A variable the collection does not define is read from the environment.
 
 ## Notes
 

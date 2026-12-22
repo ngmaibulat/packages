@@ -10,6 +10,7 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -232,6 +233,7 @@ try {
                 "apps/web/public/icon-maskable-512.png",
                 "apps/web/src/app.tsx",
                 "apps/web/src/sw.ts",
+                "apps/web/build-sw.mjs",
             ],
             jsonFiles: ["apps/web/package.json"],
             outDir: "apps/web/public",
@@ -559,6 +561,24 @@ try {
             );
         }
 
+        // the column default has to be an expression: as a string it stores the
+        // text CURRENT_TIMESTAMP in every row, and nothing complains
+        if (t.name === "next-drizzle") {
+            const web = path.join(app, "apps/web");
+            run("pnpm", ["run", "db:push"], app);
+            const db = new DatabaseSync(path.join(web, "local.db"));
+            const [table] = db
+                .prepare("select name, sql from sqlite_master where sql like '%CURRENT_TIMESTAMP%'")
+                .all();
+            check("db:push creates a table with a timestamp", table !== undefined);
+            check(
+                "the timestamp default is an expression",
+                /DEFAULT \(CURRENT_TIMESTAMP\)/i.test(table?.sql ?? ""),
+                table?.sql,
+            );
+            db.close();
+        }
+
         // next-drizzle stops here. A Turbopack build downloads native
         // binaries and dominates the run, while the risk this row exists to
         // catch - TypeScript 7 against Next 16's own types - is entirely in
@@ -588,6 +608,7 @@ try {
         // which is not supported everywhere, so sw.js must stay classic
         if (t.name === "pwa") {
             const sw = fs.readFileSync(path.join(app, "apps/web/public", "sw.js"), "utf8");
+            check("sw.js carries a build id", /"shell-[0-9a-f]{12}"|"shell-"\s*\+\s*"[0-9a-f]{12}"/.test(sw));
             check("sw.js is not an es module", !/^\s*(import|export)[ {]/m.test(sw));
 
             const manifest = JSON.parse(

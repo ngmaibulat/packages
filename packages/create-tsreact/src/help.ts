@@ -1,4 +1,4 @@
-import { detectPm } from "@/pm/pm.js";
+import { PNPM, detectPm } from "@/pm/pm.js";
 import chalk from "chalk";
 
 import { apiRoot } from "./apiFiles.js";
@@ -53,7 +53,7 @@ export function help(version: string) {
         chalk.yellowBright(`\ncreate-tsreact ${version}\n`) +
         chalk.greenBright(`
 Scaffold a TypeScript/React app - on a single esbuild command, or on Vite,
-Next or Fastify. Pick with --template.
+Next or Fastify. Pick with --template. The generated app needs pnpm.
 
 Usage:
     npx create-tsreact <appname> [options]
@@ -79,7 +79,7 @@ The --api flag reads a Bruno collection, runs its requests once, and infers
 TypeScript types from what the API actually returned. You get a typed client,
 TanStack Query options and mutation hooks under src/api/, and the captured
 responses in api/samples.json. The collection is copied into the app, so
-"npm run api:gen" can regenerate later without the network.
+"pnpm api:gen" can regenerate later without the network.
 
 Only GET and HEAD are executed by default: scaffolding an app must not POST to
 a real API. Pass --api-sample=all to sample mutations too, or =none to skip the
@@ -120,7 +120,7 @@ function tailwindNote(o: Opts) {
     return (
         chalk.yellowBright(`\nTailwind runs as a second watcher:`) +
         chalk.greenBright(`
-    ${detectPm().run("tw")}      (leave this running in its own terminal)
+    ${PNPM.run("tw")}      (leave this running in its own terminal)
     `)
     );
 }
@@ -143,7 +143,7 @@ function apiNote(o: Opts) {
         chalk.yellowBright(`\nAPI client:`) +
         chalk.greenBright(`
     ${total} endpoint(s) from ${o.api.collection}, ${sampled} sampled
-    ${root}/       generated - "${detectPm().run("api:gen")}" rewrites it
+    ${root}/       generated - "${PNPM.run("api:gen")}" rewrites it
     ${root}/config.ts  base url and token, yours to edit and kept on regen
     `) +
         chalk.yellowBright(
@@ -152,8 +152,8 @@ function apiNote(o: Opts) {
     );
 }
 
-//Commands are printed for whichever package manager launched us, so someone
-//who typed "npm create tsreact" is not told to run pnpm. See pm.ts.
+//The commands are pnpm's whichever package manager launched us: the generated
+//workspace works with nothing else. See pm.ts.
 //Every branch below prints its own command block, so the one place a step can
 //be added to all of them is the string they all open with. That is what this
 //wrapper is for: the husky note has to reach every template, and threading it
@@ -161,9 +161,19 @@ function apiNote(o: Opts) {
 export function steps(name: string, o: Opts) {
     stepsFor(name, o);
 
+    if (detectPm().name !== "pnpm") {
+        console.log(pnpmNote());
+    }
+
     if (o.husky) {
         console.log(huskyNote());
     }
+}
+
+function pnpmNote() {
+    return chalk.yellowBright(
+        `\nThe generated app needs pnpm; npm, yarn and bun cannot install or run it.\nTo get pnpm: npm install -g pnpm\n`,
+    );
 }
 
 //The order of "git init" and the install is not cosmetic. husky installs the
@@ -173,7 +183,7 @@ export function steps(name: string, o: Opts) {
 //that never runs and nothing that looks like an error. Hence the git init line
 //above the install, and the recovery command in the note.
 function huskyNote() {
-    const pm = detectPm();
+    const pm = PNPM;
 
     return (
         chalk.yellowBright(`\nThe pre-commit hook:`) +
@@ -187,12 +197,13 @@ function huskyNote() {
 }
 
 function stepsFor(name: string, o: Opts) {
-    const pm = detectPm();
+    const pm = PNPM;
 
     //name is the path relative to cwd, so "." means we scaffolded in place.
     //With --husky the repository has to exist before the install runs; see
     //huskyNote above for what happens when it does not.
-    const cd = (name === "." ? "" : `\n    cd ${name}`) + (o.husky ? `\n    git init` : "");
+    const quoted = /^[\w./-]+$/.test(name) ? name : `"${name}"`;
+    const cd = (name === "." ? "" : `\n    cd ${quoted}`) + (o.husky ? `\n    git init` : "");
 
     //what Chrome is pointed at, from wherever the user is standing
     const unpacked = name === "." ? "apps/extension/public" : `${name}/apps/extension/public`;

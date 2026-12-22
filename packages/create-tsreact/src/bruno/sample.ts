@@ -48,7 +48,16 @@ export function resolveVars(spec: Pick<ApiSpec, "vars" | "endpoints">) {
     const wanted = new Set<string>();
 
     for (const e of spec.endpoints) {
-        for (const template of [e.url, ...Object.values(e.headers)]) {
+        const templates = [
+            e.url,
+            ...Object.values(e.headers),
+            ...Object.values(e.pathValues),
+            ...e.query.map((key) => e.queryValues[key] ?? ""),
+            e.bearer ?? "",
+            e.body ?? "",
+        ];
+
+        for (const template of templates) {
             for (const name of unresolved(substitute(template, vars))) {
                 wanted.add(name);
             }
@@ -110,6 +119,13 @@ function buildHeaders(e: Endpoint, vars: Record<string, string>) {
         if (!unresolved(value).length) {
             out[key] = value;
         }
+    }
+
+    const token = substitute(e.bearer ?? "", vars);
+    const authorized = Object.keys(out).some((key) => key.toLowerCase() === "authorization");
+
+    if (token && !unresolved(token).length && !authorized) {
+        out.Authorization = `Bearer ${token}`;
     }
 
     return out;
@@ -200,10 +216,15 @@ export async function collect(
     const todo: Endpoint[] = [];
 
     for (const e of spec.endpoints) {
-        //replaying is what makes "npm run api:gen" work offline and produce a
+        //replaying is what makes "pnpm api:gen" work offline and produce a
         //byte-identical result
-        if (!opts.refresh && opts.previous[e.name]) {
-            samples[e.name] = opts.previous[e.name];
+        //
+        //"all" is asked for explicitly, so what was skipped before gets a chance
+        const previous = opts.previous[e.name];
+        const retry = opts.mode === "all" && previous && "skipped" in previous;
+
+        if (!opts.refresh && previous && !retry) {
+            samples[e.name] = previous;
             continue;
         }
 
@@ -245,8 +266,11 @@ export async function collect(
 
     //every attempt failing is a wrong base url or a missing token, not a
     //flaky service - stopping here beats scaffolding an app typed entirely
-    //as unknown and letting the user work out why
-    if (failures.length === todo.length) {
+    //as unknown and letting the user work out why. A replayed response shows
+    //that the settings were right once, so then it is the endpoint's problem.
+    const replayed = Object.values(samples).some((sample) => !("skipped" in sample));
+
+    if (failures.length === todo.length && !replayed) {
         const first = samples[failures[0].name] as { skipped: string };
         throw new CliError(
             `Could not sample any endpoint (${todo.length} tried).\n` +

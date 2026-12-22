@@ -10,7 +10,7 @@ import type { Opts } from "./cli.js";
 //that touches nothing but a regenerated client leaves oxfmt with every file
 //excluded, where it exits 2 with "Expected at least one target file" and takes
 //the commit down with it. The flag turns that case into a no-op. It is not
-//hypothetical: "npm run api:gen" produces exactly that commit.
+//hypothetical: "pnpm api:gen" produces exactly that commit.
 export default function genLintStagedrc(o: Opts) {
     //one entry per app rather than "apps/*/src": lint-staged matches with
     //micromatch, which does expand this, but naming them keeps the file

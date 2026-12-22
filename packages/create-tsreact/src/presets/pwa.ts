@@ -1,6 +1,7 @@
 import icon from "@/png/icon.js";
 
 import type { Files, Opts } from "../cli.js";
+import genBuildSw from "../genBuildSw.js";
 import genIconSvg from "../genIconSvg.js";
 import genSwTs from "../genSwTs.js";
 import genSwTsConfig from "../genSwTsConfig.js";
@@ -21,5 +22,6 @@ export default function pwa(o: Opts): Files {
         "apps/web/public/icon-512.png": icon(o.name, 512),
         "apps/web/public/icon-maskable-512.png": icon(o.name, 512, true),
         "apps/web/src/sw.ts": genSwTs(),
+        "apps/web/build-sw.mjs": genBuildSw(),
     };
 }

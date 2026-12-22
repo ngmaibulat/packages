@@ -5,9 +5,9 @@
 //Reading it is the only way to tell "npm create tsreact" from "pnpm create
 //tsreact" - process.argv looks identical either way.
 //
-//This exists so the further-steps block tells you to run the commands for the
-//tool you actually used. Printing "pnpm install" to someone who typed
-//"npm create" is a small thing that costs them a real minute.
+//The generated apps are pnpm workspaces and their scripts call pnpm, so the
+//commands printed are always pnpm's. This exists to notice someone who typed
+//"npm create" and may not have pnpm, and tell them - see pnpmNote in help.ts.
 //
 //The default is pnpm rather than npm: that is what the generated workspaces
 //are built around, and an unset user agent means nobody launched us through a
@@ -50,6 +50,9 @@ const PMS: Record<string, Pm> = {
         dlx: "bunx",
     },
 };
+
+//what every printed and generated command uses
+export const PNPM = PMS.pnpm;
 
 export function detectPm(agent = process.env.npm_config_user_agent): Pm {
     const name = agent?.split("/")[0] ?? "";

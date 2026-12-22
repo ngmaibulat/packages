@@ -52,7 +52,24 @@ function isNameChar(ch: string) {
 
 //returns the index just past the closing delimiter, having started one
 //character past the opening one
-function findEnd(src: string, from: number, open: string, isText: boolean) {
+//
+//Bruno indents the content of a block, so its } is the first one at the start
+//of a line. That is the only thing to go by in docs, which are prose: a lone "
+//or { means nothing there. Other text blocks are sometimes written by hand
+//without the indentation, so counting comes first for them.
+function findEnd(src: string, from: number, open: string, name: string, isText: boolean) {
+    const line = isText ? src.indexOf("\n}", from - 1) : -1;
+    const unindented = line === -1 ? -1 : line + 1;
+
+    if (name === "docs" && unindented !== -1) {
+        return unindented;
+    }
+
+    const counted = countToEnd(src, from, open, isText);
+    return counted === -1 ? unindented : counted;
+}
+
+function countToEnd(src: string, from: number, open: string, isText: boolean) {
     const close = open === "{" ? "}" : "]";
     let depth = 1;
     let i = from;
@@ -126,7 +143,7 @@ export function parseBru(src: string, file: string): Map<string, Block> {
         }
 
         const isText = open === "{" && isTextBlock(name);
-        const end = findEnd(src, i + 1, open, isText);
+        const end = findEnd(src, i + 1, open, name, isText);
 
         if (end === -1) {
             throw new CliError(`Could not parse ${file}: block "${name}" is never closed`);

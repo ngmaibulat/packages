@@ -4,11 +4,8 @@ import type { Opts } from "./cli.js";
 const APP =
     "esbuild src/app.tsx --bundle --outdir=public --format=esm --platform=browser --target=es2022";
 
-//the service worker is a second entry point, and a classic script rather than
-//an esm one: a module worker has to be registered with {type: "module"},
-//which is not supported everywhere. Same reasoning as the extension's iife.
-const SW =
-    "esbuild src/sw.ts --bundle --outfile=public/sw.js --format=iife --platform=browser --target=es2022";
+//after the app itself, whose output it hashes - see genBuildSw.ts
+const SW = "node build-sw.mjs";
 
 const TW = "tailwindcss -i src/styles.css -o src/app.css";
 
@@ -30,7 +27,7 @@ export default function genPkgJson(o: Opts) {
     const build =
         (o.tailwind ? `${TW} --minify && ` : "") +
         `${APP} --minify --sourcemap` +
-        (pwa ? ` && ${SW} --minify` : "");
+        (pwa ? ` && ${SW}` : "");
 
     //sw.ts needs the WebWorker lib, which cannot coexist with DOM, so it gets
     //its own tsconfig - see genSwTsConfig.ts
