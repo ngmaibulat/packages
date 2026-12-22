@@ -15,6 +15,15 @@ export async function actionHSendDir(options: sendDirOptions) {
         process.exit(1);
     }
 
+    // Checked before anything is sent: a message that is sent but cannot be
+    // moved stays in the queue, and the next run would send it again.
+    const moveDirFound = await isDir(options.moveDest);
+
+    if (!moveDirFound) {
+        console.error(`Move dir not found: ${options.moveDest}`);
+        process.exit(1);
+    }
+
     const files = await lsDir(options.dir, true);
 
     let filesToProcess = [];
@@ -30,7 +39,15 @@ export async function actionHSendDir(options: sendDirOptions) {
 
     for (const item of filesToProcess) {
         const res = readHQueueFile(item);
-        await sendEml(res.eml, res.sender, res.recipients);
+        const sent = await sendEml(res.eml, res.sender, res.recipients);
+
+        // An unsent message must stay in the queue: moving it would lose it.
+        if (!sent) {
+            console.error(`Fail/skip: ${item}`);
+            process.exitCode = 1;
+            continue;
+        }
+
         console.log(`Sent: ${item}`);
 
         const basename = path.basename(item);
@@ -39,7 +56,12 @@ export async function actionHSendDir(options: sendDirOptions) {
         const moved = await moveFile(item, newPath);
 
         if (!moved) {
-            console.error(`Could not move file: ${basename}`);
+            // Stop here. Whatever broke this move is likely to break the next
+            // one too, and every sent-but-unmoved message is a future duplicate.
+            console.error(`Sent, but could not move file: ${item}`);
+            console.error("Move it by hand before the next run, or it will be sent again.");
+            process.exitCode = 1;
+            return;
         }
     }
 }
