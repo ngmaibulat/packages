@@ -1,13 +1,13 @@
 import path from 'node:path';
 
-import { parseArgv, type Options } from './args.ts';
+import { parseArgv, type Options, type ParseResult } from './args.ts';
 import { createStyles, supportsColor, supportsFormatting } from './color.ts';
 import { CliError, EXIT, formatError, type ExitCode } from './errors.ts';
 import { renderHelp } from './help.ts';
 import { runLink } from './link.ts';
 import { renderRequestHead, renderResponse, renderTiming, type RenderContext } from './render.ts';
 import { buildRequest, classifyAbort, createDeadline, send, type BuildDeps } from './request.ts';
-import { promptPassword, readStdin } from './stdin.ts';
+import { promptPassword, readStdin, type ReadStdinOptions } from './stdin.ts';
 import { NAME, VERSION } from './version.ts';
 
 export interface RunContext {
@@ -24,11 +24,11 @@ function statusExitCode(status: number, checkStatus: boolean): ExitCode {
 }
 
 /** stdin can only be drained once, so share one read between method inference and the body. */
-function memoizeStdin(): { read: () => Promise<Buffer | null> } {
+function memoizeStdin(options: ReadStdinOptions): { read: () => Promise<Buffer | null> } {
     let pending: Promise<Buffer | null> | undefined;
     return {
         read: () => {
-            pending ??= readStdin();
+            pending ??= readStdin(options);
             return pending;
         },
     };
@@ -41,7 +41,8 @@ function buildRenderContext(options: Options): RenderContext {
     return {
         styles: createStyles(color),
         color,
-        format: supportsFormatting(options.flags.pretty),
+        // Formatting changes the bytes, so another program only gets that when asked for.
+        format: options.flags.pretty === undefined ? stdoutIsTTY || color : supportsFormatting(options.flags.pretty),
         print: options.flags.print,
         stdout: process.stdout,
         stderr: process.stderr,
@@ -55,21 +56,16 @@ export async function run(argv: readonly string[], context: RunContext): Promise
     }
 
     const stdinIsTTY = process.stdin.isTTY === true;
-    const stdin = memoizeStdin();
+    const parse = (stdinHasData: boolean): ParseResult =>
+        parseArgv(argv, {
+            invokedAs: context.invokedAs,
+            fixedMethod: context.fixedMethod,
+            stdoutIsTTY: process.stdout.isTTY === true,
+            stdinIsTTY,
+            stdinHasData,
+        });
 
-    // The umbrella has to know whether anything was actually piped in before it can pick
-    // a default method, so drain stdin up front in that one case. The shortcut bins know
-    // their method already and read stdin lazily (or never, for GET and HEAD).
-    const stdinHasData =
-        context.fixedMethod === undefined && !stdinIsTTY ? ((await stdin.read())?.length ?? 0) > 0 : false;
-
-    const parsed = parseArgv(argv, {
-        invokedAs: context.invokedAs,
-        fixedMethod: context.fixedMethod,
-        stdoutIsTTY: process.stdout.isTTY === true,
-        stdinIsTTY,
-        stdinHasData,
-    });
+    let parsed = parse(false);
 
     if (parsed.kind !== 'run') {
         if (parsed.kind === 'help') {
@@ -78,6 +74,25 @@ export async function run(argv: readonly string[], context: RunContext): Promise
             process.stdout.write(`${NAME} ${VERSION}\n`);
         }
         return EXIT.OK;
+    }
+
+    const { timeout, ignoreStdin } = parsed.options.flags;
+    const stdin = memoizeStdin({
+        timeout,
+        onWaiting: () => {
+            process.stderr.write(
+                `${context.invokedAs}: waiting for the request body on stdin (--ignore-stdin to skip)\n`,
+            );
+        },
+    });
+
+    // `httpc URL` is a POST if something was piped in. Read stdin only where that decides.
+    if (!stdinIsTTY && !ignoreStdin) {
+        const piped = parse(true);
+
+        if (piped.kind === 'run' && piped.options.method !== parsed.options.method) {
+            if (((await stdin.read())?.length ?? 0) > 0) parsed = piped;
+        }
     }
 
     const options = parsed.options;
@@ -135,6 +150,12 @@ export async function run(argv: readonly string[], context: RunContext): Promise
 export async function main(fixedMethod?: string): Promise<void> {
     const argv1 = process.argv[1];
     const invokedAs = argv1 === undefined ? 'httpc' : path.basename(argv1, path.extname(argv1));
+
+    // `get URL | head -1`: the reader has what it wanted.
+    process.stdout.on('error', (err: NodeJS.ErrnoException) => {
+        if (err.code === 'EPIPE') process.exit(0);
+        throw err;
+    });
 
     try {
         process.exitCode = await run(process.argv.slice(2), { invokedAs, fixedMethod });

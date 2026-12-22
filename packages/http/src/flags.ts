@@ -48,6 +48,11 @@ export const FLAGS = {
         description: 'Send this file as the entire request body',
         group: 'body',
     },
+    'ignore-stdin': {
+        type: 'boolean',
+        description: 'Never read the body from stdin; use this in scripts and `while read` loops',
+        group: 'body',
+    },
 
     auth: {
         type: 'string',
@@ -83,7 +88,7 @@ export const FLAGS = {
     verbose: {
         type: 'boolean',
         short: 'v',
-        description: 'Print the request as well as the response (same as -p HBhbm)',
+        description: 'Print the request as well as the response (same as -p HBhbm); credentials are hidden',
         group: 'output',
     },
     quiet: {
@@ -127,7 +132,7 @@ export const FLAGS = {
     timeout: {
         type: 'string',
         valueName: '<sec>',
-        description: 'Give up after this many seconds',
+        description: 'Give up after this many seconds, also when waiting for input on stdin',
         group: 'network',
     },
     insecure: {

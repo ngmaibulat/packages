@@ -40,6 +40,21 @@ export function guessMime(filePath: string): string {
     return BY_EXTENSION[path.extname(filePath).toLowerCase()] ?? OCTET_STREAM;
 }
 
+export function looksBinary(buffer: Buffer): boolean {
+    return buffer.subarray(0, 1024).includes(0);
+}
+
+/** A decoder for the charset the type names; UTF-8 without one, or with one nobody knows. */
+export function decoderFor(contentType: string | null | undefined): TextDecoder {
+    const charset = /;\s*charset\s*=\s*"?([^\s;"]+)/i.exec(contentType ?? '')?.[1];
+
+    try {
+        return new TextDecoder(charset);
+    } catch {
+        return new TextDecoder();
+    }
+}
+
 /** Strip parameters: `application/json; charset=utf-8` -> `application/json`. */
 export function baseType(contentType: string | null | undefined): string {
     if (!contentType) return '';

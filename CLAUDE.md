@@ -164,6 +164,8 @@ These three moved in from standalone repos. They still differ from `run`/`naser`
 
 `head` and `patch` are built into `dist/bin/` but deliberately kept out of the `bin` map — they would shadow coreutils `head` and GNU `patch` — so `httpc link head patch` symlinks them on demand. **They must stay in the tsdown `entry[]` even though they are not in `bin`.** `scripts/postbuild.mjs` runs from `onSuccess` and is a gate, not a convenience: it hard-fails if a bin lost its `#!/usr/bin/env node`. It is invoked with `execFileSync`, not `exec` — a gate whose exit code nothing waits for is not a gate. Its config also pins `outputOptions.chunkFileNames` to `chunks/`, because that gate treats every `.js` under `dist/bin/` as a bin.
 
+`src/secrets.ts` decides what is shown and what follows a redirect to another site. Both are lists of what is known to be *safe* or to look secret; extend them there rather than testing for a header by name. JSON is displayed with `formatJsonText`, which works on the text, and request items are sent as typed: never route either through `JSON.parse` + `stringify`, which rounds large numbers. The terminal tests use `@lydell/node-pty` as a dev dependency.
+
 **`restclients`** — a library with nine subpath entries and no root import (`exports` maps `"."` to `null` on purpose). One setting in its `tsdown.config.ts` is load-bearing:
 
 - **`platform: "neutral"`, not `"node"`.** The library must run in the browser — its tsconfig sets `types: []` and pulls in `lib.DOM` for `fetch` deliberately.

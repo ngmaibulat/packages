@@ -25,12 +25,36 @@ put httpbin.org/put < payload.json
 query httpbin.org/anything q=search
 ```
 
+Redirected output is the body exactly as the server sent it. `--pretty format` re-indents JSON.
+
 `httpc` is the same client with the method as an argument:
 
 ```bash
 httpc GET httpbin.org/get
 httpc --help
 ```
+
+## Input from stdin
+
+Piped input becomes the request body, and turns `httpc URL` into a POST. In a `while read` loop, or
+in any script whose own stdin is not meant for the request, that takes the rest of the input away
+from the loop. Use `--ignore-stdin` there:
+
+```bash
+while read -r u; do httpc --ignore-stdin "$u"; done < urls.txt
+```
+
+`--timeout` also limits how long a silent stdin is waited for.
+
+## Credentials
+
+`http://user:pass@host` is sent as basic auth. `--verbose` and `--offline` hide the value of every
+header that looks like a credential. After a redirect to another site only headers known to be
+harmless are sent on (`Accept*`, `Cache-Control`, `Content-Type`, `Range`, `User-Agent` and a few
+more); `Authorization`, cookies, API keys and all custom headers are not.
+
+Saved files are complete or not there: the download goes to a temporary file first, so a failed one
+leaves the existing file alone.
 
 ## The opt-in shortcuts
 

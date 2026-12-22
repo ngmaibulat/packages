@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { CliError, EXIT } from './errors.ts';
 import { toParseArgsOptions } from './flags.ts';
 import { isBodyItem, parseItems, type Item } from './items.ts';
+import { hideCredentials } from './secrets.ts';
 
 export type PrettyMode = 'all' | 'colors' | 'format' | 'none';
 
@@ -20,6 +21,8 @@ export interface ResolvedFlags {
     multipart: boolean;
     raw: string | undefined;
     file: string | undefined;
+    /** Never take the body from stdin. */
+    ignoreStdin: boolean;
     auth: string | undefined;
     bearer: string | undefined;
     print: PrintSet;
@@ -98,7 +101,7 @@ export function resolveUrl(raw: string): URL {
     try {
         return new URL(text);
     } catch {
-        throw new CliError(EXIT.USAGE, `not a valid URL: ${raw}`);
+        throw new CliError(EXIT.USAGE, `not a valid URL: ${hideCredentials(raw)}`);
     }
 }
 
@@ -205,6 +208,7 @@ function parseLegacy(argv: readonly string[], context: ParseContext): Options {
             multipart: false,
             raw: undefined,
             file: values.filename,
+            ignoreStdin: false,
             auth: undefined,
             bearer: undefined,
             print: resolvePrintSet({}, context.stdoutIsTTY),
@@ -220,8 +224,21 @@ function parseLegacy(argv: readonly string[], context: ParseContext): Options {
             verbose: false,
         },
         invokedAs: context.invokedAs,
-        deprecation: `-u/--url is deprecated; pass the URL positionally: ${context.invokedAs} ${values.url}`,
+        deprecation: `-u/--url is deprecated; pass the URL positionally: ${context.invokedAs} ${hideCredentials(values.url)}`,
     };
+}
+
+const COMMON_METHODS = new Set([...SAFE_METHODS, 'POST', 'PUT', 'PATCH', 'DELETE']);
+
+/**
+ * Whether the first word is the method, as in `httpc purge example.com`, or already the
+ * host, as in `httpc localhost name=x`.
+ */
+function isMethod(first: string, second: string): boolean {
+    if (!/^[A-Za-z]+$/.test(first) || first.toLowerCase() === 'localhost') return false;
+    if (COMMON_METHODS.has(first.toUpperCase())) return true;
+
+    return !/^[\w-]+:?=/.test(second);
 }
 
 export function parseArgv(argv: readonly string[], context: ParseContext): ParseResult {
@@ -259,7 +276,7 @@ export function parseArgv(argv: readonly string[], context: ParseContext): Parse
     if (method === undefined) {
         // `httpc <method> <url> [items]`, but also `httpc <url>` with the method inferred.
         const first = rest[0];
-        if (first !== undefined && rest.length >= 2 && /^[A-Za-z]+$/.test(first)) {
+        if (first !== undefined && rest.length >= 2 && isMethod(first, rest[1] as string)) {
             method = first.toUpperCase();
             rest.shift();
         }
@@ -290,6 +307,24 @@ export function parseArgv(argv: readonly string[], context: ParseContext): Parse
         );
     }
 
+    const bodySources = [
+        values.raw !== undefined && '--raw',
+        (values.file ?? values.filename) !== undefined && '--file',
+        items.some(isBodyItem) && 'body fields',
+    ].filter((source) => source !== false);
+
+    if (bodySources.length > 1) {
+        throw new CliError(EXIT.USAGE, `${bodySources.join(' and ')} cannot be combined: each is the whole body`);
+    }
+
+    if (items.some((item) => item.kind === 'header' && item.name.toLowerCase() === 'host')) {
+        throw new CliError(
+            EXIT.USAGE,
+            'the Host header cannot be changed',
+            'Node\'s fetch always sends the host from the URL',
+        );
+    }
+
     const maxRedirectsGiven = parsePositiveNumber(values['max-redirects'] as string | undefined, 'max-redirects', true);
 
     const flags: ResolvedFlags = {
@@ -298,6 +333,7 @@ export function parseArgv(argv: readonly string[], context: ParseContext): Parse
         multipart: values.multipart === true,
         raw: values.raw as string | undefined,
         file: values.file as string | undefined,
+        ignoreStdin: values['ignore-stdin'] === true,
         auth: values.auth as string | undefined,
         bearer: values.bearer as string | undefined,
         print: resolvePrintSet(

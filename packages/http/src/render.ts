@@ -1,14 +1,15 @@
-import { createWriteStream } from 'node:fs';
-import { Readable } from 'node:stream';
+import { createWriteStream, unlinkSync } from 'node:fs';
+import { realpath, rename, stat, unlink } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 
 import type { PrintSet } from './args.ts';
 import type { Styles } from './color.ts';
 import { CliError, EXIT } from './errors.ts';
-import { formatJson, tryParseJson } from './json.ts';
-import { isJsonType, isTextType } from './mime.ts';
+import { formatJsonText, tryParseJson } from './json.ts';
+import { baseType, decoderFor, isJsonType, isTextType, looksBinary } from './mime.ts';
 import type { Hop, Prepared, SendResult } from './request.ts';
+import { displayHeader } from './secrets.ts';
 
 export interface OutputStream extends NodeJS.WritableStream {
     isTTY?: boolean;
@@ -80,7 +81,7 @@ export function renderRequestHead(prepared: Prepared, ctx: RenderContext): void 
 
         const entries: [string, string][] = [['host', prepared.url.host]];
         for (const [name, value] of prepared.headers) {
-            entries.push([name, name.toLowerCase() === 'authorization' ? redactAuth(value) : value]);
+            entries.push([name, displayHeader(name, value)]);
         }
         entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
@@ -95,13 +96,6 @@ export function renderRequestHead(prepared: Prepared, ctx: RenderContext): void 
     if (ctx.print.reqHeaders || ctx.print.reqBody) ctx.stdout.write('\n');
 }
 
-/** Keep credentials out of terminal scrollback and shared logs. */
-function redactAuth(value: string): string {
-    const space = value.indexOf(' ');
-    if (space === -1) return '********';
-    return `${value.slice(0, space)} ********`;
-}
-
 export function renderStatusLine(response: Response, ctx: RenderContext): void {
     const paint = statusStyle(response.status, ctx.styles);
     const text = response.statusText === '' ? '' : ` ${response.statusText}`;
@@ -112,7 +106,7 @@ export function renderHops(hops: readonly Hop[], ctx: RenderContext): void {
     for (const hop of hops) {
         const notes: string[] = [];
         if (hop.droppedBody) notes.push('body dropped');
-        if (hop.droppedAuth) notes.push('credentials dropped (cross-origin)');
+        if (hop.droppedHeaders.length > 0) notes.push(`other site, not sent on: ${hop.droppedHeaders.join(', ')}`);
 
         const suffix = notes.length === 0 ? '' : ` ${ctx.styles.dim(`(${notes.join(', ')})`)}`;
         ctx.stdout.write(`${ctx.styles.dim(`${hop.status} ->`)} ${hop.to}${suffix}\n`);
@@ -181,64 +175,97 @@ async function uniquePath(candidate: string): Promise<string> {
     throw new CliError(EXIT.ERROR, `could not find an unused filename near ${candidate}`);
 }
 
+/**
+ * Save the body. It goes to a temporary file next to the destination first and is renamed
+ * once complete, so a failed download leaves the file that was there alone.
+ */
 async function writeBodyToFile(response: Response, destination: string, ctx: RenderContext): Promise<void> {
-    if (response.body === null) {
-        throw new CliError(EXIT.ERROR, 'the response had no body to save');
-    }
-
     const total = Number(response.headers.get('content-length') ?? '0');
     const showProgress = ctx.stderr.isTTY === true && total > 0;
 
     let written = 0;
     let lastPaint = 0;
+    let received = true;
 
-    const source = Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]);
-
-    if (showProgress) {
-        source.on('data', (chunk: Buffer) => {
-            written += chunk.length;
-            const now = Date.now();
-            if (now - lastPaint < 100 && written < total) return;
-            lastPaint = now;
-            const percent = Math.min(100, Math.round((written / total) * 100));
-            ctx.stderr.write(`\r${destination}: ${percent}% (${formatBytes(written)}/${formatBytes(total)})`);
-        });
+    // A 204 or a HEAD has no body, which is saved as an empty file.
+    async function* body(): AsyncGenerator<Uint8Array> {
+        try {
+            for await (const chunk of response.body ?? []) {
+                yield chunk;
+                written += chunk.length;
+                const now = Date.now();
+                if (!showProgress || (now - lastPaint < 100 && written < total)) continue;
+                lastPaint = now;
+                const percent = Math.min(100, Math.round((written / total) * 100));
+                ctx.stderr.write(`\r${destination}: ${percent}% (${formatBytes(written)}/${formatBytes(total)})`);
+            }
+        } catch (err) {
+            received = false;
+            throw err;
+        }
     }
+
+    // Follow a symlink, so that it is not the link that gets replaced.
+    const target = await realpath(destination).catch(() => destination);
+    const existing = await stat(target).catch(() => undefined);
+    // A device or a pipe, such as /dev/null, is written to and not replaced.
+    const direct = existing !== undefined && !existing.isFile();
+    const unique = `${process.pid}-${Date.now().toString(36)}`;
+    const partial = direct ? target : path.join(path.dirname(target), `.${path.basename(target)}.${unique}.part`);
+
+    const interrupted = (signal: NodeJS.Signals): void => {
+        try {
+            if (!direct) unlinkSync(partial);
+        } catch {
+            // Not created yet.
+        }
+        process.off(signal, interrupted);
+        process.kill(process.pid, signal);
+    };
+    process.on('SIGINT', interrupted);
+    process.on('SIGTERM', interrupted);
 
     try {
-        await pipeline(source, createWriteStream(destination));
+        const mode = existing === undefined ? 0o666 : existing.mode & 0o777;
+        await pipeline(body, createWriteStream(partial, { flags: direct ? 'w' : 'wx', mode }));
+        if (!direct) await rename(partial, target);
     } catch (err) {
+        if (!direct) await unlink(partial).catch(() => undefined);
+        // The connection failed, not the disk.
+        if (!received) throw err;
+
         const code = (err as NodeJS.ErrnoException).code ?? 'unknown';
         throw new CliError(EXIT.ERROR, `cannot write '${destination}': ${code}`);
+    } finally {
+        process.off('SIGINT', interrupted);
+        process.off('SIGTERM', interrupted);
+        if (showProgress) ctx.stderr.write('\n');
     }
-
-    if (showProgress) ctx.stderr.write('\n');
 }
 
-function looksBinary(buffer: Buffer): boolean {
-    const sample = buffer.subarray(0, 1024);
-    return sample.includes(0);
-}
+/** Types that are sent bit by bit, and are of no use shown only at the end. */
+const LIVE_TYPES = new Set(['text/event-stream', 'application/x-ndjson']);
 
 async function renderBody(result: SendResult, ctx: RenderContext): Promise<void> {
     const { response } = result;
     const contentType = response.headers.get('content-type');
+    const isTTY = ctx.stdout.isTTY === true;
 
     if (response.body === null) return;
 
-    const textual = isTextType(contentType) || contentType === null;
+    const format = ctx.format && isJsonType(contentType);
 
-    // Unknown or binary types are streamed straight through when redirected, so large
-    // downloads never sit in memory, and summarised when they would hit a terminal.
-    if (!textual) {
-        if (ctx.stdout.isTTY === true) {
-            const bytes = Buffer.from(await response.arrayBuffer());
-            const label = contentType ?? 'unknown type';
-            ctx.stdout.write(ctx.styles.dim(`<binary data: ${formatBytes(bytes.length)}, ${label}>\n`));
-            return;
+    // To a file or another program: the bytes the server sent, as they arrive.
+    if (!isTTY && !format) {
+        await pipeline(response.body, ctx.stdout, { end: false });
+        return;
+    }
+
+    if (isTTY && LIVE_TYPES.has(baseType(contentType))) {
+        const decoder = decoderFor(contentType);
+        for await (const chunk of response.body) {
+            ctx.stdout.write(decoder.decode(chunk, { stream: true }));
         }
-
-        await pipeline(Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]), ctx.stdout);
         return;
     }
 
@@ -246,20 +273,24 @@ async function renderBody(result: SendResult, ctx: RenderContext): Promise<void>
 
     if (bytes.length === 0) return;
 
-    if (looksBinary(bytes) && ctx.stdout.isTTY === true) {
-        ctx.stdout.write(ctx.styles.dim(`<binary data: ${formatBytes(bytes.length)}, ${contentType ?? 'unknown'}>\n`));
+    if (isTTY && ((contentType !== null && !isTextType(contentType)) || looksBinary(bytes))) {
+        const label = contentType ?? 'unknown type';
+        ctx.stdout.write(ctx.styles.dim(`<binary data: ${formatBytes(bytes.length)}, ${label}>\n`));
         return;
     }
 
-    const text = bytes.toString('utf8');
+    const text = decoderFor(contentType).decode(bytes);
 
-    if (isJsonType(contentType) && ctx.format) {
-        const parsed = tryParseJson(text);
-        if (parsed !== undefined) {
-            ctx.stdout.write(`${formatJson(parsed.value, ctx.color ? ctx.styles : null)}\n`);
+    if (format) {
+        if (tryParseJson(text) !== undefined) {
+            ctx.stdout.write(`${formatJsonText(text, ctx.color ? ctx.styles : null)}\n`);
             return;
         }
         // Not actually JSON -- show it verbatim rather than swallowing it.
+        if (!isTTY) {
+            ctx.stdout.write(bytes);
+            return;
+        }
     }
 
     ctx.stdout.write(text.endsWith('\n') ? text : `${text}\n`);

@@ -64,20 +64,20 @@ test('body fields', async (t) => {
 
 test('raw JSON fields', async (t) => {
     await t.test(':= beats : at the same index', () => {
-        assert.deepEqual(parseItem('n:=5'), { kind: 'raw', name: 'n', value: 5 });
+        assert.deepEqual(parseItem('n:=5'), { kind: 'raw', name: 'n', value: 5, text: '5' });
     });
 
     await t.test('arrays', () => {
-        assert.deepEqual(parseItem('tags:=["a","b"]'), { kind: 'raw', name: 'tags', value: ['a', 'b'] });
+        assert.deepEqual(parseItem('tags:=["a","b"]'), { kind: 'raw', name: 'tags', value: ['a', 'b'], text: '["a","b"]' });
     });
 
     await t.test('objects', () => {
-        assert.deepEqual(parseItem('meta:={"a":1}'), { kind: 'raw', name: 'meta', value: { a: 1 } });
+        assert.deepEqual(parseItem('meta:={"a":1}'), { kind: 'raw', name: 'meta', value: { a: 1 }, text: '{"a":1}' });
     });
 
     await t.test('booleans and null', () => {
-        assert.deepEqual(parseItem('ok:=true'), { kind: 'raw', name: 'ok', value: true });
-        assert.deepEqual(parseItem('gone:=null'), { kind: 'raw', name: 'gone', value: null });
+        assert.deepEqual(parseItem('ok:=true'), { kind: 'raw', name: 'ok', value: true, text: 'true' });
+        assert.deepEqual(parseItem('gone:=null'), { kind: 'raw', name: 'gone', value: null, text: 'null' });
     });
 
     await t.test('malformed JSON is a usage error naming the item', () => {

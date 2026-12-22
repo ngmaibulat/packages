@@ -228,24 +228,24 @@ test('output shaping', async (t) => {
     });
 
     await t.test('JSON is pretty-printed', async () => {
-        const { stdout } = await runBin('get', [url('/json')]);
+        const { stdout } = await runBin('get', [url('/json'), '--pretty', 'format']);
         assert.equal(stdout, '{\n  "b": 2,\n  "a": [\n    1,\n    {\n      "deep": true\n    }\n  ]\n}\n');
     });
 
     await t.test('a +json vendor type is still treated as JSON', async () => {
-        const { stdout } = await runBin('get', [url('/vendor-json')]);
+        const { stdout } = await runBin('get', [url('/vendor-json'), '--pretty', 'format']);
         assert.equal(stdout, '{\n  "ok": true\n}\n');
     });
 
     await t.test('malformed JSON is shown verbatim rather than swallowed', async () => {
-        const { code, stdout } = await runBin('get', [url('/broken-json')]);
+        const { code, stdout } = await runBin('get', [url('/broken-json'), '--pretty', 'format']);
         assert.equal(code, 0);
-        assert.equal(stdout, '{not really json\n');
+        assert.equal(stdout, '{not really json');
     });
 
     await t.test('--pretty none leaves JSON unformatted', async () => {
         const { stdout } = await runBin('get', [url('/json'), '--pretty', 'none']);
-        assert.equal(stdout, '{"b":2,"a":[1,{"deep":true}]}\n');
+        assert.equal(stdout, '{"b":2,"a":[1,{"deep":true}]}');
     });
 
     await t.test('NO_COLOR keeps output free of escape sequences', async () => {

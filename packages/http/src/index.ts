@@ -30,7 +30,7 @@ export {
     type Timing,
 } from './request.ts';
 export { guessMime, isJsonType, isTextType, baseType } from './mime.ts';
-export { formatJson, tryParseJson } from './json.ts';
+export { formatJson, formatJsonText, tryParseJson } from './json.ts';
 export { createStyles, supportsColor, supportsFormatting, stripAnsi, type Styles } from './color.ts';
 export { deriveDownloadFilename, sanitizeFilename, formatBytes } from './render.ts';
 export { CliError, EXIT, formatError, type ExitCode } from './errors.ts';

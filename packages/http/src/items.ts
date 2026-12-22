@@ -8,7 +8,7 @@ export type Item =
     /** `name=value` -- a body field with a string value. */
     | { kind: 'field'; name: string; value: string }
     /** `name:=value` -- a body field with a raw JSON value. */
-    | { kind: 'raw'; name: string; value: unknown }
+    | { kind: 'raw'; name: string; value: unknown; /** As typed, since parsing rounds large numbers. */ text?: string }
     /** `name@path` -- a file upload; forces multipart. */
     | { kind: 'file'; name: string; path: string }
     /** `name=@path` -- a body field whose string value is read from a file. */
@@ -123,7 +123,7 @@ export function parseItem(token: string): Item {
         case '=':
             return { kind: 'field', name, value: unescape(value) };
         case ':=':
-            return { kind: 'raw', name, value: parseJsonValue(token, name, value, 'value') };
+            return { kind: 'raw', name, value: parseJsonValue(token, name, value, 'value'), text: value };
         case '@':
             return { kind: 'file', name, path: unescape(value) };
         case '=@':

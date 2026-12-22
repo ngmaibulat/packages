@@ -6,7 +6,9 @@ import type { Options } from './args.ts';
 import { SAFE_METHODS } from './args.ts';
 import { CliError, EXIT } from './errors.ts';
 import type { Item } from './items.ts';
-import { guessMime, OCTET_STREAM } from './mime.ts';
+import { formatJsonText } from './json.ts';
+import { guessMime, looksBinary, OCTET_STREAM } from './mime.ts';
+import { basicAuth, isSafeAcrossSites, takeCredentials } from './secrets.ts';
 import { USER_AGENT } from './version.ts';
 
 /** The body shapes we ever construct. Narrower than `BodyInit`, which Node does not declare globally. */
@@ -37,6 +39,8 @@ export interface Hop {
     method: string;
     droppedBody: boolean;
     droppedAuth: boolean;
+    /** Request headers not sent on, because the redirect leads to another site. */
+    droppedHeaders: string[];
 }
 
 export interface Timing {
@@ -118,7 +122,9 @@ async function openBlobOrFail(filePath: string, type: string): Promise<Blob> {
     }
 }
 
-function applyHeaderItems(headers: Headers, items: readonly Item[]): void {
+/** Returns the names, in lower case, that must not be sent at all. */
+function applyHeaderItems(headers: Headers, items: readonly Item[]): Set<string> {
+    const removed = new Set<string>();
     const seen = new Set<string>();
 
     for (const item of items) {
@@ -130,6 +136,7 @@ function applyHeaderItems(headers: Headers, items: readonly Item[]): void {
         if (item.value === null) {
             headers.delete(name);
             seen.add(lower);
+            removed.add(lower);
             continue;
         }
 
@@ -142,19 +149,26 @@ function applyHeaderItems(headers: Headers, items: readonly Item[]): void {
                 headers.set(name, item.value);
             }
         } catch {
-            throw new CliError(EXIT.USAGE, `invalid header '${name}: ${item.value}'`);
+            throw new CliError(EXIT.USAGE, `invalid value or name for header '${name}'`);
         }
 
         seen.add(lower);
+        removed.delete(lower);
     }
+
+    return removed;
 }
 
 function applyQueryItems(url: URL, items: readonly Item[]): void {
+    const added = new URLSearchParams();
+
     for (const item of items) {
-        if (item.kind !== 'query') continue;
-        // Append rather than set, so repeated names and pre-existing URL params both survive.
-        url.searchParams.append(item.name, item.value);
+        if (item.kind === 'query') added.append(item.name, item.value);
     }
+
+    // Appended as text: going through `url.searchParams` would re-encode the query that is
+    // already there, and break the signature of a signed URL.
+    if (added.size > 0) url.search = url.search === '' ? `${added}` : `${url.search}&${added}`;
 }
 
 async function buildAuthHeader(options: Options, deps: BuildDeps): Promise<string | undefined> {
@@ -187,7 +201,7 @@ async function buildAuthHeader(options: Options, deps: BuildDeps): Promise<strin
         password = auth.slice(separator + 1);
     }
 
-    return `Basic ${Buffer.from(`${user}:${password}`, 'utf8').toString('base64')}`;
+    return basicAuth(user, password);
 }
 
 interface BodyResult {
@@ -196,8 +210,8 @@ interface BodyResult {
     preview: string | null;
 }
 
-function jsonPreview(value: unknown): string {
-    return JSON.stringify(value, null, 2);
+function rawText(item: Item & { kind: 'raw' }): string {
+    return item.text ?? JSON.stringify(item.value);
 }
 
 async function buildFormData(items: readonly Item[]): Promise<BodyResult> {
@@ -211,8 +225,8 @@ async function buildFormData(items: readonly Item[]): Promise<BodyResult> {
                 previewLines.push(`${item.name}=${item.value}`);
                 break;
             case 'raw':
-                form.append(item.name, JSON.stringify(item.value));
-                previewLines.push(`${item.name}=${JSON.stringify(item.value)}`);
+                form.append(item.name, rawText(item));
+                previewLines.push(`${item.name}=${rawText(item)}`);
                 break;
             case 'fieldFile': {
                 const text = await readFileOrFail(item.path, 'field file');
@@ -251,9 +265,11 @@ async function buildUrlEncoded(items: readonly Item[]): Promise<BodyResult> {
                 params.append(item.name, item.value);
                 break;
             case 'raw':
-                params.append(item.name, typeof item.value === 'string' ? item.value : JSON.stringify(item.value));
+                params.append(item.name, typeof item.value === 'string' ? item.value : rawText(item));
                 break;
             case 'fieldFile':
+                params.append(item.name, await readFileOrFail(item.path, 'field file'));
+                break;
             case 'rawFile':
                 params.append(item.name, (await readFileOrFail(item.path, 'field file')).trim());
                 break;
@@ -267,23 +283,25 @@ async function buildUrlEncoded(items: readonly Item[]): Promise<BodyResult> {
 }
 
 async function buildJson(items: readonly Item[]): Promise<BodyResult> {
-    const object: Record<string, unknown> = {};
+    // JSON text by field name. Put together as text, so that numbers are sent as typed.
+    const fields = new Map<string, string>();
 
     for (const item of items) {
         switch (item.kind) {
             case 'field':
-                object[item.name] = item.value;
+                fields.set(item.name, JSON.stringify(item.value));
                 break;
             case 'raw':
-                object[item.name] = item.value;
+                fields.set(item.name, rawText(item));
                 break;
             case 'fieldFile':
-                object[item.name] = await readFileOrFail(item.path, 'field file');
+                fields.set(item.name, JSON.stringify(await readFileOrFail(item.path, 'field file')));
                 break;
             case 'rawFile': {
                 const text = await readFileOrFail(item.path, 'JSON field file');
                 try {
-                    object[item.name] = JSON.parse(text) as unknown;
+                    JSON.parse(text);
+                    fields.set(item.name, text.trim());
                 } catch (err) {
                     const detail = err instanceof Error ? err.message : String(err);
                     throw new CliError(EXIT.USAGE, `invalid JSON in '${item.path}' for field '${item.name}': ${detail}`);
@@ -295,7 +313,8 @@ async function buildJson(items: readonly Item[]): Promise<BodyResult> {
         }
     }
 
-    return { body: JSON.stringify(object), contentType: 'application/json', preview: jsonPreview(object) };
+    const text = `{${[...fields].map(([name, value]) => `${JSON.stringify(name)}:${value}`).join(',')}}`;
+    return { body: text, contentType: 'application/json', preview: formatJsonText(text, null) };
 }
 
 function sniffContentType(buffer: Buffer): string {
@@ -345,7 +364,7 @@ async function buildBody(options: Options, deps: BuildDeps, headers: Headers): P
 
     // Never drain stdin for a method that cannot carry a body: it is forbidden anyway,
     // and an open-but-idle stdin would block the whole command forever.
-    if (!deps.stdinIsTTY && !BODYLESS_METHODS.has(options.method.toUpperCase())) {
+    if (!deps.stdinIsTTY && !flags.ignoreStdin && !BODYLESS_METHODS.has(options.method.toUpperCase())) {
         const piped = await deps.readStdin();
 
         if (piped !== null && piped.length > 0) {
@@ -353,7 +372,7 @@ async function buildBody(options: Options, deps: BuildDeps, headers: Headers): P
             return {
                 body: piped,
                 contentType: explicit ?? sniffContentType(piped),
-                preview: piped.toString('utf8'),
+                preview: looksBinary(piped) ? `<${piped.length} bytes from stdin>` : piped.toString('utf8'),
             };
         }
     }
@@ -363,6 +382,7 @@ async function buildBody(options: Options, deps: BuildDeps, headers: Headers): P
 
 export async function buildRequest(options: Options, deps: BuildDeps): Promise<Prepared> {
     const url = new URL(options.url.href);
+    const urlAuth = takeCredentials(url);
     applyQueryItems(url, options.items);
 
     const headers = new Headers({
@@ -370,16 +390,21 @@ export async function buildRequest(options: Options, deps: BuildDeps): Promise<P
         accept: 'application/json, */*;q=0.5',
     });
 
-    applyHeaderItems(headers, options.items);
+    const removed = applyHeaderItems(headers, options.items);
 
-    const auth = await buildAuthHeader(options, deps);
-    if (auth !== undefined && !headers.has('authorization')) {
+    const auth = (await buildAuthHeader(options, deps)) ?? urlAuth;
+    if (auth !== undefined && !headers.has('authorization') && !removed.has('authorization')) {
         headers.set('authorization', auth);
     }
 
-    const { body, contentType, preview } = await buildBody(options, deps, headers);
+    const { body: built, contentType, preview } = await buildBody(options, deps, headers);
+    let body = built;
 
-    if (contentType !== null && !headers.has(CONTENT_TYPE)) {
+    if (removed.has(CONTENT_TYPE)) {
+        // `fetch` makes up a type for a string or a typed Blob, so give it neither.
+        if (typeof body === 'string') body = Buffer.from(body);
+        else if (body instanceof Blob) body = body.slice(0, body.size, '');
+    } else if (contentType !== null && !headers.has(CONTENT_TYPE)) {
         headers.set(CONTENT_TYPE, contentType);
     }
 
@@ -407,7 +432,7 @@ function rewriteForRedirect(method: string, status: number): { method: string; d
 
     if (status === 301 || status === 302) {
         // Safe methods (including QUERY) keep their identity; unsafe ones degrade to GET.
-        if (SAFE_METHODS.has(method)) return { method, dropBody: true };
+        if (SAFE_METHODS.has(method)) return { method, dropBody: false };
         return { method: 'GET', dropBody: true };
     }
 
@@ -475,6 +500,8 @@ export async function send(prepared: Prepared, options: Options, deadline: Deadl
 
             const rewrite = rewriteForRedirect(method, response.status);
             const crossOrigin = target.origin !== url.origin;
+            const targetAuth = takeCredentials(target);
+            const droppedHeaders: string[] = [];
 
             headers = new Headers(headers);
             if (rewrite.dropBody) {
@@ -483,8 +510,14 @@ export async function send(prepared: Prepared, options: Options, deadline: Deadl
                 headers.delete('content-length');
             }
             if (crossOrigin) {
-                headers.delete('authorization');
-                headers.delete('cookie');
+                for (const name of [...headers.keys()]) {
+                    if (isSafeAcrossSites(name)) continue;
+                    headers.delete(name);
+                    droppedHeaders.push(name);
+                }
+            }
+            if (targetAuth !== undefined && !headers.has('authorization')) {
+                headers.set('authorization', targetAuth);
             }
 
             hops.push({
@@ -494,6 +527,7 @@ export async function send(prepared: Prepared, options: Options, deadline: Deadl
                 method: rewrite.method,
                 droppedBody: rewrite.dropBody,
                 droppedAuth: crossOrigin,
+                droppedHeaders,
             });
 
             // Drain the redirect response so the socket can be reused.
