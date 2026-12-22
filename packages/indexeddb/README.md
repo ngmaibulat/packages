@@ -4,6 +4,13 @@ IndexedDB with usability. One package, **two APIs** — install it once and impo
 
 > A fork of [`idb`](https://github.com/jakearchibald/idb) by Jake Archibald, forked at v8.0.3. The low-level API is an **API-compatible superset** of idb: everything idb does works the same way, plus fixes and additions upstream has not shipped — see [Changes](#changes) for the list. Ships ESM only, and is maintained as part of the [`@aibulat`](https://github.com/ngmaibulat/packages) workspace. See [LICENSE](LICENSE) for the retained upstream notice.
 
+> [!WARNING]
+> **Nexie has known data-loss bugs; do not use it for data you cannot afford to lose.** Deleting with an
+> empty `anyOf([])` plus `limit()` or `or()` can remove rows that do not match, parallel updates to one
+> row in a transaction can lose writes, and a failed async `upgrade()` is treated as successful. The
+> low-level `@aibulat/indexeddb` entry is not affected. The full list and the fix plan are in
+> [the audit plan](https://github.com/ngmaibulat/packages/blob/main/docs/plans/002-package-audit/01-indexeddb-nexie.md).
+
 ## Two APIs
 
 |                     | [Part 1 — Low-level](#part-1--low-level-api-aibulatindexeddb)                    | [Part 2 — Nexie, high-level](#part-2--nexie-the-high-level-api-aibulatindexeddbnexie) |
@@ -639,6 +646,13 @@ You can also cast to a typeless database by omitting the type, eg `db as IDBPDat
 Note: Types like `IDBPDatabase` are used by TypeScript only. The implementation uses proxies under the hood.
 
 # Part 2 — Nexie, the high-level API (`@aibulat/indexeddb/nexie`)
+
+> [!WARNING]
+> **Nexie has known data-loss bugs; do not use it for data you cannot afford to lose.** Deleting with an
+> empty `anyOf([])` plus `limit()` or `or()` can remove rows that do not match, parallel updates to one
+> row in a transaction can lose writes, and a failed async `upgrade()` is treated as successful. The
+> low-level `@aibulat/indexeddb` entry is not affected. The full list and the fix plan are in
+> [the audit plan](https://github.com/ngmaibulat/packages/blob/main/docs/plans/002-package-audit/01-indexeddb-nexie.md).
 
 ```ts
 import Nexie, { liveQuery } from '@aibulat/indexeddb/nexie';
