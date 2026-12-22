@@ -120,6 +120,7 @@ const CASES: Record<string, Case[] | Never> = {
     'mk-swagger-ui/mk-swagger-ui': [
         version,
         { args: [spec, '-o', join(work, 'site')], code: 0, prints: 'Smoke' },
+        { args: [spec, '-o', join(work, 'site2'), '--serve', '99999'], code: 'fail' },
         { args: [missing], code: 'fail' },
     ],
 

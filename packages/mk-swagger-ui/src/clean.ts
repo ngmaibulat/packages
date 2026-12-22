@@ -1,30 +1,48 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { REPOS } from "./clone";
+import { MARKER, REPOS } from "./clone";
+
+export interface CleanResult {
+    removed: string[];
+    /** Left alone, because `get` did not create them. */
+    skipped: string[];
+}
+
+async function exists(target: string): Promise<boolean> {
+    try {
+        await fs.stat(target);
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 /**
- * Remove the directories `get` clones.
+ * Remove the directories `get` cloned.
  *
- * The published `bin/clean.sh` also removed `node_modules`, because the build
- * script installed packages into the caller's directory. It no longer does, so
- * this only undoes what `get` created.
+ * `./scalar` or `./swagger-ui` may just as well be the user's own work, so only
+ * a directory with the marker is removed. `force` goes by the name alone, for
+ * clones made before there was a marker.
  */
-export async function clean(cwd = process.cwd()): Promise<string[]> {
-    const removed: string[] = [];
+export async function clean(cwd = process.cwd(), force = false): Promise<CleanResult> {
+    const result: CleanResult = { removed: [], skipped: [] };
 
     for (const { dir } of Object.values(REPOS)) {
         const target = path.join(cwd, dir);
 
-        try {
-            await fs.stat(target);
-        } catch {
+        if (!(await exists(target))) {
+            continue;
+        }
+
+        if (!force && !(await exists(path.join(target, MARKER)))) {
+            result.skipped.push(dir);
             continue;
         }
 
         await fs.rm(target, { recursive: true, force: true });
-        removed.push(dir);
+        result.removed.push(dir);
     }
 
-    return removed;
+    return result;
 }

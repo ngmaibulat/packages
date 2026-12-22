@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 
 import { CliError } from "./errors";
 
@@ -32,6 +34,13 @@ export const REPOS: Record<string, Repo> = {
     scalar: { url: "https://github.com/scalar/scalar", dir: "scalar" },
 };
 
+/**
+ * Left in every clone, so that `clean` can tell it from a directory of the
+ * user's that happens to have the same name. Inside `.git`, where it does not
+ * show up as a change.
+ */
+export const MARKER = path.join(".git", "mk-swagger-ui");
+
 export type RepoName = keyof typeof REPOS;
 
 // Object.hasOwn, not `in`: `in` walks the prototype chain, so "toString" and
@@ -47,7 +56,7 @@ export function clone(name: string): void {
         );
     }
 
-    const { url } = REPOS[name];
+    const { url, dir } = REPOS[name];
 
     console.log(`Cloning ${url}`);
 
@@ -60,4 +69,6 @@ export function clone(name: string): void {
     if (result.status !== 0) {
         throw new CliError(`git clone failed with code ${result.status}`);
     }
+
+    fs.writeFileSync(path.join(dir, MARKER), "Created by `mk-swagger-ui get`.\n");
 }

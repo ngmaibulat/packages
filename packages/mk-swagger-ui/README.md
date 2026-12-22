@@ -36,7 +36,7 @@ mk-swagger-ui get scalar           # git clone scalar/scalar
 mk-swagger-ui get ui               # git clone swagger-api/swagger-ui
 mk-swagger-ui get editor           # git clone swagger-api/swagger-editor
 mk-swagger-ui get codegen          # git clone swagger-api/swagger-codegen
-mk-swagger-ui clean                # remove the directories `get` cloned
+mk-swagger-ui clean                # remove the directories `get` cloned, and only those
 ```
 
 ### Results
@@ -45,3 +45,11 @@ mk-swagger-ui clean                # remove the directories `get` cloned
 - The YAML document has been converted to JSON alongside them
 - Scalar is configured to load that JSON
 - The folder can be hosted on any web server, including one with no route to the internet
+
+### Changes in 1.1.0
+
+- `clean` removes only what `get` created. `clean --force` goes by the directory name, as before
+- `types`: properties not listed in `required` are now optional, which can break code that uses them
+- `types`: enums, arrays, `allOf`, `oneOf`, `anyOf`, nullable types and unusual names are supported
+- Merge keys are resolved, large integers keep their digits, and `$ref`s to other files are reported
+- Importing the package no longer runs the command

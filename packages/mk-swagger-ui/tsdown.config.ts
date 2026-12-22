@@ -2,7 +2,8 @@ import { defineConfig } from "tsdown";
 
 export default defineConfig({
     // The one entry is also the one bin; keep this in step with `bin` in package.json.
-    entry: ["src/index.ts"],
+    // index.ts is the bin; importing the package must not run it.
+    entry: ["src/index.ts", "src/lib.ts"],
     format: ["esm"],
     outDir: "dist",
 

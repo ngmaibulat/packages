@@ -2,6 +2,8 @@ import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { CliError } from "./errors";
+
 /**
  * Static file server for previewing a generated bundle.
  *
@@ -27,18 +29,28 @@ export interface ServeOptions {
     host?: string;
 }
 
-export function serve(options: ServeOptions): http.Server {
+/** Resolves once the server is listening. */
+export async function serve(options: ServeOptions): Promise<http.Server> {
     const { root, port = 3000, host = "127.0.0.1" } = options;
     const rootDir = path.resolve(root);
 
     const server = http.createServer((req, res) => {
-        void respond(rootDir, req, res);
+        respond(rootDir, req, res).catch((err) => {
+            console.error(err);
+            res.destroy();
+        });
     });
 
-    server.listen(port, host, () => {
-        console.log(`Serving ${rootDir} on http://${host}:${port}`);
-        console.log("Press Ctrl+C to stop");
+    await new Promise<void>((resolve, reject) => {
+        server.once("error", (err: NodeJS.ErrnoException) => {
+            const reason = err.code === "EADDRINUSE" ? "the port is in use" : err.message;
+            reject(new CliError(`could not listen on ${host}:${port}: ${reason}`));
+        });
+        server.listen(port, host, resolve);
     });
+
+    console.log(`Serving ${rootDir} on http://${host}:${port}`);
+    console.log("Press Ctrl+C to stop");
 
     return server;
 }
@@ -48,8 +60,16 @@ async function respond(
     req: http.IncomingMessage,
     res: http.ServerResponse
 ): Promise<void> {
-    const url = new URL(req.url ?? "/", "http://localhost");
-    const requested = decodeURIComponent(url.pathname);
+    let requested: string;
+
+    try {
+        // Not `new URL()`, which rejects `//`: only the path matters here.
+        requested = decodeURIComponent((req.url ?? "/").split(/[?#]/, 1)[0]);
+    } catch {
+        res.writeHead(400, { "content-type": "text/plain" }).end("Bad Request");
+        return;
+    }
+
     const target = path.join(
         rootDir,
         requested.endsWith("/") ? `${requested}index.html` : requested
