@@ -1,70 +1,89 @@
-import knex from "knex";
+// The default import is required: knex is CommonJS and Node sees no named
+// `knex` export. `import { knex }` typechecks and builds, then fails at startup.
+import knex, { type Knex } from "knex";
 import dotenv from "dotenv";
 
-dotenv.config({ quiet: true });
+import { ConfigError } from "./errors.js";
 
-function envHelp() {
-    console.error("\nNot all ENV variables are set");
+export interface DbConfig {
+    driver: string;
+    host: string;
+    port: number;
+    name: string;
+    user: string;
+    pass: string | undefined;
+}
 
-    const msg = `
-    You can create file: .env
-    in current directory
-    And rerun.
+const DRIVER = "mysql2";
 
-    Please see example:
+const example = `You can create file: .env
+in current directory
+And rerun.
+
+Please see example:
 
 AUTH_DB_DRIVER = "mysql2"
 AUTH_DB_HOST = "127.0.0.1"
 AUTH_DB_PORT = "3306"
 AUTH_DB_USER = "root"
 AUTH_DB_PASS = "P@ssw0rd"
-AUTH_DB_NAME = "userdb"
-    `;
+AUTH_DB_NAME = "userdb"`;
 
-    console.log(msg);
-}
+/** Read the settings from the environment and ./.env. Throws ConfigError. */
+export function readConfig(): DbConfig {
+    dotenv.config({ quiet: true });
 
-function checkEnv(vars: string[]): boolean {
-    //check that all env vars are set!
+    const {
+        AUTH_DB_DRIVER: driver = "",
+        AUTH_DB_HOST: host = "",
+        AUTH_DB_PORT: port = "",
+        AUTH_DB_NAME: name = "",
+        AUTH_DB_USER: user = "",
+        AUTH_DB_PASS: pass,
+    } = process.env;
 
-    for (const item of vars) {
-        const value = process.env[item];
-        if (!value) {
-            return false;
-        }
+    const missing = Object.entries({
+        AUTH_DB_HOST: host,
+        AUTH_DB_NAME: name,
+        AUTH_DB_USER: user,
+    })
+        .filter(([, value]) => !value)
+        .map(([key]) => key);
+
+    if (missing.length) {
+        throw new ConfigError(`Not set: ${missing.join(", ")}\n\n${example}`);
     }
 
-    return true;
-}
-
-function runChecks() {
-    const required = ["AUTH_DB_DRIVER", "AUTH_DB_HOST", "AUTH_DB_NAME", "AUTH_DB_USER"];
-    const res = checkEnv(required);
-
-    if (!res) {
-        envHelp();
-        process.exit(1);
+    if (driver && driver !== DRIVER) {
+        throw new ConfigError(
+            `AUTH_DB_DRIVER: "${driver}" is not supported. Only MySQL and MariaDB are, through "${DRIVER}"`
+        );
     }
+
+    const portNumber = Number(port || 3306);
+    if (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535) {
+        throw new ConfigError(`AUTH_DB_PORT: "${port}" is not a port number`);
+    }
+
+    return { driver: DRIVER, host, port: portNumber, name, user, pass };
 }
 
-runChecks();
-
-export const dbinfo = {
-    driver: process.env.AUTH_DB_DRIVER,
-    host: process.env.AUTH_DB_HOST,
-    port: parseInt(process.env.AUTH_DB_PORT || "3306"),
-    name: process.env.AUTH_DB_NAME,
-    user: process.env.AUTH_DB_USER,
-    pass: process.env.AUTH_DB_PASS,
-};
-
-export const db = knex({
-    client: dbinfo.driver,
-    connection: {
-        host: dbinfo.host,
-        port: dbinfo.port,
-        user: dbinfo.user,
-        password: dbinfo.pass,
-        database: dbinfo.name,
-    },
-});
+/** Nothing connects until the first query. The caller must destroy() it. */
+export function connect(config: DbConfig): Knex {
+    return knex({
+        client: config.driver,
+        connection: {
+            host: config.host,
+            port: config.port,
+            user: config.user,
+            password: config.pass,
+            database: config.name,
+        },
+        // Otherwise error messages carry the statement with its values filled
+        // in, which for this table means password hashes.
+        compileSqlOnError: false,
+        // knex prints a stack trace to stdout for a failed connection, on top
+        // of rejecting. The commands report the rejection.
+        log: { warn() {} },
+    });
+}

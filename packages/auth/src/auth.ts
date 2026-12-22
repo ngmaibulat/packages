@@ -1,72 +1,67 @@
 #!/usr/bin/env -S node --no-warnings
 
-import { db } from "./db.js";
-import { help } from "./utils.js";
-import { info, ping, list, add, del, checkpw, chpw } from "./dbutils.js";
-import { init } from "./schema.js";
+import { connect, readConfig, type DbConfig } from "./db.js";
+import { add, checkpw, chpw, del, FAILED, info, init, list, ping, YES } from "./dbutils.js";
+import type { ExitCode } from "./dbutils.js";
+import { ConfigError, describeError } from "./errors.js";
+import { knexStore, type UserStore } from "./store.js";
+import { helpText } from "./utils.js";
 
-// console.log(process.env.MSG);
+type Command = (store: UserStore, ...args: string[]) => Promise<ExitCode>;
 
-if (process.argv.length < 3) {
-    console.log("example: auth <cmd>");
-    help();
-    process.exit(1);
+const commands = new Map<string, Command>([
+    ["ping", ping],
+    ["init", init],
+    ["list", list],
+    ["add", add],
+    ["delete", del],
+    ["del", del],
+    ["chpass", chpw],
+    ["check", checkpw],
+]);
+
+async function main(cmd?: string, ...args: string[]): Promise<ExitCode> {
+    if (cmd === "help") {
+        console.log(helpText);
+        return YES;
+    }
+
+    const command = cmd ? commands.get(cmd) : undefined;
+
+    if (!command && cmd !== "info") {
+        console.error(cmd ? `Unknown command: ${cmd}` : "example: auth <cmd>");
+        console.error(helpText);
+        return FAILED;
+    }
+
+    let config: DbConfig;
+    try {
+        config = readConfig();
+    } catch (err) {
+        if (err instanceof ConfigError) {
+            console.error(err.message);
+            return FAILED;
+        }
+        throw err;
+    }
+
+    if (!command) {
+        return info(config);
+    }
+
+    const store = knexStore(connect(config));
+    try {
+        return await command(store, ...args);
+    } finally {
+        await store.close();
+    }
 }
 
-const cmd = process.argv[2];
-
-switch (cmd) {
-    case "help":
-        help();
-        break;
-
-    case "info":
-        await info();
-        break;
-
-    case "ping":
-        await ping();
-        break;
-
-    case "init":
-        await init();
-        break;
-
-    case "add":
-        await add(process.argv[3], process.argv[4]);
-        break;
-
-    case "list":
-        await list();
-        break;
-
-    case "del":
-        await del(process.argv[3]);
-        break;
-
-    case "check":
-        await checkpw(process.argv[3], process.argv[4]);
-        break;
-
-    case "chpass":
-        await chpw(process.argv[3], process.argv[4]);
-        break;
-
-    default:
-        help();
+// exitCode rather than exit(): output still being written to a pipe is not cut.
+try {
+    process.exitCode = await main(...process.argv.slice(2));
+} catch (err) {
+    // Node's own exit code for a crash is 1, which here would mean "no".
+    console.error(describeError(err));
+    process.exitCode = FAILED;
 }
-
-db.destroy();
-
-/**
- * commands:
- *
- * .help: show available commands
- * .info: show database connection details
- * .ping: check db connection
- * .init: create schema
- * add: create user
- * delete: delete user
- * chpass: change password for user
- * check: check user/pass combination
- */
