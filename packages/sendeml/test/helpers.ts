@@ -1,0 +1,89 @@
+import { spawn } from "node:child_process";
+import net from "node:net";
+import path from "node:path";
+import type { TestContext } from "node:test";
+
+const root = path.resolve(import.meta.dirname, "..");
+const register = path.join(root, "test/register.ts");
+const cli = path.join(root, "src/index.ts");
+
+/** Minimal SMTP server. Recipients starting with "bad" are rejected. */
+export async function smtpServer(t: TestContext) {
+    /** Each message as it arrived, dot-stuffing included. */
+    const messages: Buffer[] = [];
+
+    const server = net.createServer((socket) => {
+        let inData = false;
+        let buf = "";
+
+        socket.on("error", () => {});
+        socket.write("220 test\r\n");
+        socket.on("data", (chunk) => {
+            buf += chunk.toString("latin1");
+
+            while (true) {
+                const end = inData ? "\r\n.\r\n" : "\r\n";
+                const at = buf.indexOf(end);
+
+                if (at < 0) return;
+
+                const line = buf.slice(0, at);
+                buf = buf.slice(at + end.length);
+
+                if (inData) {
+                    inData = false;
+                    messages.push(Buffer.from(line + "\r\n", "latin1"));
+                    socket.write("250 ok\r\n");
+                } else if (/^DATA/i.test(line)) {
+                    inData = true;
+                    socket.write("354 go\r\n");
+                } else if (/^RCPT TO:<bad/i.test(line)) {
+                    socket.write("550 no such user\r\n");
+                } else if (/^QUIT/i.test(line)) {
+                    socket.end("221 bye\r\n");
+                } else {
+                    socket.write("250 ok\r\n");
+                }
+            }
+        });
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    t.after(() => server.close());
+
+    return { port: (server.address() as net.AddressInfo).port, messages, delivered: () => messages.length };
+}
+
+/** A port that was free a moment ago, so connecting to it is refused. */
+export async function closedPort(): Promise<number> {
+    const server = net.createServer();
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as net.AddressInfo;
+    await new Promise((resolve) => server.close(resolve));
+    return port;
+}
+
+/** Run the real CLI in `cwd` against the server on `port`. */
+export function sendeml(cwd: string, port: number, args: string[]) {
+    const env = {
+        ...process.env,
+        SMTP_HOST: "127.0.0.1",
+        SMTP_PORT: String(port),
+        SMTP_USER: "",
+        LOG_DIR: path.join(cwd, "log"),
+    };
+
+    return new Promise<{ code: number | null; out: string; err: string }>((resolve, reject) => {
+        const child = spawn(process.execPath, ["--import", register, cli, ...args], {
+            cwd,
+            env,
+            timeout: 20_000,
+        });
+        let out = "";
+        let err = "";
+        child.stdout.on("data", (d) => (out += d));
+        child.stderr.on("data", (d) => (err += d));
+        child.on("error", reject);
+        child.on("close", (code) => resolve({ code, out, err }));
+    });
+}

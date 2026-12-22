@@ -44,3 +44,15 @@ Commands:
   ls [options]        List eml files in a dir
   help [command]      display help for command
 ```
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Every message was accepted |
+| `1` | At least one message, or one recipient of it, was not |
+| `2` | Nothing was tried: a file or directory is missing, or an option is wrong |
+
+`senddir` and `hsenddir` move a message only once the server has accepted it. If a sent message cannot
+be moved they stop, because the next run would send it again. If the server takes a message for some
+recipients and refuses others, it is moved and the refused addresses are printed.

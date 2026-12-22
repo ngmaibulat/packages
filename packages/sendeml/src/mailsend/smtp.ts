@@ -1,3 +1,7 @@
+// Unused copy of ../smtp.ts from the unfinished restructure. The fixes made
+// there since (raw bytes, reported errors, `--debug`, the awaited isDir) are
+// NOT in this copy; start again from ../smtp.ts when picking the work up.
+
 import fs from "node:fs/promises";
 import path from "node:path";
 

@@ -1,5 +1,5 @@
 import { tableEmails } from "../table.js";
-import { parseEmlDir, sendEml } from "../smtp.js";
+import { parseEmlDir } from "../smtp.js";
 
 import type { lsOptions } from "../types.js";
 

@@ -9,9 +9,10 @@ export async function actionHView(options: viewOptions) {
 
     if (!found) {
         console.error(`File not found: ${options.file}`);
-        process.exit(1);
+        process.exit(2);
     }
 
     const res = readHQueueFile(options.file);
-    console.log(res);
+    // Text for the screen only. Sending uses the bytes.
+    console.log({ ...res, eml: res.eml.toString() });
 }

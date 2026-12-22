@@ -1,5 +1,10 @@
 # 2. `@aibulat/sendeml`
 
+**Status:** done on `main`, not released (2026-12-23).
+
+Also fixed: `hsenddir` treated a message as fully sent when the server refused some of its recipients,
+one unreadable queue file stopped the whole run, and `--max 0` sent everything.
+
 Tested against a local fake SMTP server. Paths are relative to `packages/sendeml/src/`.
 
 ## Findings

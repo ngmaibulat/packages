@@ -1,6 +1,8 @@
 #!/usr/bin/env -S node --no-warnings
 
-import { Command } from "commander";
+import { Command, InvalidArgumentError } from "commander";
+
+import packageJson from "$/package.json" with { type: "json" };
 
 import { actionLs } from "./actions/ls.js";
 import { actionHView } from "./actions/hview.js";
@@ -11,21 +13,30 @@ import { actionSend } from "./actions/send.js";
 
 const program = new Command();
 
+// 1 means a message was not sent, so a mistyped option has to be something else.
+// Set before the subcommands exist, because that is when they inherit it.
+program.exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
+
 const name = "sendeml";
 const description = "Send raw eml files to SMTP server specified via env vars or .env file";
-const version = "0.0.5";
+const version = packageJson.version;
+
+function parseMax(value: string): number {
+    if (!/^\d+$/.test(value)) {
+        throw new InvalidArgumentError("Not a whole number.");
+    }
+    return Number(value);
+}
 
 program.name(name).description(description).version(version);
 
 program
     .command("ping")
     .description("Test SMTP server by sending a generated message")
-    // .argument("<from>", "From Addr")
-    // .argument("<to>", "To Addr")
     .requiredOption("-s, --sender <sender>", "sender address", "sender@example.com")
     .requiredOption("-r, --rcpt <rcpt>", "recipient address", "recipient@example.com")
-    .option("--subject", "Subject", "Hallar nisek?")
-    .option("--text", "Text", "Test Message")
+    .option("--subject <subject>", "Subject", "Hallar nisek?")
+    .option("--text <text>", "Text", "Test Message")
     .option("--debug", "Show debug output for SMTP conversation")
     .action(actionPing);
 
@@ -45,7 +56,8 @@ program
     .requiredOption("-r, --rcpt <rcpt>", "recipient address", "recipient@example.com")
     .requiredOption("-d, --dir <dir>", "directory with eml files")
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
-    .option("--max <max>", "Send first <max> amount of emails")
+    .option("--max <max>", "Send first <max> amount of emails", parseMax)
+    .option("--debug", "Show debug output for SMTP conversation")
     .action(actionSendDir);
 
 program
@@ -53,8 +65,8 @@ program
     .description("Send eml files from a Haraka Queue dir")
     .requiredOption("-d, --dir <dir>", "Haraka Queue dir")
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
-    .option("--max <max>", "Send first <max> amount of emails")
-    .option("--moveto <dir>", "Move sent files to <dir>")
+    .option("--max <max>", "Send first <max> amount of emails", parseMax)
+    .option("--debug", "Show debug output for SMTP conversation")
     .action(actionHSendDir);
 
 program
@@ -69,4 +81,9 @@ program
     .requiredOption("-d, --dir <dir>", "dir")
     .action(actionLs);
 
-program.parse();
+try {
+    await program.parseAsync();
+} catch (err: any) {
+    console.error(err.message);
+    process.exitCode = 1;
+}
