@@ -89,6 +89,7 @@ const CASES: Record<string, Case[] | Never> = {
     'ctl-ufw/ctl-ufw': { neverRun: 'configures the firewall' },
 
     'fs/fs': [
+        version,
         { args: ['ls', '-d', work], code: 0, prints: 'doc.md' },
         { args: ['no-such-command'], code: 'fail' },
     ],
@@ -152,7 +153,7 @@ const CASES: Record<string, Case[] | Never> = {
     ],
 
     // Runs until stopped, so the case that ends by itself is the broken one.
-    'watch-dir-count/wdc': [{ args: [], code: 'fail', prints: 'log.cfg.json' }],
+    'watch-dir-count/wdc': [{ args: [], code: 2, prints: 'INTERVAL', env: { INTERVAL: 'abc' } }],
 };
 
 

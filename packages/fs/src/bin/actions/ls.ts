@@ -40,8 +40,8 @@ export function formatTable(data: DirContents): string {
         const arr = [
             color.blue(row.filename),
             '<dir>',
-            color.yellow(row.userinfo?.username || ''),
-            color.yellow(row.groupinfo?.name || ''),
+            color.yellow(row.userinfo?.username || row.stat.uid.toString()),
+            color.yellow(row.groupinfo?.name || row.stat.gid.toString()),
             '',
             color.yellow(formatDate(row.stat.birthtime)), //created
             color.yellow(formatDate(row.stat.mtime)), //modified
@@ -58,8 +58,8 @@ export function formatTable(data: DirContents): string {
         const arr = [
             color.yellow(row.filename),
             color.yellow(row.filetype || ''),
-            color.yellow(row.userinfo?.username || ''),
-            color.yellow(row.groupinfo?.name || ''),
+            color.yellow(row.userinfo?.username || row.stat.uid.toString()),
+            color.yellow(row.groupinfo?.name || row.stat.gid.toString()),
             // color.yellow(row.stat.size.toString()),
             { content: row.stat.size.toString(), hAlign: alignRight },
             color.yellow(formatDate(row.stat.birthtime)), //created

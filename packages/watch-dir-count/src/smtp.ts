@@ -1,73 +1,34 @@
-import { getSmtpTransport } from './smtp-transport.js'
+import nodemailer from 'nodemailer'
+import type { Logger } from 'nodemailer/lib/shared'
 
-export async function sendEml(eml: string, from: string, to: string[]) {
-    return sendEmlEx(eml, from, to)
-}
+import { getSmtpPort } from './config.js'
+import type { SendMail } from './lib.js'
 
-export async function sendEmlEx(
-    eml: string,
-    from: string,
-    to: string[],
-    filename: string = ''
-) {
-    const envelope = { from, to }
-    const message = { envelope, raw: eml }
-    const toStr = to.join(',')
+/** Sends through the server named by SMTP_*. A failure is reported and not thrown. */
+export function createMailer(logger: Logger, env = process.env): SendMail {
+    const transport = nodemailer.createTransport({
+        host: env.SMTP_HOST || 'localhost',
+        port: getSmtpPort(env),
+        secure: false,
+        connectionTimeout: 10000,
+        logger,
+        debug: true,
+        ...(env.SMTP_USER && {
+            auth: { user: env.SMTP_USER, pass: env.SMTP_PASS || '' },
+        }),
+    })
 
-    // send email
+    return async (eml, from, to) => {
+        try {
+            const { rejected } = await transport.sendMail({ envelope: { from, to }, raw: eml })
 
-    try {
-        const transport = getSmtpTransport()
-        const res = await transport.sendMail(message)
-        // console.log(res)
-        // logger.info(res);
-        return true
-    } catch (err: any) {
-        //
-        //ECONNREFUSED
-        console.log(err)
+            if (rejected.length) {
+                console.error(`Email not accepted for: ${rejected.join(', ')}`)
+            }
 
-        if (err.code == 'ESOCKET') {
-            // logger.error(`SMTP connection error: ${err.address} ${err.port}`);
-            return false
-        }
-
-        // EENVELOPE
-        else if (err.code == 'EENVELOPE') {
-            const command = err.command
-            const response = err.response
-            const responseCode = err.responseCode
-
-            const msg = `SMTP error: ${filename} ${from} ${toStr} ${command} ${responseCode} ${response}`
-            // logger.error(msg);
-
-            return false
-        }
-
-        //Unexpected socket close
-        else if (err.message == 'Unexpected socket close') {
-            //Unexpected socket close
-            const msg = `SMTP error: ${err.message} ${filename} ${from} ${toStr}`
-            // logger.error(msg);
-            return false
-        }
-
-        //Catch other hard bounces
-        else if (err.responseCode && err.responseCode >= 500) {
-            const command = err.command
-            const response = err.response
-            const responseCode = err.responseCode
-
-            const msg = `SMTP error/Hard Bounce: ${filename} ${from} ${toStr} ${command} ${responseCode} ${response}`
-            // logger.error(msg);
-
-            return false
-        }
-
-        //Other errors
-        else {
-            console.log(JSON.parse(JSON.stringify(err)))
-            console.log(err)
+            return true
+        } catch (err: any) {
+            console.error(`Email could not be sent: ${err.message}`)
             return false
         }
     }

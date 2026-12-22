@@ -1,8 +1,9 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-    // The one entry is also the `wdc` bin. Keep in step with `bin` in package.json.
-    entry: ["src/index.ts"],
+    // index.ts is the `wdc` bin, which watches until it is stopped. Importing the
+    // package must not start that, so `main` is lib.ts.
+    entry: ["src/index.ts", "src/lib.ts"],
     format: ["esm"],
     outDir: "dist",
     dts: true,

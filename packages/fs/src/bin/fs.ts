@@ -1,6 +1,7 @@
 #!/usr/bin/env -S node --no-warnings
 
 import { Command, Option } from 'commander';
+import packageJson from '$/package.json' with { type: 'json' };
 import { actionHelpChmod } from './actions/help-chmod.js';
 import { actionLs } from './actions/ls.js';
 import { actionHash } from './actions/hash.js';
@@ -9,7 +10,7 @@ const program = new Command();
 
 const name = 'fs';
 const description = 'fs utilities: ls, mkdir, etc';
-const version = '0.0.2';
+const { version } = packageJson;
 
 program.name(name).description(description).version(version);
 
@@ -33,7 +34,7 @@ program
     .option('-d, --dir <dir>', 'show hashes for files in <dir>')
     .action(actionHash);
 
-program.parse();
+await program.parseAsync();
 
 /**
  * program

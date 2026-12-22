@@ -37,7 +37,7 @@ export function formatTable(data: HashResults[]): string {
         const arr = [
             color.yellow(row.filename),
             color.yellow(row.filetype),
-            color.yellow(row.md5),
+            row.error ? color.red(row.error) : color.yellow(row.md5),
             color.yellow(row.sha256),
         ];
         //@ts-ignore
@@ -53,16 +53,25 @@ export async function calcHashes(dirname: string, data: DirContents): Promise<Ha
     const results: HashResults[] = [];
 
     for (const row of data.files) {
-        const rpath = path.resolve(dirname, row.filename);
-        const md5 = await hashMD5(rpath);
-        const sha256 = await hashSHA256(rpath);
+        // Also in `files`: links to directories, and pipes, which would block for ever.
+        if (!row.stat.isFile()) {
+            continue;
+        }
 
-        const item = {
+        const rpath = path.resolve(dirname, row.filename);
+        const item: HashResults = {
             filename: row.filename,
             filetype: row.filetype || '',
-            md5: md5,
-            sha256: sha256,
+            md5: '',
+            sha256: '',
         };
+
+        try {
+            [item.md5, item.sha256] = await Promise.all([hashMD5(rpath), hashSHA256(rpath)]);
+        } catch (err: any) {
+            item.error = err.code ?? err.message;
+        }
+
         results.push(item);
     }
 
@@ -86,4 +95,8 @@ export async function actionHash(options: LsOptions) {
     const hashes = await calcHashes(dirname, data);
     const out = formatTable(hashes);
     console.log(out);
+
+    if (hashes.some((row) => row.error)) {
+        process.exitCode = 1;
+    }
 }
