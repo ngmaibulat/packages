@@ -31,3 +31,7 @@ test("file no-such-file does not exist", async () => {
     const res = await isFile("no-such-file");
     assert.equal(res, false);
 });
+
+test("a path below a regular file does not exist", async () => {
+    assert.equal(await isFile("package.json/x"), false);
+});

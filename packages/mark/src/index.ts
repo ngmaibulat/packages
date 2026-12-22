@@ -1,20 +1,21 @@
 #!/usr/bin/env -S node --no-warnings
 
-import { Command, Option } from 'commander'
-import { handle } from './lib.js'
+import { Command } from 'commander'
+import packageJson from '$/package.json' with { type: 'json' }
+import { handle } from './cli.js'
 
 const program = new Command()
 
-const name = 'mark'
-const description = 'cli markdown renderer'
-const version = '0.0.1'
-
-program.name(name).description(description).version(version)
+program
+    .name('mark')
+    .description('cli markdown renderer')
+    .version(packageJson.version)
 
 program
     .command('render', { isDefault: true })
-    .description('render markdown')
+    .description('render markdown from a file, or from stdin')
+    .argument('[file]', 'file to render')
     .option('-f, --file <file>', 'render <file>')
     .action(handle)
 
-program.parse()
+await program.parseAsync()

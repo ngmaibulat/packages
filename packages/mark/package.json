@@ -3,12 +3,12 @@
   "version": "0.0.6",
   "description": "Markdown CLI render",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/lib.js",
+  "types": "./dist/lib.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./dist/lib.d.ts",
+      "default": "./dist/lib.js"
     },
     "./package.json": "./package.json"
   },
@@ -16,6 +16,7 @@
     "mark": "dist/index.js"
   },
   "scripts": {
+    "test": "node --import ./test/register.ts --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "build": "tsdown",
     "dev": "tsdown --watch",
