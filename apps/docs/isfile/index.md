@@ -37,4 +37,5 @@ console.log(res);
 | an existing file       | `true`            |
 | an existing directory  | `false`           |
 | a path that is missing | `false`           |
+| below a regular file, `a.txt/b` | `false`  |
 | unreadable parent dir  | rejects with the stat error |

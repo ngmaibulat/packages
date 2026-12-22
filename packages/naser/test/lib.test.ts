@@ -35,10 +35,10 @@ test("several colours produce several spans", () => {
     assert.match(html, / and /);
 });
 
-// Documented, deliberate: anser does not escape markup. Anything piped through
-// naser is trusted content, not arbitrary untrusted input.
-test("existing markup is not escaped", () => {
-    assert.equal(convert("<b>x</b>"), "<b>x</b>");
+test("markup in the text is escaped, and colours still work", () => {
+    const html = convert(`${ESC}[31m<script>alert("1 & 2")</script>${ESC}[0m`);
+
+    assert.match(html, /^<span style="color:[^"]+">&lt;script&gt;alert\(&quot;1 &amp; 2&quot;\)&lt;\/script&gt;<\/span>$/);
 });
 
 test("convertFile reads and converts a file from disk", async (t) => {

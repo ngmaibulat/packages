@@ -1,5 +1,7 @@
 # 8. `naser`, `mark`, `isfile`, `json`
 
+**Status:** done on `main`, not released (2026-12-23).
+
 Small packages. Only `naser` has an important problem.
 
 ## Findings

@@ -13,6 +13,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
+    "test": "node --import ./test/register.ts --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "build": "tsdown",
     "dev": "tsdown --watch",

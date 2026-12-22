@@ -14,14 +14,22 @@ npm install -g @aibulat/mark
 
 ```bash
 cat somefile.md | mark
-mark -f somefile.md
+mark somefile.md
 ```
 
-Both forms go through the same renderer; with no `-f` the input is read from
+Both forms go through the same renderer; with no file the input is read from
 stdin, which is what makes it composable in a pipeline:
 
 ```bash
 gh pr view 42 --json body -q .body | mark
 ```
 
-A missing `-f` target exits `1` with `File not found:` on stderr.
+`mark -f somefile.md` works too. A missing file exits `1` with `File not found:` on stderr.
+
+As a library:
+
+```ts
+import { render } from "@aibulat/mark";
+
+console.log(render("# Title"));
+```

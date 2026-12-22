@@ -116,6 +116,8 @@ const CASES: Record<string, Case[] | Never> = {
     'installer/gen-pw': [{ args: [], code: 0 }],
 
     'mark/mark': [
+        version,
+        { args: [markdown], code: 0, prints: 'Heading' },
         { args: ['-f', markdown], code: 0, prints: 'Heading' },
         { args: ['-f', missing], code: 'fail' },
     ],

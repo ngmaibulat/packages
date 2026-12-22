@@ -2,8 +2,16 @@
   "name": "@aibulat/naser",
   "version": "0.0.10",
   "description": "Ansi to HTML converter",
-  "main": "./dist/index.js",
+  "main": "./dist/lib.js",
   "types": "./dist/lib.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/lib.d.ts",
+      "default": "./dist/lib.js"
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
   "bin": {
     "naser": "dist/index.js"
   },

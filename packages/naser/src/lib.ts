@@ -1,9 +1,12 @@
 import fs from "node:fs/promises";
 import Anser from "anser";
 
-/** Convert a string containing ANSI escape sequences into HTML. */
+/**
+ * Convert a string containing ANSI escape sequences into HTML. Markup in the
+ * text is escaped: a log can contain anything, including `<script>`.
+ */
 export function convert(content: string): string {
-    return Anser.ansiToHtml(content);
+    return Anser.ansiToHtml(Anser.escapeForHtml(content));
 }
 
 /** Read a file and convert its ANSI content into HTML. */
