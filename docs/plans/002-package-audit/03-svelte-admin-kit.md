@@ -26,7 +26,9 @@ accessible name; `TabNav` without a `value` cannot be reached with Tab.
 
 ## Work, in order
 
-1. **Stopgap release:** set the Monaco peer range and dev dependency back to `^0.55.0`.
+1. **Stopgap (done on `main`, not released):** the Monaco peer range is `^0.55.0` again.
+   **Trade-off:** Monaco 0.55 bundles DOMPurify 3.2.7, which has known advisories, one of them rated
+   high; 0.58 bundles a newer one. So do step 5 soon rather than last.
 2. **Saved data (2, 3, 7, 8, 9):**
    - `resizableImage`: refresh `node` in `update()`, or read the current node when the resize ends
    - `TextInput`: keep the typed text while the field is focused, and do not rewrite it from the number

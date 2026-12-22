@@ -1,6 +1,6 @@
 # 002: Fix the package audit findings
 
-**Status:** proposed, not started (2026-12-22)
+**Status:** decisions approved; stopgaps done, full fixes not started (2026-12-22)
 
 All 19 packages were audited on 2026-12-22 with Node 26.13.1, against the code published that
 day. Typecheck, lint and every offline test passed at the time, so none of this shows up in CI.
@@ -25,7 +25,7 @@ day. Typecheck, lint and every offline test passed at the time, so none of this 
 
 ## Quick stopgaps
 
-Small changes worth releasing before the full fixes:
+All three are done on `main` and need a release:
 
 - **svelte-admin-kit:** limit the Monaco peer range to `^0.55.0` again
 - **sendeml:** stop `hsenddir` moving a message whose send failed
@@ -50,9 +50,9 @@ backs them up.
 4. Keep root `pnpm run test` offline.
 5. Changed exit codes or options go in the README and the docs site.
 
-## Decisions to confirm
+## Decisions (approved 2026-12-22)
 
-| Question | Proposed |
+| Question | Decision |
 |---|---|
 | CLI exit codes | 0 success, 1 the operation failed, 2 could not run. `run` passes through the command's own code. |
 | Nexie while it is being fixed | Warn in the README; do not remove the entry |
