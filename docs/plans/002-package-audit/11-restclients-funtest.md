@@ -1,5 +1,8 @@
 # 11. `@aibulat/restclients` and `@aibulat/funtest`
 
+**Status:** done on `main`, not released (2026-12-23). GitHub's docs confirm `order` for all three
+search endpoints; `direction` is not a parameter there.
+
 Smaller bugs only. The public APIs were not called.
 
 ## Findings: restclients

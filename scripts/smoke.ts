@@ -95,6 +95,7 @@ const CASES: Record<string, Case[] | Never> = {
     ],
 
     'funtest/funtest': [
+        { args: ['passing.test.mjs'], code: 0 },
         { args: [passing], code: 0 },
         { args: [failing], code: 'fail' },
     ],

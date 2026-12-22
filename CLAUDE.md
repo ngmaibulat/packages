@@ -172,6 +172,8 @@ These three moved in from standalone repos. They still differ from `run`/`naser`
 
 Every subpath barrel re-exports `HttpError` from `core` so consumers can `instanceof`-check without a second import, and that only works while the nine bundles share one copy of the class through a split chunk. Under tsup this needed `splitting: true`; in tsdown splitting cannot be turned off, so it is structural rather than configurable. `ci.yml`'s `consumer` job asserts the identity either way.
 
+`BaseApi` sends its credentials and default params to `ownOrigins` only, because `getPage()` takes a URL from a response header. `tests/docs.test.ts` compiles every example on the docs pages and in the README, so a docs edit can fail this package's suite.
+
 `oxlint` (`.oxlintrc.json`) lints this package. It is not the repo's only linter — `svelte-admin-kit` brings ESLint, because oxlint cannot parse `.svelte`.
 
 **`funtest`** — not a library. The published artifact is compiled test files; `bin/run.sh` prefers `dist/*.test.js` and falls back to `src/*.test.ts`, resolving `$0` through symlinks and passing explicit paths because Node's test runner skips `node_modules` during discovery. It declares **no `test` script** — its whole suite is live — which is what keeps root `pnpm run test` hermetic.

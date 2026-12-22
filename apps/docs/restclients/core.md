@@ -87,10 +87,14 @@ A `timeout` and a caller `signal` are composed into one signal, so whichever
 fires first aborts the request. An already-aborted signal rejects before
 `fetch` is called at all.
 
-Both cover the request up to the response, not the reading of the body — the
-timer is cleared once the response arrives. For these APIs that is a JSON
-payload which has already landed; bounding a stalled `res.json()` is the
-caller's to do.
+The timeout covers the request up to the response, not the reading of the body:
+the timer is cleared once the response arrives. Your own `signal` still works
+while the body is being read, so use that to bound a stalled `res.json()`.
+
+A request to a host other than the client's own, through an absolute URL, goes
+out without the client's `authorization`, `cookie`, `proxy-authorization` and
+`x-api-key` headers and without its default `params`. A subclass that spans
+several hosts adds them to `this.ownOrigins`.
 
 ---
 
@@ -147,6 +151,9 @@ One path segment, safe to interpolate. `new URL()` already percent-encodes
 spaces and non-ASCII, so those were never the problem — `#`, `?` and `/` are.
 Each is structural, so a segment holding one silently reshapes the request
 rather than failing: `getUser('a/b')` used to ask for `/users/a/b`.
+
+`.` and `..` throw a `TypeError`: no encoding stops a URL parser from resolving
+them.
 
 Every client puts its string path segments through this as of 5.0.0. Numeric
 segments are left alone, since a number cannot contain any of those.

@@ -5,20 +5,45 @@ import type {ClientOptions, RequestOptions} from '../core/index.ts';
 const baseUrl = 'https://api.open-meteo.com/v1';
 
 /*
-Geocoding lives on its own host, so `geocode` passes an absolute URL. An
-absolute url replaces `baseUrl` rather than being appended to it, which is
-what makes one client able to span both services.
+Geocoding and the archive live on hosts of their own, so those methods pass an
+absolute URL, which replaces `baseUrl` rather than being appended to it.
 */
 const geocodingURL = 'https://geocoding-api.open-meteo.com/v1/search';
-
-/* The archive lives on a third host, same request shape as the forecast. */
 const archiveURL = 'https://archive-api.open-meteo.com/v1/archive';
+
+interface OpenMeteoOptions extends ClientOptions {
+    /*
+    Where `geocode()` finds `/search`, and `archive()` finds `/archive`.
+
+    A custom `baseUrl` is used for these too unless they are given, so that a
+    mock or self-hosted server gets every request.
+    */
+    geocodingBaseUrl?: string,
+    archiveBaseUrl?: string
+}
 
 class OpenMeteoApi extends BaseApi
 {
-    constructor(options: ClientOptions = {})
+    private readonly geocodingURL: string;
+
+    private readonly archiveURL: string;
+
+    constructor(options: OpenMeteoOptions = {})
     {
-        super({baseUrl}, options);
+        const {geocodingBaseUrl, archiveBaseUrl, ...config} = options;
+
+        super({baseUrl}, config);
+
+        const urlOf = (base: string | undefined, path: string, fallback: string) => {
+            const custom = base ?? config.baseUrl;
+            return custom === undefined ? fallback : custom.replace(/\/+$/, '') + path;
+        };
+
+        this.geocodingURL = urlOf(geocodingBaseUrl, '/search', geocodingURL);
+        this.archiveURL = urlOf(archiveBaseUrl, '/archive', archiveURL);
+
+        this.ownOrigins.add(new URL(this.geocodingURL).origin);
+        this.ownOrigins.add(new URL(this.archiveURL).origin);
     }
 
     /*
@@ -48,7 +73,7 @@ class OpenMeteoApi extends BaseApi
     */
     async archive(options: ForecastOptions, config?: RequestOptions)
     {
-        return this.httpGet<Forecast>(archiveURL, {...options}, config);
+        return this.httpGet<Forecast>(this.archiveURL, {...options}, config);
     }
 
     /*
@@ -57,7 +82,7 @@ class OpenMeteoApi extends BaseApi
     */
     async geocode(name: string, options?: GeocodeOptions, config?: RequestOptions)
     {
-        return this.httpGet<GeocodeResponse>(geocodingURL, {
+        return this.httpGet<GeocodeResponse>(this.geocodingURL, {
             name,
             count: options?.count,
             language: options?.language,
@@ -68,3 +93,4 @@ class OpenMeteoApi extends BaseApi
 }
 
 export {OpenMeteoApi, baseUrl, geocodingURL, archiveURL}
+export type {OpenMeteoOptions}

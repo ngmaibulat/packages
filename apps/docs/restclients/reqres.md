@@ -56,7 +56,7 @@ exercising timeout handling:
 
 ```js
 const slow = new ReqresApi({timeout: 1000});
-await slow.getUsers(1, 5);   // rejects with ECONNABORTED
+await slow.getUsers(1, 5);   // rejects with a TimeoutError DOMException
 ```
 
 ---

@@ -50,10 +50,17 @@ were never the problem. `#`, `?` and `/` are: each is structural, so a segment
 containing one silently truncates or reshapes the request rather than failing.
 `getUser('a/b')` used to request `/users/a/b`.
 
+`.` and `..` cannot be escaped: a url parser treats `%2e%2e` as `..` too, and
+`getUser('..')` would ask for the parent path. They are refused instead.
+
 Only string segments need this -- a number cannot contain any of them.
 */
 function encodeSegment(value: string): string
 {
+    if (value === '.' || value === '..') {
+        throw new TypeError(`"${value}" cannot be used as a path segment`);
+    }
+
     return encodeURIComponent(value);
 }
 

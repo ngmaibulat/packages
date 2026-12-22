@@ -42,8 +42,8 @@ interface Todo {
 
 
 interface Geo {
-    lat: number,
-    lng: number
+    lat: string,
+    lng: string
 }
 
 
