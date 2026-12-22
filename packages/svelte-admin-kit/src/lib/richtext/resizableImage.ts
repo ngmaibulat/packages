@@ -47,39 +47,44 @@ export const ResizableImage = Image.extend({
 			if (node.attrs.uploading) container.classList.add('rt-image-uploading');
 			container.appendChild(img);
 
-			if (editor.isEditable) {
-				const handle = document.createElement('span');
-				handle.className = 'rt-image-resize-handle';
-				handle.addEventListener('pointerdown', (event) => {
-					event.preventDefault();
-					event.stopPropagation();
-					const startX = event.clientX;
-					const startWidth = img.getBoundingClientRect().width;
+			// Always created: `editable` can change while the image is on screen.
+			// richtext.css hides the handle in a read-only editor.
+			const handle = document.createElement('span');
+			handle.className = 'rt-image-resize-handle';
+			handle.addEventListener('pointerdown', (event) => {
+				event.preventDefault();
+				event.stopPropagation();
+				if (!editor.isEditable) return;
+				const startX = event.clientX;
+				const startWidth = img.getBoundingClientRect().width;
 
-					const onMove = (move: PointerEvent) => {
-						const next = Math.max(40, Math.round(startWidth + (move.clientX - startX)));
-						img.width = next;
-					};
-					const onUp = (up: PointerEvent) => {
-						window.removeEventListener('pointermove', onMove);
-						window.removeEventListener('pointerup', onUp);
-						const finalWidth = Math.max(40, Math.round(startWidth + (up.clientX - startX)));
-						const pos = getPos();
-						if (typeof pos === 'number') {
-							editor
-								.chain()
-								.command(({ tr }) => {
-									tr.setNodeMarkup(pos, undefined, { ...node.attrs, width: finalWidth });
-									return true;
-								})
-								.run();
-						}
-					};
-					window.addEventListener('pointermove', onMove);
-					window.addEventListener('pointerup', onUp);
-				});
-				container.appendChild(handle);
-			}
+				const onMove = (move: PointerEvent) => {
+					const next = Math.max(40, Math.round(startWidth + (move.clientX - startX)));
+					img.width = next;
+				};
+				const onUp = (up: PointerEvent) => {
+					window.removeEventListener('pointermove', onMove);
+					window.removeEventListener('pointerup', onUp);
+					const finalWidth = Math.max(40, Math.round(startWidth + (up.clientX - startX)));
+					const pos = getPos();
+					if (typeof pos !== 'number' || !editor.isEditable) return;
+					editor
+						.chain()
+						.command(({ tr }) => {
+							// The node in the document, not the `node` this view was
+							// built from: an upload that finished since has replaced
+							// `src`, and the old one is a revoked blob: URL.
+							const current = tr.doc.nodeAt(pos);
+							if (current?.type.name !== node.type.name) return false;
+							tr.setNodeMarkup(pos, undefined, { ...current.attrs, width: finalWidth });
+							return true;
+						})
+						.run();
+				};
+				window.addEventListener('pointermove', onMove);
+				window.addEventListener('pointerup', onUp);
+			});
+			container.appendChild(handle);
 
 			return {
 				dom: container,

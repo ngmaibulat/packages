@@ -5,13 +5,41 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
-## Unreleased
+## 0.14.0
+
+### Changed
+
+- **`./editor` needs `monaco-editor` `^0.58.0`.** Monaco moved the worker file in 0.56, and no import
+  works both before and after that. 0.13.3 accepted 0.58 but its editor threw at runtime. The new
+  version also brings a DOMPurify without the advisories against the one in 0.55.
+- `RecordCard` with `onclick`: the title is the button, stretched over the card. Buttons in `actions`
+  no longer trigger the card. A `class` now always lands on the card's `<div>`.
+- `Drawer` and `ConfirmDialog` close on the backdrop only if the press also started there. A test that
+  sends just a `click` has to send `pointerdown` first.
+- `RichTextEditor` no longer calls `onChange` for a `value` or `editable` that the parent set.
+
+### Added
+
+- `RichTextEditor`: `onContentError` and `ariaLabel`, and the labels `editor`, `toolbar` and
+  `contentError`.
+- Accessibility: a clickable `Tr` can be focused and opened with Enter or Space; `Dialog` and the
+  rich-text box have an accessible name; `TabNav` in `tabs` mode can be reached without a `value`.
 
 ### Fixed
 
-- The `monaco-editor` peer range is `^0.55.0` again. 0.13.3 also allowed 0.58, where the worker file
-  `./editor` imports has moved: the app builds, then the editor throws at runtime. If you use 0.13.3,
-  stay on monaco 0.55.
+- `RichTextEditor`: resizing an image that had just been uploaded saved the temporary `blob:` link
+  instead of the real one, and the image was lost.
+- `RichTextEditor`: content with an unknown node opened as an empty document, and the first edit
+  saved that over it. It now shows an error and stays read-only.
+- `RichTextEditor`: images can no longer be resized in a read-only editor.
+- `TextInput type="number"`: changing `1.05` to `1.07` gave `17`.
+- Formatting a Markdown table keeps `\|` escapes and the indentation of a table in a list.
+- `MarkdownEditor`: Enter in a list accepts the highlighted @mention and replaces selected text.
+- `Toast` closes by itself again after an earlier one was closed with the mouse.
+- `Drawer` calls `onclose` once.
+- `FileDropzone`: a file dropped while it is disabled or busy is ignored instead of opened.
+- `Button` with `href` runs `onclick`, and a disabled one is no longer a working link.
+- `ChipList` accepts a list with repeated values.
 
 ## 0.13.3
 

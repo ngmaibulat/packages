@@ -28,7 +28,8 @@ export default defineConfig({
 				test: {
 					name: 'dom',
 					environment: 'jsdom',
-					include: ['src/tests/**/*.dom.test.ts']
+					// `.svelte.ts` for a test that uses runes itself.
+					include: ['src/tests/**/*.dom.test.ts', 'src/tests/**/*.dom.test.svelte.ts']
 				}
 			}
 		]

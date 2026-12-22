@@ -10,24 +10,39 @@
 		selected = false,
 		class: className = '',
 		onclick,
+		onkeydown,
 		children,
 		...rest
 	}: {
 		selected?: boolean;
 		class?: string;
+		/** Also runs on Enter and Space while the row itself has the focus. */
 		onclick?: (event: MouseEvent) => void;
+		onkeydown?: (event: KeyboardEvent) => void;
 		children: Snippet;
 		/** Anything else (title, aria-*, data-*) lands on the element. */
 		[key: string]: unknown;
 	} = $props();
+
+	// The row keeps its own role: `role="button"` would take it out of the table
+	// for a screen reader. Focus on a control inside the row is that control's.
+	function handleKeydown(event: KeyboardEvent) {
+		onkeydown?.(event);
+		if (!onclick || event.defaultPrevented || event.target !== event.currentTarget) return;
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		(event.currentTarget as HTMLElement).click();
+	}
 </script>
 
 <tr
+	tabindex={onclick ? 0 : undefined}
 	{...rest}
 	class="sak-tr {className}"
 	class:sak-tr-selected={selected}
 	class:sak-tr-clickable={onclick}
 	{onclick}
+	onkeydown={handleKeydown}
 >
 	{@render children()}
 </tr>
@@ -39,6 +54,11 @@
 
 	.sak-tr-clickable {
 		cursor: pointer;
+	}
+
+	.sak-tr-clickable:focus-visible {
+		outline: var(--sak-focus-ring-width, 2px) solid var(--sak-focus-ring, #94a3b8);
+		outline-offset: -2px;
 	}
 
 	.sak-tr-clickable:hover,

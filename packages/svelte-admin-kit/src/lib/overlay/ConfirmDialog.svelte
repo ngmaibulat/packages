@@ -111,15 +111,26 @@
 	// A click whose target is the <dialog> element itself landed on the backdrop:
 	// the surface fills the element edge to edge, so any click on content has a
 	// descendant as its target. Attached here rather than through Dialog's props
-	// because it must behave the same in both layouts.
+	// because it must behave the same in both layouts. The press must have started
+	// there as well: selecting text and letting go outside also ends in a click
+	// on the <dialog>.
 	$effect(() => {
 		const el = dialog;
 		if (!el || !closeOnBackdrop) return;
-		const onClick = (event: MouseEvent) => {
-			if (event.target === el) cancel();
+		let pressedBackdrop = false;
+		const onPointerDown = (event: PointerEvent) => {
+			pressedBackdrop = event.target === el;
 		};
+		const onClick = (event: MouseEvent) => {
+			if (event.target === el && pressedBackdrop) cancel();
+			pressedBackdrop = false;
+		};
+		el.addEventListener('pointerdown', onPointerDown);
 		el.addEventListener('click', onClick);
-		return () => el.removeEventListener('click', onClick);
+		return () => {
+			el.removeEventListener('pointerdown', onPointerDown);
+			el.removeEventListener('click', onClick);
+		};
 	});
 
 	// The `alert` layout renders its own <dialog>, so it repeats Dialog's

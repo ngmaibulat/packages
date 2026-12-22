@@ -79,7 +79,18 @@
 
 {#snippet body()}
 	<div class="sak-record-head">
-		<span class="sak-record-title" class:sak-record-mono={titleMono}>{title}</span>
+		{#if onclick}
+			<button
+				type="button"
+				class="sak-record-title sak-record-open"
+				class:sak-record-mono={titleMono}
+				{onclick}
+			>
+				{title}
+			</button>
+		{:else}
+			<span class="sak-record-title" class:sak-record-mono={titleMono}>{title}</span>
+		{/if}
 		{#if badge}<span class="sak-record-badge">{@render badge()}</span>{/if}
 	</div>
 
@@ -102,26 +113,18 @@
 {/snippet}
 
 <!--
-  A clickable card is a REAL <button>, not a div wearing role="button" and a
-  tabindex. Tr has to do it the hard way — a <tr> cannot contain a button
-  spanning the row without destroying the table's own layout — but nothing
-  forces that here, and the native element brings the role, the tab stop, Enter
-  and Space, the disabled semantics and the focus ring with it. The hand-rolled
-  keydown handler that would otherwise sit here is the part most likely to be
-  subtly wrong: Space must fire on keyup and must not scroll the page.
+  A clickable card's TITLE is a real <button>, stretched over the whole card by
+  its ::after. The card itself cannot be the button: `actions` holds buttons, and
+  one nested in another is invalid HTML whose click also triggers the outer one.
+  This way "delete" is only "delete", the button is named by the title, and it
+  keeps Enter, Space and the focus ring of the native element. Tr has to do it
+  the hard way, because nothing inside a <tr> can span the row.
 
-  The wrapper element stays bare in both branches. Putting the role on it
-  instead would overwrite the `listitem` semantics that tell a screen reader
-  this is one record of N.
+  The wrapper element stays bare. Putting a role on it would overwrite the
+  `listitem` semantics that tell a screen reader this is one record of N.
 -->
 <svelte:element this={as}>
-	{#if onclick}
-		<button type="button" class="sak-record sak-record-clickable {className}" {onclick}>
-			{@render body()}
-		</button>
-	{:else}
-		<div class="sak-record {className}">{@render body()}</div>
-	{/if}
+	<div class="sak-record {className}" class:sak-record-clickable={onclick}>{@render body()}</div>
 </svelte:element>
 
 <style>
@@ -140,14 +143,8 @@
 		min-width: 0;
 	}
 
-	/* Undoing the button, which is here for its semantics and not its
-	   appearance. `text-align` and `font` are the two that show immediately — a
-	   card whose every label is centred in the UA's 13px sans. */
 	.sak-record-clickable {
-		width: 100%;
-		text-align: inherit;
-		font: inherit;
-		color: inherit;
+		position: relative;
 		cursor: pointer;
 	}
 
@@ -155,9 +152,37 @@
 		background: var(--sak-surface-muted, #f8fafc);
 	}
 
-	.sak-record-clickable:focus-visible {
+	/* Undoing the button, which is here for its semantics and not its
+	   appearance. The size, weight and colour come from .sak-record-title. */
+	.sak-record-open {
+		border: 0;
+		background: none;
+		padding: 0;
+		font-family: inherit;
+		text-align: inherit;
+		cursor: pointer;
+	}
+
+	.sak-record-open::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: var(--sak-radius-md, 0.75rem);
+	}
+
+	.sak-record-open:focus-visible {
+		outline: none;
+	}
+
+	.sak-record-open:focus-visible::after {
 		outline: var(--sak-focus-ring-width, 2px) solid var(--sak-focus-ring, #94a3b8);
 		outline-offset: 2px;
+	}
+
+	/* Controls inside the card sit above the stretched button. */
+	.sak-record-clickable :global(:is(a, button, input, select, textarea):not(.sak-record-open)) {
+		position: relative;
+		z-index: 1;
 	}
 
 	.sak-record-head {

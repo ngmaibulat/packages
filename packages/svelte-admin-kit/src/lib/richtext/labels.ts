@@ -37,7 +37,11 @@ export const RICHTEXT_LABEL_DEFAULTS = {
 	imageUploadFailed: 'Image upload failed',
 	imageUploadDisabled: 'Image upload is not configured',
 	slashHint: 'Type / for commands, @ to mention, : for emoji',
-	noResults: 'No results'
+	noResults: 'No results',
+	/** Accessible names of the text box and of the toolbar above it. */
+	editor: 'Rich text',
+	toolbar: 'Formatting',
+	contentError: 'This text cannot be displayed, so it cannot be edited here.'
 } as const;
 
 export type RichtextLabelKey = keyof typeof RICHTEXT_LABEL_DEFAULTS;

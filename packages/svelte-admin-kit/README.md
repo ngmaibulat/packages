@@ -87,13 +87,13 @@ already has. Where that plumbing gets repetitive, wrap the component once in you
 
 ## Peer dependencies
 
-You must install `svelte` (`^5.0.0`) and `monaco-editor` (`^0.55.0`) yourself — both are
+You must install `svelte` (`^5.0.0`) and `monaco-editor` (`^0.58.0`) yourself — both are
 peer dependencies, not bundled, so a single copy of each is shared with the rest of your app.
 
 ## Important: this package assumes a Vite-based build
 
 `MarkdownEditor`/`MjmlSourceEditor`'s Monaco bootstrap wires up its web worker via Vite's
-`?worker` import suffix (`monaco-editor/esm/vs/editor/editor.worker?worker`) — the standard
+`?worker` import suffix (`monaco-editor/editor/editor.worker?worker`) — the standard
 way to give Monaco a worker without a bundler-specific plugin under Vite. If you're not on
 Vite (Webpack, Rollup, esbuild directly), you'll need to configure Monaco's worker loading
 yourself before importing anything from `./editor` — see Monaco's own

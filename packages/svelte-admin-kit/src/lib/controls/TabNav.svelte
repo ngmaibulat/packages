@@ -84,6 +84,14 @@
 	const uid = $props.id();
 	const prefix = $derived(idPrefix ?? uid);
 
+	// Exactly one tab is in the Tab order. With nothing selected, or a selected
+	// tab that is disabled, that is the first one that can take the focus:
+	// otherwise the keyboard could not get into the strip at all.
+	const tabStop = $derived(
+		(tabs.find((tab) => tab.key === value && !tab.disabled) ?? tabs.find((tab) => !tab.disabled))
+			?.key
+	);
+
 	function select(key: string) {
 		if (key === value) return;
 		value = key;
@@ -198,7 +206,7 @@
 				id={ids.tab}
 				aria-controls={ids.panel}
 				aria-selected={selected}
-				tabindex={selected ? 0 : -1}
+				tabindex={tab.key === tabStop ? 0 : -1}
 				title={tab.title}
 				disabled={tab.disabled}
 				class="sak-tab sak-tab-button"

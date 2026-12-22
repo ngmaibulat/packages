@@ -38,58 +38,56 @@
 	const BULLET_RE = /^(\s*)([-*+])(\s+)(\[[ xX]\]\s+)?(.*)$/;
 	const ORDERED_RE = /^(\s*)(\d+)([.)])(\s+)(.*)$/;
 
-	function continueList(ed: monaco.editor.IStandaloneCodeEditor, e: monaco.IKeyboardEvent) {
-		if (e.keyCode !== monaco.KeyCode.Enter) return;
+	function plainEnter(ed: monaco.editor.ICodeEditor) {
+		ed.trigger('keyboard', 'type', { text: '\n' });
+	}
+
+	function continueList(ed: monaco.editor.ICodeEditor) {
 		const model = ed.getModel();
-		const position = ed.getPosition();
-		if (!model || !position) return;
+		const selections = ed.getSelections() ?? [];
+		// Several cursors: Monaco knows how to do that, one list at a time does not.
+		if (!model || selections.length !== 1) return plainEnter(ed);
 
-		const lineContent = model.getLineContent(position.lineNumber);
+		const selection = selections[0];
+		const { lineNumber, column } = selection.getStartPosition();
+		const lineContent = model.getLineContent(lineNumber);
 		const bulletMatch = lineContent.match(BULLET_RE);
-		const orderedMatch = bulletMatch ? null : lineContent.match(ORDERED_RE);
-		const match = bulletMatch ?? orderedMatch;
-		if (!match) return;
+		const match = bulletMatch ?? lineContent.match(ORDERED_RE);
+		if (!match) return plainEnter(ed);
 
-		e.preventDefault();
-		e.stopPropagation();
+		// In front of the text, there is no item to continue yet.
+		const textStart = lineContent.length - match[5].length + 1;
+		if (column < textStart) return plainEnter(ed);
 
-		if (match[5].trim() === '') {
+		ed.pushUndoStop();
+
+		if (match[5].trim() === '' && selection.isEmpty()) {
 			// Enter on an empty list item exits the list instead of piling on
 			// another empty bullet, mirroring GitHub/typical editor behavior.
 			const indent = match[1];
 			ed.executeEdits('markdown-list', [
 				{
-					range: new monaco.Range(
-						position.lineNumber,
-						1,
-						position.lineNumber,
-						lineContent.length + 1
-					),
+					range: new monaco.Range(lineNumber, 1, lineNumber, lineContent.length + 1),
 					text: indent
 				}
 			]);
-			ed.setPosition({ lineNumber: position.lineNumber, column: indent.length + 1 });
+			ed.setPosition({ lineNumber, column: indent.length + 1 });
+			ed.pushUndoStop();
 			return;
 		}
 
 		// A fresh, unchecked checkbox on continuation (not carrying over the
 		// previous item's checked state) — same as GitHub's task-list editing.
 		const prefix = bulletMatch
-			? bulletMatch[1] + bulletMatch[2] + ' ' + (bulletMatch[4] ? '[ ] ' : '')
-			: `${orderedMatch![1]}${Number(orderedMatch![2]) + 1}${orderedMatch![3]} `;
+			? match[1] + match[2] + ' ' + (match[4] ? '[ ] ' : '')
+			: `${match[1]}${Number(match[2]) + 1}${match[3]} `;
 
-		ed.executeEdits('markdown-list', [
-			{
-				range: new monaco.Range(
-					position.lineNumber,
-					position.column,
-					position.lineNumber,
-					position.column
-				),
-				text: `\n${prefix}`
-			}
-		]);
-		ed.setPosition({ lineNumber: position.lineNumber + 1, column: prefix.length + 1 });
+		// The whole selection, so that Enter replaces what is selected.
+		ed.executeEdits('markdown-list', [{ range: selection, text: `\n${prefix}` }]);
+		const position = { lineNumber: lineNumber + 1, column: prefix.length + 1 };
+		ed.setPosition(position);
+		ed.revealPosition(position);
+		ed.pushUndoStop();
 	}
 
 	// Exposed for bind:this callers — inserts `text` on its own line(s) at
@@ -141,7 +139,17 @@
 			scrollBeyondLastLine: false
 		});
 		editor.onDidChangeModelContent(() => onChange(editor?.getValue() ?? ''));
-		editor.onKeyDown((e) => continueList(editor!, e));
+		// A keybinding rather than a keydown handler, which runs before Monaco's own
+		// bindings: Enter then added a bullet instead of accepting the @mention
+		// highlighted in the suggestion list.
+		editor.addAction({
+			id: 'sak.continue-list',
+			label: 'Continue list',
+			keybindings: [monaco.KeyCode.Enter],
+			keybindingContext:
+				'editorTextFocus && !editorReadonly && !suggestWidgetVisible || editorTextFocus && !editorReadonly && !suggestWidgetHasFocusedSuggestion',
+			run: continueList
+		});
 	});
 
 	onDestroy(() => {

@@ -276,6 +276,9 @@ svg.rt-suggest-adorn {
 }
 
 /* --- misc --------------------------------------------------------------- */
+.rt-readonly .rt-image-resize-handle {
+	display: none;
+}
 .rt-upload-error {
 	padding: 0.3rem 0.75rem;
 	font-size: 0.8rem;

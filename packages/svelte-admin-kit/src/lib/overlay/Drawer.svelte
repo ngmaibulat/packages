@@ -64,10 +64,21 @@
 		onclose?.();
 	}
 
+	// Every way out goes through the element, so `close` fires once and
+	// `onclose` with it.
+	function close() {
+		el?.close();
+	}
+
 	// ::backdrop is not a child element, so a click on the scrim reports the
 	// <dialog> itself as the target. Anything inside the panel reports the panel.
+	// So does a press inside it that is released on the scrim, which is how
+	// selecting text ends: the press has to have started on the scrim too.
+	let pressedScrim = false;
+
 	function handleClick(event: MouseEvent) {
-		if (event.target === el) handleClose();
+		if (event.target === el && pressedScrim) close();
+		pressedScrim = false;
 	}
 </script>
 
@@ -75,13 +86,14 @@
 	bind:this={el}
 	class="sak-drawer sak-drawer-{side} {className}"
 	onclose={handleClose}
+	onpointerdown={(event) => (pressedScrim = event.target === el)}
 	onclick={handleClick}
 	aria-label={title}
 >
 	<div class="sak-drawer-panel" style:width="min({width}, 84vw)">
 		<div class="sak-drawer-head">
 			{#if title}<h2>{title}</h2>{/if}
-			<button type="button" class="sak-drawer-x" aria-label={closeLabel} onclick={handleClose}>
+			<button type="button" class="sak-drawer-x" aria-label={closeLabel} onclick={close}>
 				<Icon name="close" size="1rem" />
 			</button>
 		</div>
