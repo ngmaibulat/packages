@@ -19,21 +19,30 @@ npm install -g @aibulat/installer
 | ---------------- | ---------------------------------------------------------------- |
 | `i-ubuntu-mysql` | install MySQL Server and set a random root password               |
 | `i-ubuntu-vim`   | install vim                                                       |
-| `c-vim`          | write a vim configuration, and print learning resources           |
+| `c-vim`          | install [amix/vimrc](https://github.com/amix/vimrc) and turn on line numbers |
 | `gen-pw`         | print a random password                                           |
 
 ## Use
 
 ```bash
 gen-pw                 # no privileges needed
-sudo i-ubuntu-mysql    # must run as root
+sudo i-ubuntu-mysql appdb    # must run as root; appdb is the database to create
 sudo i-ubuntu-vim
 c-vim
 ```
 
-The three provisioning commands check `getuid()` and refuse with
-`This program must be run as root!` when they are not privileged. `gen-pw` is
-the exception — it is pure computation and prints a 12-character password.
+The two `i-ubuntu-*` commands must run as root and refuse otherwise. `gen-pw` prints a random
+12-character password. `c-vim` changes your own configuration, so run it as yourself: it keeps
+`~/.vimrc` and `~/.vim_runtime` as `.bak-<date>` and takes over your `my_configs.vim`.
 
-`i-ubuntu-mysql` writes the credentials it generates into a `.env` and a knex
-config so the freshly installed server is usable straight away.
+`i-ubuntu-mysql` creates the database and two users, `appro` (read only) and `apprw` (all rights on
+that database), sets a root password, and writes to the current directory:
+
+| File | Contents |
+| --- | --- |
+| `root.env`, `appro.env`, `apprw.env` | connection settings with the password of that user |
+| `db.js` | a knex setup that reads them |
+
+Only you can read these files. The command changes nothing, and exits 1, if any of them exists or if
+MySQL is already set up: root needs a password, or one of the two users exists. A wrong database name
+exits 2 before anything is installed.

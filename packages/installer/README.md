@@ -11,11 +11,8 @@ Created by using:
 - Create a stub npm project
 - Install the tool there
 - Use via `npx`. Or via `sudo npx`
-- Also make sure to have zx
 
 ```bash
-sudo npm i -g zx
-
 mkdir tools
 cd tools
 npm init -y
@@ -47,7 +44,7 @@ cat package-lock.json
 - run commands via `npx` or `sudo npx`
 
 ```bash
-npx c-vim     # configure vim, make it nicer
+npx c-vim     # configure vim, make it nicer; keeps a backup of your setup
 npx gen-pw    # generate random password
 ```
 
@@ -59,7 +56,8 @@ On `Ubuntu Linux`, you can use mysql installer:
 # create users: appro, apprw
 # with read-only and read-write access to database
 # create 3 .env files with db access params:
-# root.env, appro.env, apprw.env
+# root.env, appro.env, apprw.env, readable only by you
+# stops without changes if MySQL is already set up
 
 sudo npx i-ubuntu-mysql appdb
 ```
