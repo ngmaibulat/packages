@@ -5,6 +5,14 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.13.1
+
+### Fixed
+
+- A long word in a label, legend, help or error text of a field (`Field` and everything built on
+  it, `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`) and in `PageHeader`'s title and subtitle
+  wraps. It used to make the form wider than its dialog or page.
+
 ## 0.13.0
 
 Long titles, a dialog section that stays in view, and a character counter. The two additions

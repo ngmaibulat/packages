@@ -65,6 +65,7 @@
 		font-weight: var(--sak-page-title-weight, 600);
 		line-height: 1.2;
 		color: var(--sak-foreground, #020617);
+		overflow-wrap: anywhere;
 	}
 
 	.sak-page-subtitle {
@@ -74,6 +75,7 @@
 		   app can shrink it without shrinking every `lg` control as well. */
 		font-size: var(--sak-page-subtitle-size, var(--sak-font-size-lg, 1rem));
 		color: var(--sak-text-muted, #475569);
+		overflow-wrap: anywhere;
 	}
 
 	.sak-page-header-actions {

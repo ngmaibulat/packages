@@ -98,6 +98,10 @@
 		font-size: var(--sak-font-size-md, 0.875rem);
 		font-weight: 600;
 		color: var(--sak-text-muted, #475569);
+		/* `anywhere`, not `break-word`: only `anywhere` lowers the min-content width,
+		   and a field is often in a plain grid cell that would otherwise grow to
+		   the longest word of a label a user typed. */
+		overflow-wrap: anywhere;
 	}
 
 	.sak-field-required {
@@ -109,6 +113,7 @@
 		margin: 0;
 		font-size: var(--sak-font-size-xs, 0.75rem);
 		color: var(--sak-text-subtle, #64748b);
+		overflow-wrap: anywhere;
 	}
 
 	.sak-field-error {
@@ -116,5 +121,6 @@
 		font-size: var(--sak-font-size-xs, 0.75rem);
 		font-weight: 600;
 		color: var(--sak-invalid-text, #b91c1c);
+		overflow-wrap: anywhere;
 	}
 </style>

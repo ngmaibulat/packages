@@ -73,6 +73,7 @@
 		font-size: var(--sak-font-size-md, 0.875rem);
 		font-weight: 600;
 		color: var(--sak-text-muted, #475569);
+		overflow-wrap: anywhere;
 	}
 
 	.sak-check-group-body {
@@ -85,5 +86,6 @@
 		margin: var(--sak-gap, 0.5rem) 0 0;
 		font-size: var(--sak-font-size-xs, 0.75rem);
 		color: var(--sak-text-subtle, #64748b);
+		overflow-wrap: anywhere;
 	}
 </style>
