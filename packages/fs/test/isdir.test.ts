@@ -17,7 +17,7 @@ test('test throw error', async () => {
         const res = await isDir('')
     }
 
-    assert.rejects(shouldFail, {
+    await assert.rejects(shouldFail, {
         message: 'Invalid Argument',
     })
 })
@@ -29,5 +29,5 @@ test('test throw simple error', async () => {
 
     const err = new Error('Invalid Argument')
 
-    assert.rejects(shouldFail, err)
+    await assert.rejects(shouldFail, err)
 })

@@ -60,6 +60,11 @@ jobs:
             # suite talks to live public APIs and runs in live.yml instead.
             - run: pnpm run test
 
+            # Every published command, started for real: from dist/, and again from
+            # the packed tarballs installed in an empty folder.
+            - run: pnpm run smoke
+            - run: pnpm run smoke:packed
+
             # packages/http ships compiled bins, so the suite is run a second time
             # against dist/ - the one check that would catch a bundling regression
             # in the shebangs, the exec bits, or the manifest lookup.

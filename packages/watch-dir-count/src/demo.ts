@@ -41,6 +41,6 @@ async function run() {
     console.log('Result ', res)
 }
 
-setTimeout(run, 500)
-setTimeout(run, 600)
-setTimeout(run, 700)
+setTimeout(() => void run(), 500)
+setTimeout(() => void run(), 600)
+setTimeout(() => void run(), 700)

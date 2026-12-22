@@ -1,0 +1,33 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["typescript"],
+    "categories": { "correctness": "off" },
+    "rules": {
+        "typescript/no-floating-promises": [
+            "error",
+            {
+                "allowForKnownSafeCalls": [
+                    { "from": "package", "package": "node:test", "name": ["test", "it", "describe", "suite", "before", "after", "beforeEach", "afterEach"] }
+                ]
+            }
+        ],
+        "typescript/no-misused-promises": "error"
+    },
+    "overrides": [
+        {
+            "files": ["packages/indexeddb/test/**", "packages/indexeddb-impl/test/**", "packages/restclients/tests/types/**"],
+            "rules": {
+                "typescript/no-floating-promises": "off",
+                "typescript/no-misused-promises": "off"
+            }
+        }
+    ],
+    "ignorePatterns": [
+        "**/dist/**",
+        "**/.svelte-kit/**",
+        "apps/docs/.vitepress/**",
+        "examples/**",
+        "packages/indexeddb-impl/test/wpt/**",
+        "packages/indexeddb-impl/test/qunit/**"
+    ]
+}

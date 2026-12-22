@@ -17,7 +17,7 @@ async function asyncFail() {
     throw new Error("Division by zero");
 }
 
-assert.rejects(asyncFail, {
+await assert.rejects(asyncFail, {
     name: "Error",
     message: "Division by zero",
 });

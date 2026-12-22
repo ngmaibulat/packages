@@ -139,12 +139,10 @@ describe('cancelling', () => {
 describe('requests', () => {
 
     test('a stream can be sent', async (t) => {
-        const url = await serve(t, async (req, res) => {
+        const url = await serve(t, (req, res) => {
             const chunks: Array<Buffer> = [];
-            for await (const chunk of req) {
-                chunks.push(chunk);
-            }
-            res.end(JSON.stringify({data: Buffer.concat(chunks).toString()}));
+            req.on('data', (chunk) => chunks.push(chunk));
+            req.on('end', () => res.end(JSON.stringify({data: Buffer.concat(chunks).toString()})));
         });
         const res = await new HttpbinApi({baseUrl: url}).post(new Blob(['streamed']).stream());
 
