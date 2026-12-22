@@ -5,6 +5,14 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.13.3
+
+### Changed
+
+- tiptap 3.27.3 → 3.35.3, which includes security fixes in Markdown attribute parsing. An app
+  that pins `@tiptap/*` itself must move to the same version.
+- The `monaco-editor` peer range is now `>=0.55.0 <0.59.0`.
+
 ## 0.13.2
 
 ### Fixed
