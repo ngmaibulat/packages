@@ -1,6 +1,6 @@
 {
     "name": "@aibulat/indexeddb",
-    "version": "0.1.7",
+    "version": "0.2.0",
     "description": "IndexedDB with usability: a small promise wrapper over the raw API, plus Nexie, a Dexie-compatible high-level API, from one package",
     "type": "module",
     "sideEffects": true,
@@ -61,7 +61,7 @@
     "author": "Aibulat",
     "license": "MIT",
     "devDependencies": {
-        "@aibulat/indexeddb-impl": "^0.1.4",
+        "@aibulat/indexeddb-impl": "^0.2.0",
         "@arethetypeswrong/core": "^0.18.5",
         "@types/chai": "^5.2.2",
         "@types/node": "^26.0.0",

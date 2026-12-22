@@ -219,7 +219,7 @@ importers:
   packages/indexeddb:
     devDependencies:
       '@aibulat/indexeddb-impl':
-        specifier: ^0.1.4
+        specifier: ^0.2.0
         version: link:../indexeddb-impl
       '@arethetypeswrong/core':
         specifier: ^0.18.5

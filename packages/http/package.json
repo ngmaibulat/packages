@@ -1,6 +1,6 @@
 {
   "name": "@aibulat/http",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "HTTPie-style command line HTTP client with a shortcut command per method, including QUERY",
   "type": "module",
   "main": "./dist/index.js",

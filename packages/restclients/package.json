@@ -1,6 +1,6 @@
 {
     "name": "@aibulat/restclients",
-    "version": "5.0.4",
+    "version": "5.1.0",
     "description": "A set of REST API clients using Typescript and fetch",
     "type": "module",
     "sideEffects": false,
