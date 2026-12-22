@@ -1,4 +1,4 @@
-import type {GithubUser, GithubRepo, GithubIssue, GithubCommit} from './types.ts';
+import type {GithubUser, GithubUserRef, GithubRepo, GithubIssue, GithubCommit} from './types.ts';
 import type {GithubContributor, GithubRelease, GithubContent} from './types.ts';
 import type {SearchResult, RateLimitResponse} from './types.ts';
 import type {GithubListOptions, RepoListOptions, IssueListOptions} from './types.ts';
@@ -40,6 +40,14 @@ function listQuery(options?: GithubListOptions): Query
         sort: options?.sort,
         direction: options?.direction
     };
+}
+
+
+/* Search is the one family that calls the direction `order`. */
+function searchQuery(q: string, options?: GithubListOptions): Query
+{
+    const {direction, ...rest} = listQuery(options);
+    return {q, ...rest, order: direction};
 }
 
 
@@ -86,7 +94,7 @@ class GithubApi extends BaseApi
     async getUserFollowers(username: string, options?: GithubListOptions, config?: RequestOptions)
     {
         const url = `/users/${encodeSegment(username)}/followers`;
-        return this.httpGet<Array<GithubUser>>(url, listQuery(options), config);
+        return this.httpGet<Array<GithubUserRef>>(url, listQuery(options), config);
     }
 
 
@@ -174,19 +182,19 @@ class GithubApi extends BaseApi
     async searchRepositories(q: string, options?: GithubListOptions, config?: RequestOptions)
     {
         const url = '/search/repositories';
-        return this.httpGet<SearchResult<GithubRepo>>(url, {q, ...listQuery(options)}, config);
+        return this.httpGet<SearchResult<GithubRepo>>(url, searchQuery(q, options), config);
     }
 
     async searchUsers(q: string, options?: GithubListOptions, config?: RequestOptions)
     {
         const url = '/search/users';
-        return this.httpGet<SearchResult<GithubUser>>(url, {q, ...listQuery(options)}, config);
+        return this.httpGet<SearchResult<GithubUserRef>>(url, searchQuery(q, options), config);
     }
 
     async searchIssues(q: string, options?: GithubListOptions, config?: RequestOptions)
     {
         const url = '/search/issues';
-        return this.httpGet<SearchResult<GithubIssue>>(url, {q, ...listQuery(options)}, config);
+        return this.httpGet<SearchResult<GithubIssue>>(url, searchQuery(q, options), config);
     }
 
 
@@ -215,6 +223,8 @@ class GithubApi extends BaseApi
             res = await api.getPage<Array<GithubIssue>>(links.next);
             all.push(...await res.json());
         }
+
+    The token is only sent to this client's own host, whatever the url says.
     */
     async getPage<T>(url: string, config?: RequestOptions)
     {

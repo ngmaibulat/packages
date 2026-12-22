@@ -13,7 +13,8 @@ are not knowable here.
 A weather block. `time` is always present; every other key is one of the
 variables you asked for, in the same order and length as `time`.
 
-    const {time, temperature_2m} = (await res.json()).hourly ?? {};
+    const {hourly} = await res.json();
+    console.log(hourly?.time, hourly?.temperature_2m);
 */
 interface TimeSeries {
     time: Array<string>,

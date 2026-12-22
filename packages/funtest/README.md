@@ -35,8 +35,8 @@ npx @aibulat/funtest@latest
 
 ```sh
 pnpm install          # dev only: TypeScript and its type definitions
-pnpm test             # run every suite
-pnpm test src/github.test.ts   # run one file
+pnpm run test:live    # run every suite
+pnpm run test:live src/github.test.ts   # run one file
 pnpm run typecheck    # tsc; emits nothing
 pnpm run build        # publish-only; prepack runs it for you
 ```

@@ -25,15 +25,15 @@ Requires Node 20+, or any bundler that understands ESM.
 
 | Import | API | Needs a key? |
 | --- | --- | --- |
-| [`/jsonplaceholder`](https://github.com/ngmaibulat/restclients/blob/main/docs/jsonplaceholder.md) | [jsonplaceholder.typicode.com](https://jsonplaceholder.typicode.com) — fake blog data, full CRUD | no |
-| [`/dummyjson`](https://github.com/ngmaibulat/restclients/blob/main/docs/dummyjson.md) | [dummyjson.com](https://dummyjson.com) — products, users, carts, recipes, JWT auth | no |
-| [`/reqres`](https://github.com/ngmaibulat/restclients/blob/main/docs/reqres.md) | [reqres.in](https://reqres.in) — paginated users, register/login | yes |
-| [`/github`](https://github.com/ngmaibulat/restclients/blob/main/docs/github.md) | [api.github.com](https://docs.github.com/rest) — users, repos, issues, search | optional |
-| [`/httpbin`](https://github.com/ngmaibulat/restclients/blob/main/docs/httpbin.md) | [httpbin.org](https://httpbin.org) — status codes, delays, redirects | no |
-| [`/worldbank`](https://github.com/ngmaibulat/restclients/blob/main/docs/worldbank.md) | [api.worldbank.org](https://datahelpdesk.worldbank.org/knowledgebase/topics/125589) — countries and indicators | no |
-| [`/openmeteo`](https://github.com/ngmaibulat/restclients/blob/main/docs/openmeteo.md) | [open-meteo.com](https://open-meteo.com) — weather forecasts and geocoding | no |
-| [`/ipinfo`](https://github.com/ngmaibulat/restclients/blob/main/docs/ipinfo.md) | [ipinfo.io](https://ipinfo.io) — IP geolocation | optional |
-| [`/core`](https://github.com/ngmaibulat/restclients/blob/main/docs/core.md) | the shared base class, for writing your own | — |
+| [`/jsonplaceholder`](https://ngmaibulat.github.io/packages/restclients/jsonplaceholder) | [jsonplaceholder.typicode.com](https://jsonplaceholder.typicode.com) — fake blog data, full CRUD | no |
+| [`/dummyjson`](https://ngmaibulat.github.io/packages/restclients/dummyjson) | [dummyjson.com](https://dummyjson.com) — products, users, carts, recipes, JWT auth | no |
+| [`/reqres`](https://ngmaibulat.github.io/packages/restclients/reqres) | [reqres.in](https://reqres.in) — paginated users, register/login | yes |
+| [`/github`](https://ngmaibulat.github.io/packages/restclients/github) | [api.github.com](https://docs.github.com/rest) — users, repos, issues, search | optional |
+| [`/httpbin`](https://ngmaibulat.github.io/packages/restclients/httpbin) | [httpbin.org](https://httpbin.org) — status codes, delays, redirects | no |
+| [`/worldbank`](https://ngmaibulat.github.io/packages/restclients/worldbank) | [api.worldbank.org](https://datahelpdesk.worldbank.org/knowledgebase/topics/125589) — countries and indicators | no |
+| [`/openmeteo`](https://ngmaibulat.github.io/packages/restclients/openmeteo) | [open-meteo.com](https://open-meteo.com) — weather forecasts and geocoding | no |
+| [`/ipinfo`](https://ngmaibulat.github.io/packages/restclients/ipinfo) | [ipinfo.io](https://ipinfo.io) — IP geolocation | optional |
+| [`/core`](https://ngmaibulat.github.io/packages/restclients/core) | the shared base class, for writing your own | — |
 
 ---
 
@@ -168,6 +168,29 @@ helper that makes that case loud.
 
 ---
 
+### Upgrading to 5.1.0
+
+Some types were wrong and are now what the APIs return, so code that relied on
+them may stop compiling:
+
+- **github:** `getUserFollowers` and `searchUsers` return `GithubUserRef`. The
+  other fields were never there.
+- **jsonplaceholder:** `Geo.lat` and `Geo.lng` are strings.
+
+Behaviour:
+
+- **github:** search sends `direction` as `order`. It was ignored before.
+- **openmeteo:** a custom `baseUrl` now applies to `archive()` and `geocode()`
+  too. Use `archiveBaseUrl` and `geocodingBaseUrl` to set them separately.
+- Credentials and default `params` stay on the client's own hosts. `getPage()`
+  used to send the token wherever the URL pointed.
+- A caller's `signal` keeps working while the body is read, also with `timeout`.
+- `'.'` and `'..'` as a path segment throw instead of changing the path.
+- httpbin's `basicAuth` accepts any characters, and a `ReadableStream` body
+  works in Node.
+
+---
+
 ### Upgrading to 5.0.0
 
 Three changes are visible from the outside. All three fix cases that were
@@ -221,8 +244,8 @@ runs nightly in CI, where it is allowed to fail without blocking anything.
 
 ### Where is the code?
 
-Repository: https://github.com/ngmaibulat/restclients
+Repository: https://github.com/ngmaibulat/packages/tree/main/packages/restclients
 
-Bugs and feature requests: https://github.com/ngmaibulat/restclients/issues
+Bugs and feature requests: https://github.com/ngmaibulat/packages/issues
 
 MIT licensed.

@@ -121,7 +121,9 @@ class HttpbinApi extends BaseApi
     async basicAuth(user: string, password: string, config?: RequestOptions)
     {
         const url = `/basic-auth/${encodeSegment(user)}/${encodeSegment(password)}`;
-        const credentials = btoa(`${user}:${password}`);
+        /* `btoa` takes one byte per character, so encode to UTF-8 first. */
+        const bytes = new TextEncoder().encode(`${user}:${password}`);
+        const credentials = btoa(String.fromCharCode(...bytes));
 
         /*
         Merged through `mergeHeaders` rather than by object spread: a caller

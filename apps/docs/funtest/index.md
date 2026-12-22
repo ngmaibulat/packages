@@ -16,8 +16,11 @@ npx @aibulat/funtest@latest
 Or point it at specific files:
 
 ```bash
-npx @aibulat/funtest@latest dist/github.test.js
+npx @aibulat/funtest@latest dist/github.test.js   # one of the package's own
+npx @aibulat/funtest@latest ./my.test.js          # one of yours
 ```
+
+A path is looked up in your folder first, then in the package.
 
 Needs **Node ≥ 22.18** — the suites are TypeScript, and from a clone they run through
 Node's native type stripping with no build step.

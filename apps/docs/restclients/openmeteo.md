@@ -15,7 +15,9 @@ const res = await api.forecast({
     timezone: 'auto'
 });
 
-const {time, temperature_2m} = (await res.json()).hourly;
+const {hourly} = await res.json();
+
+console.log(hourly?.time, hourly?.temperature_2m);
 ```
 
 ---
@@ -81,7 +83,25 @@ Asking for no variables at all is valid and returns just the metadata.
 ### Geocoding is a different host
 
 `geocode` calls `geocoding-api.open-meteo.com`, so it passes an absolute URL
-which replaces `baseUrl` for that one request. The natural pairing:
+which replaces `baseUrl` for that one request. `archive` does the same with
+`archive-api.open-meteo.com`.
+
+If you set `baseUrl` yourself, all three are sent there: `/forecast`,
+`/archive` and `/search`. `archiveBaseUrl` and `geocodingBaseUrl` move those two
+separately:
+
+```js
+new OpenMeteoApi({
+    baseUrl: 'https://customer-api.open-meteo.com/v1',
+    archiveBaseUrl: 'https://customer-archive-api.open-meteo.com/v1',
+    geocodingBaseUrl: 'https://geocoding-api.open-meteo.com/v1',
+    params: {apikey: 'your-key'}
+});
+```
+
+Default `params` such as an API key are sent to all three hosts.
+
+Geocoding and a forecast together:
 
 ```js
 const found = await api.geocode('Berlin', {count: 1});

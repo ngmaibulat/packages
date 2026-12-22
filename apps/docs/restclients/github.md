@@ -80,6 +80,9 @@ interface GithubListOptions {
 }
 ```
 
+The search methods send `direction` as `order`, which is what GitHub calls it
+there. It has no effect without `sort`.
+
 `RepoListOptions` adds `type` and narrows `sort`; `IssueListOptions` adds
 `state`, `labels` (an array is comma-joined), `creator`, `assignee` and
 `since`.
@@ -100,17 +103,22 @@ rateLimitOf(response: Response): RateLimit
 `getPage()` follows one of those absolute URLs through the client, so your
 token and the media-type headers come along:
 
-```js
+```ts
+import type {GithubIssue} from '@aibulat/restclients/github';
+
 let res = await api.getRepoIssues('axios', 'axios', {perPage: 100});
 const all = [...await res.json()];
 
 let links = linksOf(res);
 while (links.next) {
-    res = await api.getPage(links.next);
+    res = await api.getPage<Array<GithubIssue>>(links.next);
     all.push(...await res.json());
     links = linksOf(res);
 }
 ```
+
+The token is sent to the client's own host only. A URL on another host is
+requested without it.
 
 GitHub sends no `Link` header at all for a single-page result, and drops
 `next` and `last` once you reach the final page — so an absent key means
@@ -134,6 +142,11 @@ An exhausted budget is a **403 whose `remaining` is 0** — that is how you tell
 it apart from a permissions failure:
 
 ```js
+import {HttpError} from '@aibulat/restclients/github';
+
+try {
+    await api.getRepo('axios', 'axios');
+}
 catch (err) {
     if (err instanceof HttpError && err.status === 403) {
         const {remaining, reset} = rateLimitOf(err.response);
@@ -152,6 +165,9 @@ catch (err) {
 `GithubRepo`, `GithubIssue`, `GithubCommit`, `GithubContributor`,
 `GithubRelease`, `GithubContent`, plus `GithubLabel`, `GithubLicense` and
 `GithubCommitAuthor`.
+
+`getUserFollowers` and `searchUsers` return `GithubUserRef`. Call `getUser` for the
+full profile.
 
 Search wraps its results — `searchRepositories` resolves to
 `SearchResult<GithubRepo>` with `{total_count, incomplete_results, items}`,

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Entry point for both `pnpm test` and `npx @aibulat/funtest`.
+# Entry point for both `pnpm run test:live` and `npx @aibulat/funtest`.
 #
 # From a clone, Node runs the TypeScript sources directly via type stripping.
 # A published install instead runs the compiled dist/, because Node refuses to
@@ -19,10 +19,27 @@ while [ -L "$target" ]; do
     esac
 done
 
+caller="$PWD"
+
 cd "$(dirname "$target")/.."
 
 if [ "$#" -gt 0 ]; then
-    exec node --test "$@"
+    # files are looked up where the command was typed, then in this package
+    args=()
+    for arg in "$@"; do
+        case "$arg" in
+            -* | /*) args+=("$arg") ;;
+            *)
+                if [ -e "$caller/$arg" ]; then
+                    args+=("$caller/$arg")
+                else
+                    args+=("$arg")
+                fi
+                ;;
+        esac
+    done
+
+    exec node --test "${args[@]}"
 fi
 
 shopt -s nullglob

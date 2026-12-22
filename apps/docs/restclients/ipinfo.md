@@ -20,7 +20,7 @@ console.log(info.city, info.country);   // Mountain View US
 
 ```ts
 lookup(ip?, config?)          // -> IpInfo; no argument means "the caller"
-field(ip, name, config?)      // -> string; one field as plain text
+field(ip, name, config?)      // -> Response; read it with res.text()
 ```
 
 `field` is cheaper when one value is all you need — `country` answers `US\n`,

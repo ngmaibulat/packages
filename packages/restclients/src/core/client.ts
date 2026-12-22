@@ -90,6 +90,13 @@ function isBodyInit(value: unknown): value is BodyInit
 
 
 /*
+Drops a listener once the body it was for has been garbage collected, so that
+one long-lived signal used for many requests does not collect listeners.
+*/
+const finished = new FinalizationRegistry<() => void>((cleanup) => cleanup());
+
+
+/*
 One signal out of a timeout and whatever the caller passed.
 
 `AbortSignal.timeout()` and `AbortSignal.any()` would do this in two lines,
@@ -97,17 +104,18 @@ but between them they raise the browser floor further than anything else here
 does, so it is spelled out. The timer has to be cleared either way, or Node
 holds the event loop open for the length of every timeout that never fired.
 
-`release()` runs once the response arrives, so the timeout covers the request
-and not the reading of the body. Consuming a stalled body is the caller's to
-bound -- which for these APIs means a JSON payload that has already arrived.
+`settle()` runs once the request is over. The timeout covers the request and
+not the reading of the body, so the timer ends there. The caller's signal goes
+on working for as long as there is a body to read, as it does with plain
+`fetch`.
 */
 function composeSignal(timeout: number | undefined, caller: AbortSignal | null | undefined): {
     signal: AbortSignal | undefined,
-    release: () => void
+    settle: (response?: Response) => void
 }
 {
     if (timeout === undefined) {
-        return {signal: caller ?? undefined, release: () => {}};
+        return {signal: caller ?? undefined, settle: () => {}};
     }
 
     const controller = new AbortController();
@@ -116,17 +124,28 @@ function composeSignal(timeout: number | undefined, caller: AbortSignal | null |
     }, timeout);
 
     const forward = () => controller.abort(caller?.reason);
+    const forget = () => caller?.removeEventListener('abort', forward);
 
     caller?.addEventListener('abort', forward, {once: true});
 
     return {
         signal: controller.signal,
-        release: () => {
+        settle: (response) => {
             clearTimeout(timer);
-            caller?.removeEventListener('abort', forward);
+
+            if (caller && response?.body) {
+                finished.register(response.body, forget);
+            }
+            else {
+                forget();
+            }
         }
     };
 }
+
+
+/* Headers that must not follow an absolute url to somebody else's host. */
+const credentialHeaders = ['authorization', 'cookie', 'proxy-authorization', 'x-api-key'];
 
 
 class BaseApi
@@ -141,6 +160,12 @@ class BaseApi
     protected readonly defaultHeaders: Headers;
 
     protected readonly defaultParams: Record<string, string>;
+
+    /*
+    The origins this client's credentials and default params are meant for. A
+    subclass that spans several hosts adds the others.
+    */
+    protected readonly ownOrigins: Set<string>;
 
     private readonly init: RequestInit;
 
@@ -161,6 +186,7 @@ class BaseApi
         has to arrive already normalised, and this is the one place to do it.
         */
         this.baseUrl = (baseUrl ?? defaults.baseUrl).replace(/\/+$/, '');
+        this.ownOrigins = new Set([new URL(this.baseUrl).origin]);
         this.defaultParams = cleanQuery(params ?? {});
         this.init = init;
         this.timeout = timeout;
@@ -223,9 +249,23 @@ class BaseApi
 
         const url = new URL(isAbsolute(path) ? path : this.baseUrl + path);
 
+        /*
+        An absolute url can come from anywhere, a response header included. The
+        client's own credentials go to its own hosts only; what the caller
+        passes for this one call is sent as given.
+        */
+        const own = this.ownOrigins.has(url.origin);
+        const defaults = new Headers(this.defaultHeaders);
+
+        if (!own) {
+            for (const name of credentialHeaders) {
+                defaults.delete(name);
+            }
+        }
+
         /* Client defaults first, then the method, then the caller. */
         const query = {
-            ...this.defaultParams,
+            ...(own ? this.defaultParams : {}),
             ...cleanQuery(params ?? {}),
             ...cleanQuery(callerParams ?? {})
         };
@@ -234,7 +274,7 @@ class BaseApi
             url.searchParams.set(key, value);
         }
 
-        const merged = mergeHeaders(this.defaultHeaders, headers);
+        const merged = mergeHeaders(defaults, headers);
 
         let payload: BodyInit | undefined = undefined;
 
@@ -256,7 +296,7 @@ class BaseApi
 
         const composed = composeSignal(timeout ?? this.timeout, signal);
 
-        let response: Response;
+        let response: Response | undefined;
 
         try {
             response = await this.fetchImpl(url.href, {
@@ -265,11 +305,13 @@ class BaseApi
                 method,
                 headers: merged,
                 ...(payload === undefined ? {} : {body: payload}),
+                /* Required for a stream, and not in lib.dom's RequestInit. */
+                ...(payload instanceof ReadableStream ? {duplex: 'half'} : {}),
                 ...(composed.signal === undefined ? {} : {signal: composed.signal})
             });
         }
         finally {
-            composed.release();
+            composed.settle(response);
         }
 
         const accept = validateStatus ?? this.validateStatus;

@@ -68,7 +68,7 @@ try {
 }
 catch (err) {
     if (err instanceof WorldBankError) {
-        console.log(err.messages[0].key);   // 'Invalid value'
+        console.log(err.messages[0]?.key);   // 'Invalid value'
     }
 }
 ```
@@ -99,13 +99,15 @@ Paging is shared by all of them — `{page?, perPage?}`, default 50 per page.
 `getCountries` also takes `region`, `incomeLevel` and `lendingType` filters:
 
 ```js
-rowsOf(await api.getCountries({region: 'LCN', perPage: 100}));
+const res = await api.getCountries({region: 'LCN', perPage: 100});
+const countries = rowsOf(await res.json());
 ```
 
 `getCountryIndicator` takes `{date, mrv, gapfill, frequency}` on top of paging:
 
 ```js
-const series = rowsOf(await api.getCountryIndicator('PER', 'SP.POP.TOTL', {date: '2000:2023'}));
+const res = await api.getCountryIndicator('PER', 'SP.POP.TOTL', {date: '2000:2023'});
+const series = rowsOf(await res.json());
 
 series[0];   // {indicator: {...}, country: {...}, date: '2023', value: 33845617, ...}
 ```

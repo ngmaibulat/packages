@@ -25,7 +25,7 @@ import { HttpError } from '@aibulat/restclients/core';
 const api = new JsonPlaceHolderApi();
 
 try {
-    const users = await api.users();
+    const users = await (await api.getUsers()).json();
 } catch (err) {
     if (err instanceof HttpError) console.error(err.status);
 }
@@ -43,7 +43,7 @@ subpath.
 | [`/jsonplaceholder`](./jsonplaceholder) | jsonplaceholder.typicode.com |
 | [`/reqres`](./reqres) | reqres.in |
 | [`/dummyjson`](./dummyjson) | dummyjson.com |
-| [`/httpbin`](./httpbin) | httpbingo.org |
+| [`/httpbin`](./httpbin) | httpbin.org |
 | [`/github`](./github) | api.github.com, with link-header pagination |
 | [`/ipinfo`](./ipinfo) | ipinfo.io |
 | [`/openmeteo`](./openmeteo) | open-meteo.com, incl. geocoding and archive |
