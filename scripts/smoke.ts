@@ -98,7 +98,10 @@ const CASES: Record<string, Case[] | Never> = {
         { args: [failing], code: 'fail' },
     ],
 
-    'http/httpc': httpShortcut,
+    'http/httpc': [
+        ...httpShortcut,
+        { args: ['http://me:hunter2@example.com', '--offline'], code: 0, prints: 'Basic ***', never: 'hunter2' },
+    ],
     'http/get': httpShortcut,
     'http/post': httpShortcut,
     'http/put': httpShortcut,

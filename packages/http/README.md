@@ -75,6 +75,25 @@ post example.com/blob --file dump.bin                # the file is the whole bod
 echo '{"a":1}' | post example.com/things             # stdin is the body
 ```
 
+### Input from stdin
+
+Piped input becomes the request body, and turns `httpc URL` into a POST. In a `while read` loop, or
+in any script whose own stdin is not meant for the request, that takes the rest of the input away
+from the loop. Use `--ignore-stdin` there:
+
+```bash
+while read -r u; do httpc --ignore-stdin "$u"; done < urls.txt
+```
+
+`--timeout` also limits how long a silent stdin is waited for.
+
+### Credentials
+
+`http://user:pass@host` is sent as basic auth. `--verbose` and `--offline` hide the value of every
+header that looks like a credential. After a redirect to another site only headers known to be
+harmless are sent on (`Accept*`, `Cache-Control`, `Content-Type`, `Range`, `User-Agent` and a few
+more); `Authorization`, cookies, API keys and all custom headers are not.
+
 ## URL shorthands
 
 ```bash
@@ -103,6 +122,7 @@ get :/api                # -> http://localhost/api
 | `--pretty <all\|colors\|format\|none>` | Override colour and formatting detection |
 | `-L, --follow` | Follow redirects (off by default) |
 | `--max-redirects <n>` | Cap the chain (default 10; implies `--follow`) |
+| `--ignore-stdin` | Never take the body from stdin |
 | `--timeout <sec>` | Give up after this long, including the download |
 | `-k, --insecure` | Skip TLS verification |
 | `--check-status` | Make 3xx/4xx/5xx affect the exit code |
@@ -146,8 +166,8 @@ Two caveats worth knowing:
 ## Output and piping
 
 To a terminal you get the status line, headers, and a colourised, pretty-printed body.
-When stdout is redirected the default drops to the **body alone**, so pipelines work with
-no flags:
+When stdout is redirected the default drops to the **body alone**, byte for byte as the server
+sent it, so pipelines work with no flags. `--pretty format` re-indents JSON there too:
 
 ```bash
 get example.com/api | jq .
@@ -157,6 +177,12 @@ Colour follows [`NO_COLOR`](https://no-color.org) and `FORCE_COLOR`, and `--pret
 overrides both. Binary bodies are summarised (`<binary data: 12.4 kB, image/png>`) rather
 than dumped into your terminal, but stream through untouched when redirected. Timing and
 progress go to stderr so stdout stays clean.
+
+JSON is re-indented without parsing it, so large numbers and repeated keys are shown as they are.
+Event streams are shown as they arrive.
+
+Saved files are complete or not there: the download goes to a temporary file first, so a failed one
+leaves the existing file alone.
 
 ## Exit codes
 
@@ -184,6 +210,8 @@ silently sent nothing.)
 
 ## Not supported
 
+- Changing the `Host` header: `fetch` always sends the host from the URL, so `Host:x` is refused
+- Sending no `User-Agent` or `Accept` at all: `fetch` adds its own when ours is removed
 - Nested keys (`user[name]=x`)
 - Sessions, plugins, and config files
 - Upload progress — it needs a streaming body, which forfeits `Content-Length` and
