@@ -1,6 +1,6 @@
 {
   "name": "@aibulat/ctl-ufw",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "Manage UFW rules",
   "type": "module",
   "bin": {

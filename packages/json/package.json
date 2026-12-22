@@ -1,6 +1,6 @@
 {
   "name": "@aibulat/json",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "description": "Read a JSON file into a typed value",
   "type": "module",
   "main": "./dist/readJson.js",
@@ -48,7 +48,7 @@
     "typescript": "^5.7.3"
   },
   "dependencies": {
-    "@aibulat/isfile": "^0.0.7"
+    "@aibulat/isfile": "^0.0.8"
   },
   "engines": {
     "node": ">=22.5.0"

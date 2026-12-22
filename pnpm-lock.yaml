@@ -134,7 +134,7 @@ importers:
   packages/fs:
     dependencies:
       '@aibulat/isfile':
-        specifier: ^0.0.7
+        specifier: ^0.0.8
         version: link:../isfile
       '@colors/colors':
         specifier: ^1.6.1
@@ -210,7 +210,7 @@ importers:
   packages/indexeddb:
     devDependencies:
       '@aibulat/indexeddb-impl':
-        specifier: ^0.1.2
+        specifier: ^0.1.4
         version: link:../indexeddb-impl
       '@arethetypeswrong/core':
         specifier: ^0.18.5
@@ -304,7 +304,7 @@ importers:
   packages/json:
     dependencies:
       '@aibulat/isfile':
-        specifier: ^0.0.7
+        specifier: ^0.0.8
         version: link:../isfile
     devDependencies:
       '@arethetypeswrong/core':
@@ -326,7 +326,7 @@ importers:
   packages/mark:
     dependencies:
       '@aibulat/isfile':
-        specifier: ^0.0.7
+        specifier: ^0.0.8
         version: link:../isfile
       commander:
         specifier: ^15.1.0
@@ -385,7 +385,7 @@ importers:
   packages/naser:
     dependencies:
       '@aibulat/isfile':
-        specifier: ^0.0.7
+        specifier: ^0.0.8
         version: link:../isfile
       anser:
         specifier: ^2.4.0
@@ -471,7 +471,7 @@ importers:
   packages/sendeml:
     dependencies:
       '@aibulat/isfile':
-        specifier: ^0.0.7
+        specifier: ^0.0.8
         version: link:../isfile
       '@colors/colors':
         specifier: ^1.6.1
@@ -614,10 +614,10 @@ importers:
   packages/watch-dir-count:
     dependencies:
       '@aibulat/fs':
-        specifier: ^0.0.10
+        specifier: ^0.0.11
         version: link:../fs
       '@aibulat/json':
-        specifier: ^0.0.11
+        specifier: ^0.0.12
         version: link:../json
       '@colors/colors':
         specifier: ^1.6.1
