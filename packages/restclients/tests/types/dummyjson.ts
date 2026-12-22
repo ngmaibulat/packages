@@ -101,6 +101,3 @@ const _tokened = new DummyJsonApi({token: 'access-1', timeout: 1000});
 
 // @ts-expect-error -- unknown options are rejected
 new DummyJsonApi({tokens: 'access-1'});
-
-
-export type {};

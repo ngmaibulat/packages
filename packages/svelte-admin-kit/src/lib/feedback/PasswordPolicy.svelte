@@ -75,9 +75,9 @@
 				<li class="sak-policy-chip" data-met={chip.met ? 'true' : 'false'}>
 					<span aria-hidden={chip.srLabel ? 'true' : undefined}>{chip.label}</span>
 					{#if chip.srLabel || stateLabel}
-						<span class="sak-policy-sr"
-							>{[chip.srLabel, stateLabel?.(chip.met)].filter(Boolean).join(', ')}</span
-						>
+						<span class="sak-policy-sr">
+							{[chip.srLabel, stateLabel?.(chip.met)].filter(Boolean).join(', ')}
+						</span>
 					{/if}
 				</li>
 			{/each}

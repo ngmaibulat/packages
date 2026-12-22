@@ -1,7 +1,7 @@
-import { knex } from "knex";
+import knex from "knex";
 import dotenv from "dotenv";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 function envHelp() {
     console.error("\nNot all ENV variables are set");

@@ -41,13 +41,13 @@
   "author": "Aibulat",
   "license": "MIT",
   "dependencies": {
-    "chalk": "^5.1.2"
+    "chalk": "^6.0.1"
   },
   "devDependencies": {
     "@types/node": "^26.1.2",
-    "oxlint": "1.78.0",
-    "publint": "^0.3.23",
-    "tsdown": "^0.22.14",
+    "oxlint": "1.98.0",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.11",
     "typescript": "^7.0.2"
   },
   "engines": {

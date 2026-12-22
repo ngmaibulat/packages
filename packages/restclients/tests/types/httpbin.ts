@@ -39,6 +39,3 @@ hb.get({a: {b: 1}});
 //Pointing at Postman Echo or a self-hosted instance is just a base URL
 
 const _echoInstance = new HttpbinApi({baseUrl: 'https://postman-echo.com'});
-
-
-export type {};

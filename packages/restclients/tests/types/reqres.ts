@@ -41,6 +41,3 @@ const _keyed = new ReqresApi({apiKey: 'my-key', timeout: 1000});
 
 // @ts-expect-error -- unknown options are rejected
 new ReqresApi({apiKeys: 'my-key'});
-
-
-export type {};

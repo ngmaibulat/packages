@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "cli-table3": "^0.6.5",
-    "inquirer": "^12.4.1"
+    "inquirer": "^16.0.2"
   }
 }

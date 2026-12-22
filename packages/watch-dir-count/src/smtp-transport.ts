@@ -4,7 +4,7 @@ import dotenv from 'dotenv'
 import { mailLogger } from './logger.js'
 
 ////////////////////////////////////////
-dotenv.config()
+dotenv.config({ quiet: true })
 
 const options = getSmtpOptions()
 const transport = nodemailer.createTransport(options)

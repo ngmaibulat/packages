@@ -2,7 +2,7 @@ Full documentation: https://ngmaibulat.github.io/packages/run/
 
 ### Support
 
-- NodeJS v22.5.0 and above
+- NodeJS v22.12.0 and above
 - Linux
 
 ### Prerequisites

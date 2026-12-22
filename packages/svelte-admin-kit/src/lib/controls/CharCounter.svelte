@@ -43,8 +43,10 @@
 	class:sak-counter-off={stage === 0}
 	class:sak-counter-full={stage === 2}
 	style:min-width="{String(max).length * 2 + 3}ch"
-	aria-hidden="true">{count} / {max}</span
+	aria-hidden="true"
 >
+	{count} / {max}
+</span>
 <span class="sak-counter-live" role="status" aria-live="polite">{spoken}</span>
 
 <style>

@@ -39,13 +39,13 @@
     "@arethetypeswrong/core": "^0.18.5",
     "@types/bun": "^1.2.2",
     "@types/node": "^22.13.1",
-    "publint": "^0.3.23",
-    "tsdown": "^0.22.14",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.11",
     "typescript": "^5.7.3"
   },
   "dependencies": {
     "@aibulat/isfile": "^0.0.7",
-    "anser": "^2.3.0"
+    "anser": "^2.4.0"
   },
   "engines": {
     "node": ">=22.5.0"

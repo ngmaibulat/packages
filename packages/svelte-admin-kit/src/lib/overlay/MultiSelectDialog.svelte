@@ -133,16 +133,20 @@
 				class="sak-ms-tab"
 				aria-selected={tab === 'results'}
 				aria-controls="{uid}-results"
-				onclick={() => (tab = 'results')}>{resultsHeading}</button
+				onclick={() => (tab = 'results')}
 			>
+				{resultsHeading}
+			</button>
 			<button
 				type="button"
 				role="tab"
 				class="sak-ms-tab"
 				aria-selected={tab === 'selected'}
 				aria-controls="{uid}-selected"
-				onclick={() => (tab = 'selected')}>{selectedHeading(draft.length)}</button
+				onclick={() => (tab = 'selected')}
 			>
+				{selectedHeading(draft.length)}
+			</button>
 		</div>
 
 		<div class="sak-ms-columns">
@@ -162,9 +166,9 @@
 				{@render note?.()}
 				{#if selectAllLabel && results.shown.length > 0}
 					<div class="sak-ms-actions">
-						<Button variant="link" size="xs" onclick={() => (draft = addAll(draft, results.shown))}
-							>{selectAllLabel}</Button
-						>
+						<Button variant="link" size="xs" onclick={() => (draft = addAll(draft, results.shown))}>
+							{selectAllLabel}
+						</Button>
 					</div>
 				{/if}
 				{#if results.shown.length === 0}
@@ -211,8 +215,9 @@
 							variant="link"
 							size="xs"
 							onclick={() => (draft = chosen.filter((c) => c.disabled).map((c) => c.id))}
-							>{clearLabel}</Button
 						>
+							{clearLabel}
+						</Button>
 					{/if}
 				</div>
 				{#if chosen.length === 0}
@@ -235,8 +240,10 @@
 										size="xs"
 										shape="square"
 										ariaLabel={removeLabel(it.label)}
-										onclick={() => (draft = toggleId(draft, it))}>✕</Button
+										onclick={() => (draft = toggleId(draft, it))}
 									>
+										✕
+									</Button>
 								{/if}
 							</li>
 						{/each}

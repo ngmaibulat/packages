@@ -129,6 +129,3 @@ const _wrongRows: Array<Observation> = rowsOf(countries);
 
 // @ts-expect-error -- the helpers take the parsed body, not the response
 rowsOf(countriesResponse);
-
-
-export type {};

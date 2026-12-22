@@ -35,7 +35,7 @@ The package installs four binaries: `run`, `logview`, `output` and `shell`.
 
 ## Support
 
-- Node.js v22.5.0 and above
+- Node.js v22.12.0 and above
 - Linux
 
 ### Prerequisites

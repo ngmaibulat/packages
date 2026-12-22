@@ -524,9 +524,9 @@
 						onclick={() => applyHighlight(color)}
 					></button>
 				{/each}
-				<button type="button" class="rt-hl-remove" onclick={() => applyHighlight(null)}
-					>{L.highlightRemove}</button
-				>
+				<button type="button" class="rt-hl-remove" onclick={() => applyHighlight(null)}>
+					{L.highlightRemove}
+				</button>
 			</div>
 		{/if}
 	{/if}
