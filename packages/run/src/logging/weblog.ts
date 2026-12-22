@@ -1,6 +1,9 @@
 import os from "node:os";
 import type { LogRecord } from "@/types";
 
+/** A logger that does not answer must not hold up the command. */
+const TIMEOUT_MS = 5000;
+
 export class WebLog {
     private url;
     private userid;
@@ -45,7 +48,7 @@ export class WebLog {
         const url = `${this.url}/api/log`;
 
         try {
-            await fetch(url, fetchOptions);
+            await fetch(url, { ...fetchOptions, signal: AbortSignal.timeout(TIMEOUT_MS) });
         } catch (err) {
             console.error("HTTP Error on URL:", url);
         }
@@ -64,7 +67,7 @@ export class WebLog {
         const url = `${this.url}/api/output`;
 
         try {
-            await fetch(url, fetchOptions);
+            await fetch(url, { ...fetchOptions, signal: AbortSignal.timeout(TIMEOUT_MS) });
         } catch (err) {
             console.error("HTTP Error on URL:", url);
         }

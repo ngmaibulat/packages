@@ -1,5 +1,7 @@
 # 4. `@aibulat/run`
 
+**Status:** done on `main`, not released (2026-12-23). Output streams live and input is forwarded.
+
 Paths are relative to `packages/run/src/`.
 
 ## Findings

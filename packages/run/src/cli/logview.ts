@@ -8,7 +8,7 @@ import { getLogDir, pad } from "@/logging/logging";
 
 function formatDate(d: Date) {
     const year = d.getFullYear();
-    const month = pad(d.getMonth());
+    const month = pad(d.getMonth() + 1);
     const day = pad(d.getDate());
 
     const hours = pad(d.getHours());
@@ -26,10 +26,13 @@ console.log("Log Directory:", logDir);
 const db = new DBLog(logDir);
 const rows = db.getLogs();
 
+// Wide enough for the longest ID, plus the padding.
+const idWidth = Math.max(5, String(rows[0]?.id ?? "").length + 2);
+
 // Create a new table with some settings
 const table = new Table({
     head: ["ID", "Time", "Workdir", "CMD", "Args", "Env", "RC", "Output"],
-    colWidths: [5, 22, 45, 20, 20, 20, 5, 40],
+    colWidths: [idWidth, 22, 45, 20, 20, 20, 5, 40],
 });
 
 // Add rows to the table

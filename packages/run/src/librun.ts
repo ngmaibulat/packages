@@ -1,39 +1,122 @@
-import fs from "node:fs/promises";
+import { closeSync, openSync, writeSync } from "node:fs";
 
+import { findProblem } from "./exe";
+import { connectStdin } from "./stdin";
 import { VT } from "./vt";
-import { WebLog } from "@/logging/weblog";
 
+export type ExecOptions = {
+    /** Give the command our stdin: the keyboard, or whatever is piped in. */
+    input?: boolean;
+    /** Print output as it arrives, rather than all at once at the end. */
+    live?: boolean;
+};
+
+export type ExecResult = {
+    /** The command's exit code; 128 + signal, 126 and 127 as in a shell. */
+    rc: number;
+    output: string;
+    /** Ctrl+C was pressed, or a signal arrived, while the command ran. */
+    interrupted: boolean;
+};
+
+const SIGNALS: NodeJS.Signals[] = ["SIGINT", "SIGTERM", "SIGHUP"];
+
+export function warn(what: string, error: unknown) {
+    console.error(`run: ${what}: ${(error as Error).message}`);
+}
+
+/** The log is written as the output arrives, so a crash loses nothing. */
+function openLog(logPath: string | null) {
+    let fd = -1;
+
+    const attempt = (action: () => void) => {
+        try {
+            action();
+        } catch (error) {
+            warn("cannot write the log", error);
+            fd = -1;
+        }
+    };
+
+    if (logPath) {
+        attempt(() => (fd = openSync(logPath, "w", 0o600)));
+    }
+
+    return {
+        write: (data: string) => fd >= 0 && attempt(() => writeSync(fd, data)),
+        close: () => fd >= 0 && attempt(() => closeSync(fd)),
+    };
+}
+
+/** Run a command in a pseudoterminal, print its output and write it to `logPath`. */
 export async function runVT(
     cmd: string,
     args: string[],
-    logPath: string,
-    uuid: string
-) {
-    //create vt
-    const vt = new VT();
+    logPath: string | null,
+    options: ExecOptions = {}
+): Promise<ExecResult> {
+    const { input = false, live = true } = options;
+    const log = openLog(logPath);
+    const problem = findProblem(cmd, process.env.PATH ?? "");
 
-    //run process
-    await vt.spawn(cmd, args);
-
-    //get output
-    const out = vt.output();
-
-    //get exit code
-    const rc = vt.exitCode;
-
-    //log output
-    await fs.writeFile(logPath, out, "utf-8");
-
-    //stdout output
-    console.log(out);
-
-    if (process.env.NGM_LOG_URL) {
-        const weblogger = new WebLog(process.env.NGM_LOG_URL);
-        await weblogger.insertOutput(uuid, out);
-        // await weblogger.insertLog(cwd, cmd, args, envFullPath, rc, uuid);
+    if (problem) {
+        const output = `run: ${problem.message}\n`;
+        log.write(output);
+        log.close();
+        process.stderr.write(output);
+        return { rc: problem.code, output, interrupted: false };
     }
 
-    return rc;
+    const { stdout } = process;
+    const vt = stdout.isTTY
+        ? new VT(process.env.TERM || "xterm-color", stdout.columns || 80, stdout.rows || 40)
+        : new VT();
+
+    const stdin = input ? connectStdin(cmd, args) : null;
+    let interrupted = false;
+
+    const onSignal = (signal: NodeJS.Signals) => {
+        interrupted = true;
+        vt.kill(signal);
+    };
+    const onResize = () => vt.resize(stdout.columns, stdout.rows);
+    // `run yes | head`: nobody is reading any more. Stays installed, because the
+    // error can also arrive after the command has ended.
+    stdout.on("error", () => vt.kill("SIGPIPE"));
+
+    for (const signal of SIGNALS) process.on(signal, onSignal);
+    stdout.on("resize", onResize);
+
+    try {
+        // A terminal answers cursor queries itself, if we forward the answer.
+        const terminal = live && stdout.isTTY === true && stdin?.file === cmd && process.stdin.isTTY;
+        const done = vt.spawn(
+            stdin?.file ?? cmd,
+            stdin?.args ?? args,
+            (data) => {
+                log.write(data);
+                if (live && !terminal) stdout.write(data);
+            },
+            terminal ? (data) => stdout.write(data) : undefined
+        );
+
+        stdin?.attach((data) => {
+            if (data.includes("\x03")) interrupted = true;
+            vt.write(data);
+        });
+
+        await done;
+
+        const output = vt.output();
+        if (!live) stdout.write(output);
+
+        return { rc: vt.exitCode, output, interrupted };
+    } finally {
+        stdin?.detach();
+        log.close();
+        for (const signal of SIGNALS) process.off(signal, onSignal);
+        stdout.off("resize", onResize);
+    }
 }
 
 export async function runSpawn(cmd: string, args: string[]) {

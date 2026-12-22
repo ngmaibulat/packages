@@ -19,9 +19,15 @@ test("getLogFileName embeds a sortable timestamp and the command", () => {
 
     assert.match(
         name,
-        /^run-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-ls\.log$/,
+        /^run-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-ls-[0-9a-f]{8}\.log$/,
         `unexpected log file name: ${name}`
     );
+});
+
+test("getLogFileName is safe for a path and unique per run", () => {
+    assert.match(getLogFileName("./my script.sh"), /-my_script\.sh-[0-9a-f]{8}\.log$/);
+    assert.ok(!getLogFileName("/bin/ls").includes("/"));
+    assert.notEqual(getLogFileName("ls"), getLogFileName("ls"));
 });
 
 test("getLogDir points at the XDG state dir and creates it", async () => {
@@ -40,5 +46,5 @@ test("getLogFile joins the log dir and the generated name", async () => {
     const full = await getLogFile("node");
 
     assert.ok(full.startsWith(dir), `${full} should live under ${dir}`);
-    assert.match(path.basename(full), /^run-.*-node\.log$/);
+    assert.match(path.basename(full), /^run-.*-node-[0-9a-f]{8}\.log$/);
 });
