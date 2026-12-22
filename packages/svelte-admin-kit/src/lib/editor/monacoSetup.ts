@@ -17,8 +17,12 @@
 // the explicit suffix instead) — this package assumes a Vite-based
 // consumer build; see the README's "Important: this package assumes a
 // Vite-based build" section.
+//
+// The worker's path is the one monaco 0.56 introduced in its `exports` map.
+// Neither that map nor the one in 0.55 resolves the other's path, so this
+// package cannot support both.
 import * as monaco from 'monaco-editor';
-import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import { formatMarkdownTables } from './formatMarkdownTables';
 
 // Idempotent — safe to call from every consuming component's mount.

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { Editor, type AnyExtension } from '@tiptap/core';
+	import { Node as ProseMirrorNode, type Schema } from '@tiptap/pm/model';
 	import type { EditorView } from '@tiptap/pm/view';
 	import {
 		buildRichtextExtensions,
@@ -35,7 +36,9 @@
 		labels,
 		extensions = [],
 		collaboration = false,
-		editable = true
+		editable = true,
+		ariaLabel,
+		onContentError
 	}: {
 		/**
 		 * Stringified tiptap JSON ('' ⇒ empty document). Ignored when
@@ -76,6 +79,14 @@
 		collaboration?: boolean;
 		/** `false` shows the document read-only, without the toolbar. */
 		editable?: boolean;
+		/** Accessible name of the text box. Defaults to `labels.editor`. */
+		ariaLabel?: string;
+		/**
+		 * `value` holds something this editor has no extension for. It shows an
+		 * error and stays read-only, because an edit would save an empty document
+		 * over the content it could not load.
+		 */
+		onContentError?: (error: Error) => void;
 	} = $props();
 
 	const L = $derived(resolveRichtextLabels(labels));
@@ -117,13 +128,15 @@
 		});
 	}
 	let uploadError = $state<string | null>(null);
+	let contentError = $state(false);
+	const canEdit = $derived(editable && !contentError);
 	// Deliberately the initial value only — this is the echo guard the value
 	// $effect below compares against, not a reactive mirror.
 	// svelte-ignore state_referenced_locally
 	let lastEmitted = value ?? '';
 
 	function parseContent(json: string): object {
-		if (!json) return { type: 'doc', content: [{ type: 'paragraph' }] };
+		if (!json) return EMPTY;
 		try {
 			const parsed = JSON.parse(json);
 			if (parsed && typeof parsed === 'object' && parsed.type === 'doc') return parsed;
@@ -138,6 +151,25 @@
 				content: line ? [{ type: 'text', text: line }] : []
 			}))
 		};
+	}
+
+	const EMPTY = { type: 'doc', content: [{ type: 'paragraph' }] };
+
+	/**
+	 * `value` as content for the editor. tiptap answers an unknown node or mark
+	 * with an empty document and only a console warning, so look for one first.
+	 */
+	function loadable(schema: Schema, json: string): object {
+		const content = parseContent(json);
+		try {
+			ProseMirrorNode.fromJSON(schema, content);
+			contentError = false;
+			return content;
+		} catch (error) {
+			contentError = true;
+			onContentError?.(error instanceof Error ? error : new Error(String(error)));
+			return EMPTY;
+		}
 	}
 
 	// --- image upload flow -------------------------------------------------
@@ -249,16 +281,34 @@
 				}),
 				...extensions
 			],
-			...(collaboration ? {} : { content: parseContent(value ?? '') }),
 			editable,
-			editorProps: { handlePaste, handleDrop },
+			editorProps: {
+				handlePaste,
+				handleDrop,
+				attributes: () => ({ 'aria-label': ariaLabel ?? L.editor })
+			},
 			onUpdate: ({ editor: current }) => {
+				if (contentError) return;
 				lastEmitted = JSON.stringify(current.getJSON());
 				onChange(lastEmitted);
 			},
 			onTransaction: queueTick
 		});
+		// Loaded here rather than through the `content` option, because checking
+		// it needs the schema.
+		// Not undoable: there was nothing before it.
+		if (!collaboration) show(editor, value ?? '', false);
 	});
+
+	/** Replace the document without reporting it: the parent already has it. */
+	function show(target: Editor, json: string, undoable: boolean): void {
+		const content = loadable(target.schema, json);
+		target
+			.chain()
+			.setMeta('addToHistory', undoable)
+			.setContent(content, { emitUpdate: false })
+			.run();
+	}
 
 	onDestroy(() => {
 		editor?.destroy();
@@ -272,12 +322,13 @@
 		const next = value ?? '';
 		if (editor && next !== lastEmitted) {
 			lastEmitted = next;
-			editor.commands.setContent(parseContent(next));
+			show(editor, next, true);
 		}
 	});
 
 	$effect(() => {
-		if (editor && editor.isEditable !== editable) editor.setEditable(editable);
+		// `false`: tiptap would otherwise report an update that is not one.
+		if (editor && editor.isEditable !== canEdit) editor.setEditable(canEdit, false);
 	});
 
 	export function focus(): void {
@@ -489,9 +540,9 @@
 	});
 </script>
 
-<div class="rt-editor" class:rt-dark={dark} class:rt-readonly={!editable}>
-	{#if editable}
-		<div class="rt-toolbar" role="toolbar">
+<div class="rt-editor" class:rt-dark={dark} class:rt-readonly={!canEdit}>
+	{#if canEdit}
+		<div class="rt-toolbar" role="toolbar" aria-label={L.toolbar}>
 			{#each toolbarGroups as group, gi (gi)}
 				{#if gi > 0}<span class="rt-tb-sep"></span>{/if}
 				{#each group as button (button.key)}
@@ -531,6 +582,9 @@
 		{/if}
 	{/if}
 	<div class="rt-content" bind:this={container}></div>
+	{#if contentError}
+		<div class="rt-upload-error" role="alert">{L.contentError}</div>
+	{/if}
 	{#if uploadError}
 		<div class="rt-upload-error" role="alert">{uploadError}</div>
 	{/if}

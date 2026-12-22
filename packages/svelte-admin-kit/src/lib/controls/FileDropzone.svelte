@@ -168,12 +168,13 @@
 		dragDepth += 1;
 	}
 
+	// Without preventDefault here and in onDrop the browser navigates to the
+	// dropped file and the page is gone. That holds while the zone is inert too:
+	// a file dropped on a busy zone must be ignored, not opened.
 	function onDragOver(event: DragEvent) {
-		if (inert) return;
 		if (!event.dataTransfer?.types.includes('Files')) return;
-		// Without preventDefault the browser navigates to the dropped file.
 		event.preventDefault();
-		event.dataTransfer.dropEffect = 'copy';
+		event.dataTransfer.dropEffect = inert ? 'none' : 'copy';
 	}
 
 	function onDragLeave() {
@@ -181,9 +182,9 @@
 	}
 
 	function onDrop(event: DragEvent) {
-		if (inert) return;
 		event.preventDefault();
 		dragDepth = 0;
+		if (inert) return;
 		accepted(event.dataTransfer?.files);
 	}
 </script>

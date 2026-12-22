@@ -12,19 +12,18 @@
 type Alignment = 'left' | 'right' | 'center' | 'none';
 
 const DELIMITER_CELL_RE = /^:?-+:?$/;
-const FENCE_RE = /^\s*(```|~~~)/;
+const FENCE_RE = /^\s*(`{3,}|~{3,})/;
 
+// The cells of a row as they are written, escapes included: a cell holding
+// `\|` has to come back out as `\|`, or the next parse sees one more column.
 function splitRow(line: string): string[] {
-	let trimmed = line.trim();
-	if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
-	if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
-
+	const trimmed = line.trim();
 	const cells: string[] = [];
 	let current = '';
 	for (let i = 0; i < trimmed.length; i++) {
 		const ch = trimmed[i];
-		if (ch === '\\' && trimmed[i + 1] === '|') {
-			current += '|';
+		if (ch === '\\' && i + 1 < trimmed.length) {
+			current += ch + trimmed[i + 1];
 			i++;
 			continue;
 		}
@@ -35,7 +34,10 @@ function splitRow(line: string): string[] {
 		}
 		current += ch;
 	}
-	cells.push(current.trim());
+
+	// The outer pipes are optional and are not cells of their own.
+	if (current.trim() !== '' || cells.length === 0) cells.push(current.trim());
+	if (trimmed.startsWith('|') && cells.length > 1) cells.shift();
 	return cells;
 }
 
@@ -87,6 +89,8 @@ function minWidthForAlignment(alignment: Alignment): number {
 }
 
 function formatTableBlock(lines: string[]): string[] {
+	// A table inside a list item belongs to it only while it stays indented.
+	const indent = /^\s*/.exec(lines[0])![0];
 	const header = splitRow(lines[0]);
 	const alignments = parseDelimiterRow(lines[1])!;
 	const columnCount = header.length;
@@ -112,9 +116,9 @@ function formatTableBlock(lines: string[]): string[] {
 	);
 
 	const renderRow = (row: string[]) =>
-		`| ${row.map((cell, i) => pad(cell, widths[i], normalizedAlignments[i])).join(' | ')} |`;
+		`${indent}| ${row.map((cell, i) => pad(cell, widths[i], normalizedAlignments[i])).join(' | ')} |`;
 
-	const delimiterRow = `| ${widths
+	const delimiterRow = `${indent}| ${widths
 		.map((w, i) => buildDelimiterCell(w, normalizedAlignments[i]))
 		.join(' | ')} |`;
 
@@ -124,20 +128,23 @@ function formatTableBlock(lines: string[]): string[] {
 export function formatMarkdownTables(text: string): string {
 	const lines = text.split('\n');
 	const output: string[] = [];
-	let inFence = false;
+	let fence: string | null = null;
 	let i = 0;
 
 	while (i < lines.length) {
 		const line = lines[i];
 
-		if (FENCE_RE.test(line)) {
-			inFence = !inFence;
+		const marker = FENCE_RE.exec(line)?.[1];
+		if (marker) {
+			// Only a run of the same character, at least as long, closes a fence.
+			if (fence === null) fence = marker;
+			else if (marker[0] === fence[0] && marker.length >= fence.length) fence = null;
 			output.push(line);
 			i++;
 			continue;
 		}
 
-		if (!inFence && i + 1 < lines.length && isTableRow(line)) {
+		if (fence === null && i + 1 < lines.length && isTableRow(line)) {
 			const alignments = parseDelimiterRow(lines[i + 1]);
 			if (alignments && alignments.length === splitRow(line).length) {
 				let end = i + 2;

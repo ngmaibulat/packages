@@ -70,6 +70,22 @@ describe('formatMarkdownTables', () => {
 		expect(formatMarkdownTables(input)).toBe(input);
 	});
 
+	it.each([
+		['an escaped pipe', ['| a\\|b | c |', '| --- | --- |', '| x | y\\|z |']],
+		['an escaped pipe at the end', ['| a | b |', '| --- | --- |', '| x | y\\|']],
+		['an escaped backslash before a pipe', ['| a | b |', '| --- | --- |', '| x\\\\| y |']],
+		['a table in a list', ['- item', '', '  | a | b |', '  | --- | --- |', '  | x | yy |']]
+	])('formats %s, and a second time changes nothing', (_name, lines) => {
+		const once = formatMarkdownTables(lines.join('\n'));
+		expect(once).toMatchSnapshot();
+		expect(formatMarkdownTables(once)).toBe(once);
+	});
+
+	it('knows which fence closes a code block', () => {
+		const input = ['````', '```', '| a | b |', '| --- | --- |', '```', '````'].join('\n');
+		expect(formatMarkdownTables(input)).toBe(input);
+	});
+
 	it('returns text with no tables unchanged', () => {
 		const input = 'Just a comment with no tables, and a | that is not one.';
 		expect(formatMarkdownTables(input)).toBe(input);

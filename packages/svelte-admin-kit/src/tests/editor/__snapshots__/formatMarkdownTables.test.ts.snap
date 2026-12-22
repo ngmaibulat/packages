@@ -1,0 +1,27 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`formatMarkdownTables > formats a table in a list, and a second time changes nothing 1`] = `
+"- item
+
+  | a | b  |
+  | - | -- |
+  | x | yy |"
+`;
+
+exports[`formatMarkdownTables > formats an escaped backslash before a pipe, and a second time changes nothing 1`] = `
+"| a   | b |
+| --- | - |
+| x\\\\ | y |"
+`;
+
+exports[`formatMarkdownTables > formats an escaped pipe at the end, and a second time changes nothing 1`] = `
+"| a | b   |
+| - | --- |
+| x | y\\| |"
+`;
+
+exports[`formatMarkdownTables > formats an escaped pipe, and a second time changes nothing 1`] = `
+"| a\\|b | c    |
+| ---- | ---- |
+| x    | y\\|z |"
+`;

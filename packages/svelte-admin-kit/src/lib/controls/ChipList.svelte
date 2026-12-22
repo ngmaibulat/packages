@@ -63,8 +63,18 @@
 		draft = '';
 	}
 
-	function remove(value: string) {
-		values = values.filter((v) => v !== value);
+	// The control never adds a duplicate, but the caller's own list may hold one,
+	// and a repeated key throws. Numbering the repeats keeps each chip's key.
+	const chips = $derived.by(() => {
+		const seen: Record<string, number> = Object.create(null);
+		return values.map((value) => {
+			const nth = (seen[value] = (seen[value] ?? 0) + 1);
+			return { value, key: `${nth}:${value}` };
+		});
+	});
+
+	function remove(index: number) {
+		values = values.filter((_, i) => i !== index);
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -88,14 +98,14 @@
 		<div class="sak-chips-wrap">
 			{#if values.length}
 				<ul class="sak-chips">
-					{#each values as value (value)}
+					{#each chips as { value, key }, index (key)}
 						<li>
 							<Chip
 								label={value}
 								{mono}
 								{disabled}
 								removeLabel={removeLabel(value)}
-								onremove={() => remove(value)}
+								onremove={() => remove(index)}
 							/>
 						</li>
 					{/each}

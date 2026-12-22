@@ -1,5 +1,9 @@
 # 3. `@aibulat/svelte-admin-kit`
 
+**Status:** done on `main`, not released (2026-12-23). All findings reproduced and are fixed, and were
+checked again in headless Chromium. No worker import works on both Monaco 0.55 and 0.56 or later, so
+`./editor` requires `^0.58.0`; 0.56 and 0.57 are not allowed because they were not tested.
+
 Paths are relative to `packages/svelte-admin-kit/src/lib/`. "Browser" findings were reproduced with
 real input in headless Chromium.
 

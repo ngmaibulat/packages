@@ -11,7 +11,7 @@ translator and no data fetching.
 pnpm add @aibulat/svelte-admin-kit svelte
 ```
 
-`svelte` (`^5.0.0`) is a peer dependency. `monaco-editor` (`^0.55.0`) is an **optional** peer —
+`svelte` (`^5.0.0`) is a peer dependency. `monaco-editor` (`^0.58.0`) is an **optional** peer —
 install it only if you use the `./editor` subpath.
 
 ## Subpaths

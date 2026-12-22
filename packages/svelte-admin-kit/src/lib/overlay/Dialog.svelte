@@ -59,6 +59,8 @@
 		children: Snippet;
 	} = $props();
 
+	const titleId = $props.id();
+
 	$effect(() => {
 		if (open === undefined || !dialog) return;
 		// Guarded both ways: showModal() on an already-open dialog throws, and
@@ -76,11 +78,12 @@
 <dialog
 	bind:this={dialog}
 	class="sak-dialog sak-dialog-{size} {className}"
+	aria-labelledby={titleId}
 	onclose={handleClose}
 	{oncancel}
 >
 	<div class="sak-dialog-head">
-		<h2 class="sak-dialog-title">{title}</h2>
+		<h2 id={titleId} class="sak-dialog-title">{title}</h2>
 		{#if showClose}
 			<Button
 				variant="ghost"

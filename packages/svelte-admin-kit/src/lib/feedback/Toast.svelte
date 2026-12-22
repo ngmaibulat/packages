@@ -72,6 +72,15 @@
 		onclose?.(reason);
 	}
 
+	// The toast is removed from under the pointer that closed it, and a removed
+	// element gets no `pointerleave`. Without this the next toast would believe
+	// it is still being read and never close by itself.
+	$effect(() => {
+		if (open) return;
+		hovered = false;
+		focused = false;
+	});
+
 	$effect(() => {
 		// `message` is read so that a second toast replacing the first while it
 		// is still open gets its own full time.

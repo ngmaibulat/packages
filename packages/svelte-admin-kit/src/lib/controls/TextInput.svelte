@@ -126,9 +126,19 @@
 	const canReveal = $derived(reveal && type === 'password');
 	const inputType = $derived(canReveal && shown ? 'text' : type);
 
+	// What was typed into a number field. `value` is a number, so writing it back
+	// would rewrite "1.0" as "1" on the way from 1.05 to 1.07, and the next key
+	// would land in the wrong place. The text stands for as long as it still
+	// means `value`; once the parent sets another number, that one is shown.
+	let typed = $state<string | null>(null);
+	const text = $derived(
+		type === 'number' && typed !== null && typed !== '' && Number(typed) === value ? typed : value
+	);
+
 	function handleInput(event: Event) {
 		const el = event.currentTarget as HTMLInputElement;
 		if (type === 'number') {
+			typed = el.value;
 			if (el.value === '') value = '';
 			else if (!Number.isNaN(el.valueAsNumber)) value = el.valueAsNumber;
 		} else {
@@ -167,7 +177,7 @@
 				class:sak-input-mono={mono}
 				class:sak-input-sm={size === 'sm'}
 				class:sak-input-revealable={canReveal}
-				{value}
+				value={text}
 				{name}
 				{placeholder}
 				{required}

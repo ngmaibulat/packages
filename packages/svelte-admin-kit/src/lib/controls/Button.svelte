@@ -153,8 +153,12 @@
 </script>
 
 {#if href}
+	<!-- A disabled link has no href: that is what takes it out of the Tab order and
+	     stops Enter and the click, where aria-disabled only says so. -->
 	<a
-		{href}
+		href={isDisabled ? undefined : href}
+		role={isDisabled ? 'link' : undefined}
+		onclick={isDisabled ? undefined : onclick}
 		{target}
 		{rel}
 		{download}
