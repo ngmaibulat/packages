@@ -1,53 +1,34 @@
 import type readline from "node:readline";
 
-import path from "node:path";
-import { access, constants } from "node:fs/promises";
-
+import { findProblem, isExecutable } from "@/exe";
 import { mapCommands } from "@/shell/commands";
 import { run } from "@/lib";
 
 export async function checkExe(path: string): Promise<boolean> {
-    try {
-        await access(path, constants.X_OK);
-        return true;
-    } catch {
-        return false;
-    }
+    return isExecutable(path);
 }
 
 export async function findExe(cmd: string, envPath: string): Promise<boolean> {
-    const paths = envPath.split(":");
-
-    if (!paths.length) {
-        return false;
-    }
-
-    for (const dir of paths) {
-        const fullPath = path.join(dir, cmd);
-        const found = await checkExe(fullPath);
-
-        if (found) {
-            return true;
-        }
-    }
-
-    return false;
+    return findProblem(cmd, envPath) === null;
 }
 
-export async function getCommand(
-    rl: readline.Interface,
-    prompt: string
-): Promise<string> {
-    return new Promise((resolve, reject) => {
+/** Ask for a line. Null when there is no more input. */
+export async function getCommand(rl: readline.Interface, prompt: string): Promise<string | null> {
+    return new Promise((resolve) => {
+        const onClose = () => resolve(null);
+        rl.once("close", onClose);
         rl.question(prompt, (input) => {
-            resolve(input.trim().toLowerCase());
+            rl.off("close", onClose);
+            resolve(input.trim());
         });
     });
 }
 
-export async function runShell(rl: readline.Interface, prompt: string) {
-    const cmdline = await getCommand(rl, prompt);
-
+/**
+ * Run one line. `input` gives the command the keyboard; the caller must have
+ * let go of it.
+ */
+export async function runShell(cmdline: string, rl: readline.Interface, input = false) {
     if (!cmdline) {
         return;
     }
@@ -72,7 +53,7 @@ export async function runShell(rl: readline.Interface, prompt: string) {
     // envclean
 
     // split cmdline to cmd and args[]
-    const splitted = cmdline.trim().split(/\s+/);
+    const splitted = cmdline.split(/\s+/);
     const cmd = splitted[0];
     const args = splitted.slice(1);
 
@@ -90,7 +71,7 @@ export async function runShell(rl: readline.Interface, prompt: string) {
 
     if (found) {
         // run command
-        await run(cmd, args);
+        await run(cmd, args, false, "", { input });
     } else {
         console.log(`Command Not Found: ${cmd}`);
     }

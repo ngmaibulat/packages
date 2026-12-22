@@ -15,6 +15,26 @@ export function getExtensions(ext: string | undefined): string[] {
     return [];
 }
 
+/** `-r`: how many times to run, 0 for ever. Throws on anything else. */
+export function getRuns(value: string): number {
+    if (!/^\d+$/.test(value)) {
+        throw new Error("must be a whole number, 0 or more");
+    }
+
+    return Number(value);
+}
+
+/** `-p`: seconds, fractions allowed. Throws on anything else. */
+export function getPause(value: string): number {
+    const seconds = value.trim() === "" ? NaN : Number(value);
+
+    if (!Number.isFinite(seconds) || seconds < 0) {
+        throw new Error("must be a number of seconds, 0 or more");
+    }
+
+    return seconds;
+}
+
 /**
  * Parse the --monevents list.
  *
@@ -44,18 +64,13 @@ export function replaceArgs(
     path: string,
     stats: StatsLike | undefined
 ): string[] {
-    const newargs = [];
+    const values: Record<string, string> = { "%path": path };
 
-    for (const arg of args) {
-        let narg = arg.replaceAll("%path", path);
-
-        if (stats) {
-            narg = narg.replaceAll("%size", stats.size.toString());
-            narg = narg.replaceAll("%mtime", stats.mtime.toString());
-        }
-
-        newargs.push(narg);
+    if (stats) {
+        values["%size"] = stats.size.toString();
+        values["%mtime"] = stats.mtime.toString();
     }
 
-    return newargs;
+    // One pass with a function: a file name may contain `$&` or `%size`.
+    return args.map((arg) => arg.replace(/%(?:path|size|mtime)/g, (name) => values[name] ?? name));
 }

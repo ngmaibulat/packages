@@ -21,10 +21,13 @@ export function cd(args: string[], rl: readline.Interface): number {
         return 1;
     }
 
-    const dst = args[0];
-    // check: Is Directory
-    // chdir
-    process.chdir(dst);
+    try {
+        process.chdir(args[0]);
+    } catch {
+        console.log(`cd: cannot enter ${args[0]}`);
+        return 1;
+    }
+
     return 0;
 }
 

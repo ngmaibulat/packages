@@ -61,6 +61,18 @@ test("cd rejects anything but exactly one argument", () => {
     assert.equal(cd(["a", "b"], rl), 1);
 });
 
+test("cd to a missing directory is an error, not a crash", () => {
+    const before = process.cwd();
+    assert.equal(cd(["/nonexistent/nowhere"], rl), 1);
+    assert.equal(process.cwd(), before);
+});
+
+test("findExe accepts a path, and does not take a directory for a command", async () => {
+    assert.equal(await findExe(process.execPath, ""), true);
+    assert.equal(await findExe("/usr", ""), false);
+    assert.equal(await findExe("bin", "/usr"), false);
+});
+
 test("cd changes the working directory", async (t) => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "run-shell-cd-"));
     const original = process.cwd();

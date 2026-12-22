@@ -121,3 +121,26 @@ test("a missing executable surfaces as rc=1, not a rejection", async () => {
     assert.equal(vt.exitCode, 1);
     assert.match(vt.output(), /No such file or directory/i);
 });
+
+test("output around a cursor query is kept, even a query split in two", { timeout: 20_000 }, async () => {
+    const vt = new VT();
+    await vt.spawn(node, [
+        "-e",
+        `process.stdin.setRawMode(true);
+         let n = 0;
+         process.stdin.on('data', (d) => {
+             n += String(d).split('R').length - 1;
+             if (n === 2) { process.stdout.write('end'); process.exit(0); }
+         });
+         process.stdout.write('one\\x1B[6ntwo\\x1B[');
+         setTimeout(() => process.stdout.write('6nthree'), 100);`,
+    ]);
+
+    assert.equal(vt.output(), "onetwothreeend");
+});
+
+test("a killed command reports 128 + the signal", async () => {
+    const vt = new VT();
+    await vt.spawn("sh", ["-c", "kill -9 $$"]);
+    assert.equal(vt.exitCode, 137);
+});

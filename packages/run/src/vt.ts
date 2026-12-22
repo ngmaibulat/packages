@@ -1,5 +1,8 @@
 import * as pty from "@lydell/node-pty";
 
+/** Device Status Report: "where is the cursor?" */
+const DSR = "\x1B[6n";
+
 type exitData = {
     exitCode: number;
     signal?: number | undefined;
@@ -14,6 +17,7 @@ export class VT {
     ptyProcess: pty.IPty | null = null;
     buffer: string[] = [];
     running = false;
+    private held = "";
     exitCode = 0;
     exitSignal = 0;
 
@@ -31,7 +35,19 @@ export class VT {
         this.env = env;
     }
 
-    spawn(cmd: string, args: string[]) {
+    /**
+     * Run a command to its end.
+     *
+     * `onText` gets the output as it arrives, without cursor queries, which are
+     * answered here. `onRaw` gets everything: pass it when a real terminal shows
+     * the output and its replies come back through write().
+     */
+    spawn(
+        cmd: string,
+        args: string[],
+        onText?: (data: string) => void,
+        onRaw?: (data: string) => void
+    ) {
         this.running = true;
 
         return new Promise<void>((resolve, reject) => {
@@ -44,35 +60,44 @@ export class VT {
                     env: this.env,
                 });
 
+                const keep = (data: string) => {
+                    if (!data) return;
+                    this.buffer.push(data);
+                    onText?.(data);
+                };
+
                 this.ptyProcess.onData((data) => {
-                    // DSR - Device Status Report
-                    // \x1B[6n -- DSR that requests cursor position
+                    onRaw?.(data);
 
-                    //fix for glow command
-                    //which requests current cursor position
-                    //and node-pty does not seem to be to handle this
-                    //and glow end up with waiting until timeout is reached
-                    //so, we don't want to have that slowness
-                    //and report cursor position ourselves
+                    // Programs such as `glow` ask for the cursor position and
+                    // wait for an answer that node-pty never gives. The query
+                    // is not output, so it is cut out of the text around it.
+                    const parts = (this.held + data).split(DSR);
+                    this.held = "";
 
-                    //Also, we don't want that DSR to be in output
-                    //So, we don't push it to the Output
-                    //So, we return after handling DSR
-
-                    const dsr = "\x1B[6n";
-
-                    if (data.includes(dsr)) {
-                        const position = "\x1B[1;1R"; // report position 1;1
-                        this.ptyProcess?.write(position);
-                        return;
+                    if (!onRaw && parts.length > 1) {
+                        this.write("\x1B[1;1R".repeat(parts.length - 1));
                     }
 
-                    this.buffer.push(data);
+                    // A query can be split between two reads.
+                    const last = parts.length - 1;
+                    for (let size = DSR.length - 1; size > 0; size--) {
+                        if (parts[last].endsWith(DSR.slice(0, size))) {
+                            this.held = parts[last].slice(-size);
+                            parts[last] = parts[last].slice(0, -size);
+                            break;
+                        }
+                    }
+
+                    keep(parts.join(""));
                 });
 
                 this.ptyProcess.onExit((e: exitData) => {
-                    this.exitCode = e.exitCode;
+                    keep(this.held);
+                    this.held = "";
                     this.exitSignal = e.signal || 0;
+                    // node-pty reports 0 for a killed process.
+                    this.exitCode = this.exitSignal ? 128 + this.exitSignal : e.exitCode;
                     this.running = false;
                     resolve();
                 });
@@ -80,6 +105,27 @@ export class VT {
                 reject(error);
             }
         });
+    }
+
+    /** Type into the command's terminal. */
+    write(data: string) {
+        if (this.running) this.ptyProcess?.write(data);
+    }
+
+    resize(cols: number, rows: number) {
+        if (this.running && cols > 0 && rows > 0) this.ptyProcess?.resize(cols, rows);
+    }
+
+    /** Signal the command and whatever it started, as Ctrl+C in a terminal does. */
+    kill(signal: NodeJS.Signals) {
+        const pid = this.ptyProcess?.pid;
+        if (!this.running || !pid) return;
+
+        try {
+            process.kill(-pid, signal);
+        } catch {
+            // Already gone; onExit follows.
+        }
     }
 
     output() {

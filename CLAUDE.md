@@ -132,18 +132,20 @@ Notes for writing tests here:
 
 Everything funnels through one function: `run()` in `src/lib.ts`. The CLI, the fs-monitor handlers and the experimental shell all call it, and it performs the whole pipeline — mint a UUID → load the env file with `dotenv` (with optional `cleanVars()`, which wipes every env var except `PATH`/`HOME`/`SHELL`) → execute → write the log file → insert a SQLite row → optionally POST to the web logger.
 
-**Execution** goes through a PTY, not `child_process`. `runVT()` in `src/librun.ts` drives the `VT` class in `src/vt.ts`, a `@lydell/node-pty` wrapper that buffers all output in memory (output is printed only after the process exits). `VT` intercepts DSR cursor-position queries (`\x1B[6n`) and answers them itself — without this, TUI programs like `glow` hang until they time out, and the escape sequence is deliberately kept out of the captured output. A missing executable does not reject: the fork succeeds, `execvp` fails inside the child, and the run is logged normally with `rc=1`.
+**Execution** goes through a PTY, not `child_process`. `runVT()` in `src/librun.ts` drives the `VT` class in `src/vt.ts`, a `@lydell/node-pty` wrapper that streams output to the screen and the log file as it arrives. `VT` answers DSR cursor-position queries (`\x1B[6n`) itself — without this, TUI programs like `glow` hang until they time out — unless a real terminal shows the output, which then answers through the forwarded keyboard. The query is always kept out of the log. `src/exe.ts` looks for the executable *before* the fork, because a pty reports a failed `execvp` as output plus `rc=1`; that is how 126 and 127 come about.
 
-**CLI dispatch** — `src/cli/run.ts` uses commander with `allowUnknownOption(true)`, which is why a `--` separator is needed when the wrapped command has flags that collide with `run`'s own. It branches into:
+**Stdin** is `src/stdin.ts`, and has two paths on purpose. A terminal is put in raw mode and its keys are typed into the pty. Anything else must **not** go through the pty, which would echo it into the output, cut long lines and act on control bytes: a small `sh` opens `/proc/<pid>/fd/0` (a fifo for a socket) as stdin and `exec`s the command. Only the CLI passes `input: true`. Raw mode is skipped in the background, where it would stop the process with SIGTTOU.
+
+**CLI dispatch** — `src/cli/run.ts` uses commander with `passThroughOptions()`, so everything from the executable on belongs to the command. The exit code is the command's; 2 means `run` itself was called wrongly. It branches into:
 - `runStandard` — `-r <count>` repeats (`-r 0` = forever, via `runForever`), `-p <seconds>` pauses between runs.
 - `runMonitoring` — `--monpath/--monext/--monevents`; `-r`/`-p` are ignored in this mode.
 
 Pure argument parsing lives in `src/cli/args.ts` (`getExtensions`, `getEvents`, `replaceArgs`, which substitutes `%path`/`%size`/`%mtime`) so it can be unit tested. `getEvents` **throws** on an unknown event; `run.ts` catches it, prints, and exits 1.
 
 **Logging fans out three ways** from a single run:
-- `src/logging/logging.ts` owns the log dir `~/.local/state/ngm/logs` (printed by `run --logs`) and the `run-<timestamp>-<cmd>.log` filename convention.
+- `src/logging/logging.ts` owns the log dir `~/.local/state/ngm/logs` (printed by `run --logs`) and the `run-<timestamp>-<cmd>-<uuid8>.log` filename convention.
 - `src/logging/dblog.ts` — `node:sqlite` `DatabaseSync` over `run.db` in that dir, table `runlog`. Note the `output` column stores the log **filename**, not the output itself.
-- `src/logging/weblog.ts` — active only when `NGM_LOG_URL` is set; POSTs metadata to `$NGM_LOG_URL/api/log` and the raw output to `/api/output`, correlated by the run's UUID. Transport failures are logged to stderr and swallowed.
+- `src/logging/weblog.ts` — active only when `NGM_LOG_URL` is set; POSTs metadata to `$NGM_LOG_URL/api/log` and the raw output to `/api/output`, correlated by the run's UUID, after the local record is written and with a 5 s limit. A failure in any of the three is a warning on stderr and never changes the exit code.
 
 Readers of that data: `logview` renders the `runlog` table with `cli-table3`; `output <id>` looks up the row, resolves its filename against the log dir, and prints the file.
 

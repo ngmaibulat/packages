@@ -24,6 +24,8 @@ export class DBLog {
     constructor(dbdir: string) {
         this.dbpath = `${dbdir}/run.db`;
         this.db = new DatabaseSync(this.dbpath);
+        // Runs finishing together write one after the other instead of failing.
+        this.db.exec("PRAGMA busy_timeout = 10000");
         this.db.exec(this.sql);
         this.insert = this.db.prepare(this.insertSQL);
     }
@@ -38,6 +40,10 @@ export class DBLog {
     ) {
         const argsJson = JSON.stringify(args);
         this.insert.run(cwd, cmd, argsJson, envfile, rc, output);
+    }
+
+    close() {
+        this.db.close();
     }
 
     getLogs() {

@@ -5,7 +5,7 @@ import type { Stats } from "node:fs";
 export type FSMonitorEvent = "add" | "change" | "unlink";
 
 export type FSMonitorHandler = (path: string, stats: Stats | undefined) => void;
-export type FSMonitorAllHandler = (event: string, path: string) => void;
+export type FSMonitorAllHandler = (event: string, path: string, stats: Stats | undefined) => void;
 export type FSMonitorErrorHandler = (error: unknown) => void;
 
 export class FSMonitor {
@@ -62,9 +62,15 @@ export class FSMonitor {
             }
         });
 
-        watcher.on("all", (event, path) => {
+        watcher.on("all", (event, path, stats) => {
+            // Directories have to be watched to see the files in them, but with
+            // an extension filter only the files were asked for.
+            if (this.extensions.length && event.endsWith("Dir")) {
+                return;
+            }
+
             if (this.allHandler) {
-                this.allHandler(event, path);
+                this.allHandler(event, path, stats);
             }
         });
 

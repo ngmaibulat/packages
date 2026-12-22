@@ -128,7 +128,13 @@ const CASES: Record<string, Case[] | Never> = {
         { args: [missing], code: 'fail' },
     ],
 
-    'run/run': [version, { args: [], code: 'fail' }],
+    'run/run': [
+        version,
+        { args: [], code: 'fail' },
+        { args: ['echo', '-l'], code: 0, prints: '-l' },
+        { args: ['sh', '-c', 'exit 3'], code: 3 },
+        { args: ['no-such-command'], code: 127 },
+    ],
     'run/logview': [{ args: [], code: 0, prints: 'Log Directory' }],
     'run/output': [{ args: ['999999'], code: 'fail' }],
     'run/shell': [{ args: [], code: 0, stdin: 'pwd\nexit\n' }],

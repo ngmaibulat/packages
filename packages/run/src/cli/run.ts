@@ -1,11 +1,11 @@
 #!/usr/bin/env -S node --no-warnings
 
-import { existsSync } from "node:fs";
-import { Command } from "commander";
-import { FSMonitor } from "@/fsmonitor";
-import { run, runMultiple, runForever } from "@/lib";
-import { getLogDir } from "@/logging/logging"
-import { getExtensions, getEvents, replaceArgs } from "@/cli/args";
+import { statSync } from "node:fs";
+import { Command, InvalidArgumentError } from "commander";
+import { FSMonitor, type FSMonitorEvent } from "@/fsmonitor";
+import { execute, runMultiple, runForever } from "@/lib";
+import { getLogDir } from "@/logging/logging";
+import { getExtensions, getEvents, getPause, getRuns, replaceArgs } from "@/cli/args";
 import type { Events } from "@/cli/args";
 
 import packageJson from "$/package.json" with { type: "json" };
@@ -15,36 +15,52 @@ interface ProgramOptions {
     clean?: boolean;
     debug?: boolean;
     logs?: boolean;
-    runs?: string;
-    pause?: string;
+    runs?: number;
+    pause?: number;
     monpath?: string;
     monext?: string;
     monevents?: string;
 }
 
+/** `run` was called wrongly, as opposed to the command having failed. */
+const USAGE_ERROR = 2;
+
+function fail(message: string): never {
+    console.error(message);
+    process.exit(USAGE_ERROR);
+}
+
+/** An option parser that reports what the function throws. */
+function parser<T>(parse: (value: string) => T) {
+    return (value: string) => {
+        try {
+            return parse(value);
+        } catch (error) {
+            throw new InvalidArgumentError((error as Error).message);
+        }
+    };
+}
+
+function getEnvFile(options: ProgramOptions): string {
+    if (!options.envFile) {
+        return "";
+    }
+
+    const stats = statSync(options.envFile, { throwIfNoEntry: false });
+
+    if (!stats) {
+        fail(`Specified env file does not exist: ${options.envFile}`);
+    }
+
+    if (stats.isDirectory()) {
+        fail(`Specified env file is a directory: ${options.envFile}`);
+    }
+
+    return options.envFile;
+}
+
 async function runStandard(exe: string, args: string[], options: ProgramOptions) {
-    let forever = false;
-    let runs = 1;
-    let pause = 0;
-    let cmd = [];
-
-    if (options.runs) {
-        const tmp = Number.parseInt(options.runs);
-        if (tmp === 0) {
-            forever = true;
-        }
-
-        if (tmp > 1) {
-            runs = tmp;
-        }
-    }
-
-    if (options.pause) {
-        const tmp = Number.parseInt(options.pause);
-        if (tmp > 0) {
-            pause = tmp;
-        }
-    }
+    const { runs = 1, pause = 0, clean } = options;
 
     if (options.debug) {
         console.log("Options:", options);
@@ -53,29 +69,19 @@ async function runStandard(exe: string, args: string[], options: ProgramOptions)
         console.log("\n\n");
     }
 
-    let envFile = "";
+    const envFile = getEnvFile(options);
+    const input = { input: true };
 
-    if (options.envFile) {
-        const exists = existsSync(options.envFile);
-
-        if (!exists) {
-            const msg = "\nSpecified env file does not exists:";
-            console.error(msg, options.envFile);
-            process.exit(1);
-        }
-
-        envFile = options.envFile;
+    if (runs === 0) {
+        return runForever(exe, args, clean, envFile, pause, input);
     }
 
-    if (forever) {
-        await runForever(exe, args, options.clean, envFile, pause);
-    } else {
-        cmd = await runMultiple(exe, args, options.clean, envFile, runs, pause);
-    }
-    // console.log(cmd);
+    const codes = await runMultiple(exe, args, clean, envFile, runs, pause, input);
+    // One failure among the repeats has to show, whichever run it was.
+    return codes.filter((rc) => rc !== 0).at(-1) ?? 0;
 }
 
-async function runMonitoring(exe: string, args: string[], options: ProgramOptions) {
+function runMonitoring(exe: string, args: string[], options: ProgramOptions) {
     if (options.debug) {
         console.log("Options:", options);
         console.log("Executable:", exe);
@@ -88,20 +94,7 @@ async function runMonitoring(exe: string, args: string[], options: ProgramOption
         console.log("\n\n");
     }
 
-    let envFile = "";
-
-    if (options.envFile) {
-        const exists = existsSync(options.envFile);
-
-        if (!exists) {
-            const msg = "\nSpecified env file does not exists:";
-            console.error(msg, options.envFile);
-            process.exit(1);
-        }
-
-        envFile = options.envFile;
-    }
-
+    const envFile = getEnvFile(options);
     const path = options.monpath || ".";
     const extensions = getExtensions(options.monext);
     const awaitWriteFinish = true;
@@ -111,45 +104,53 @@ async function runMonitoring(exe: string, args: string[], options: ProgramOption
     try {
         events = getEvents(options.monevents);
     } catch (error) {
-        console.error((error as Error).message);
-        process.exit(1);
+        fail((error as Error).message);
     }
 
     const monitor = new FSMonitor(path, extensions, awaitWriteFinish);
+    let active = 0;
+    let stopping = false;
+
+    // Events can overlap, so each command's output is printed in one piece when
+    // it ends, and none of them gets the keyboard.
+    const start = async (nargs: string[]) => {
+        active++;
+
+        try {
+            const { interrupted } = await execute(exe, nargs, options.clean, envFile, { live: false });
+            stopping ||= interrupted;
+        } catch (error) {
+            console.error((error as Error).message);
+        }
+
+        active--;
+
+        // The signal went to the commands first, so that they are all logged.
+        if (stopping && active === 0) {
+            process.exit(130);
+        }
+    };
 
     if (events.includes("all")) {
-        monitor.setAllHandler(async (event, path) => {
-            const nargs = replaceArgs(args, path, undefined);
+        monitor.setAllHandler((event, path, stats) => {
+            const nargs = replaceArgs(args, path, stats);
 
             const msg = `\nevent: ${event} on path: ${path}, running: ${exe} with args: ${nargs}`;
             console.log(msg);
 
-            await run(exe, nargs, options.clean, envFile);
+            void start(nargs);
         });
     } else {
-        if (events.includes("create")) {
-            monitor.on("add", async (path, stats) => {
-                console.log(`Create Event: ${path}`);
-                const nargs = replaceArgs(args, path, stats);
-                await run(exe, nargs, options.clean, envFile);
+        const handle = (event: FSMonitorEvent, label: string) => {
+            monitor.on(event, (path, stats) => {
+                console.log(`${label} Event: ${path}`);
+                void start(replaceArgs(args, path, stats));
             });
-        }
+        };
 
-        if (events.includes("change")) {
-            monitor.on("change", async (path, stats) => {
-                console.log(`Change Event: ${path}`);
-                const nargs = replaceArgs(args, path, stats);
-                await run(exe, nargs, options.clean, envFile);
-            });
-        }
-
-        if (events.includes("delete")) {
-            monitor.on("unlink", async (path, stats) => {
-                console.log(`Delete Event: ${path}`);
-                const nargs = replaceArgs(args, path, stats);
-                await run(exe, nargs, options.clean, envFile);
-            });
-        }
+        if (events.includes("create")) handle("add", "Create");
+        if (events.includes("change")) handle("change", "Change");
+        if (events.includes("delete")) handle("unlink", "Delete");
     }
 
     monitor.watch();
@@ -170,8 +171,8 @@ async function main() {
             "-c, --clean",
             "before loading .env file, clean all environment variables except PATH, HOME, SHELL",
         )
-        .option("-r, --runs <count>", "run the command multiple times")
-        .option("-p, --pause <seconds>", "pause between runs")
+        .option("-r, --runs <count>", "run the command multiple times, 0 for ever", parser(getRuns))
+        .option("-p, --pause <seconds>", "pause between runs", parser(getPause))
         .option(
             "--monpath <path>",
             "monitor path, run on fs change. --runs and --pause are ignored",
@@ -180,29 +181,30 @@ async function main() {
         .option("--monevents <events>", "event list: create,change,delete,all")
         .argument("[exe]", "executable to run")
         .argument("[args...]", "arguments for the executable")
-        .allowUnknownOption(true);
+        // Everything from the executable on belongs to it, `-l` included.
+        .passThroughOptions()
+        .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : USAGE_ERROR));
 
     program.parse(process.argv);
     const options = program.opts<ProgramOptions>();
     const [exe, ...args] = program.args;
 
     if (options.logs) {
-        const logDir = await getLogDir();
-        console.log(logDir);
-        process.exit(0);
+        console.log(await getLogDir());
+        return;
     }
-    else {
-        if (!exe) {
-            console.error("specify command to run")
-            process.exit(1);
-        }
+
+    if (!exe) {
+        fail("specify command to run");
     }
 
     if (options.monpath) {
         runMonitoring(exe, args, options);
-    } else {
-        runStandard(exe, args, options);
+        return;
     }
+
+    // Explicitly, because an unread stdin would otherwise keep the process up.
+    process.exit(await runStandard(exe, args, options));
 }
 
-main();
+main().catch((error) => fail((error as Error).message));

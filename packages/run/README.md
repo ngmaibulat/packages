@@ -62,10 +62,28 @@ and event types.
 When running by fs events, you can use `%path` variable among command args. It would be replaced with actual path.
 Like: `run --monpath . --monevents change echo %path`
 
-### Caution
+### Order of options
 
-Command that you run might have options contradicting with `run` command itself.
-In this case, you `--` separator between options for `run` and the command.
+Options for `run` go before the command. Everything after the command belongs to it, so
+`run -r 2 lsd -l` needs no separator. `--` still works.
+
+### Exit codes
+
+`run` exits with the command's own code, so it can be used in scripts and with `&&`. Before 0.3.0 it
+always exited 0.
+
+| Code | Meaning |
+| --- | --- |
+| the command's | The command ran. With `-r`, the last code that was not 0 |
+| `2` | `run` itself was called wrongly, for example with a missing env file |
+| `126`, `127` | The command is not executable, or was not found |
+| 128 + n | Signal n ended the command: 130 for Ctrl+C, 137 for `kill -9` |
+
+### Input and output
+
+Output is shown as it arrives and is logged at the same time. The command gets your keyboard, so
+`run bash` and `run vim` work, and piped input goes to it unchanged: `run psql < dump.sql`.
+Ctrl+C goes to the command; `run` then logs what there is and does not start further repeats.
 
 ### Logs Location
 
@@ -75,7 +93,7 @@ In this case, you `--` separator between options for `run` and the command.
 Example:
 
 ```bash
-run -r 2 -- lsd -l
+run -r 2 lsd -l
 ```
 
 ### View Logs
@@ -112,7 +130,7 @@ Options:
   -d, --debug            output extra debugging
   -e, --env-file <path>  path to .env file
   -c, --clean            before loading .env file, clean all environment variables except PATH, HOME, SHELL
-  -r, --runs <count>     run the command multiple times
+  -r, --runs <count>     run the command multiple times, 0 for ever
   -p, --pause <seconds>  pause between runs
   --monpath <path>       monitor path, run on fs change. --runs and --pause are ignored
   --monext <ext>         file extensions to monitor
@@ -165,16 +183,18 @@ import { run } from "@aibulat/run";
 
 const program = "ls";
 const args = ["-l", "-a"];
-const cmd = run(program, args);
+const exitCode = await run(program, args);
 ```
 
 ### Function Signature
 
 ```typescript
-run(cmd: string, args: string[], clean: boolean, envfile: string)
+run(cmd: string, args: string[], clean?: boolean, envfile?: string, options?): Promise<number>
 ```
 
 - cmd: program to run
 - args: program arguments
 - clean: flag to cleanup all ENV, except PATH, HOME, SHELL - before loading envfile
 - envfile: env file to load. If not specified, we try to load .env in current directory
+- options: `input` gives the command this process's stdin (off by default), `live` prints output as it
+  arrives (on by default)

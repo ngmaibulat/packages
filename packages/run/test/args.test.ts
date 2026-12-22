@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { getExtensions, getEvents, replaceArgs } from "@/cli/args";
+import { getExtensions, getEvents, getPause, getRuns, replaceArgs } from "@/cli/args";
 
 test("getExtensions returns an empty list when nothing is given", () => {
     assert.deepEqual(getExtensions(undefined), []);
@@ -64,4 +64,18 @@ test("replaceArgs only substitutes %size and %mtime when stats are given", () =>
         ["%size", "%mtime"],
         "without stats the placeholders are left alone"
     );
+});
+
+test("replaceArgs takes a file name literally", () => {
+    const stats = { size: 7, mtime: new Date(0) };
+    assert.deepEqual(replaceArgs(["%path"], "a$&b$1.ts", stats), ["a$&b$1.ts"]);
+    assert.deepEqual(replaceArgs(["%path:%size"], "x%size", stats), ["x%size:7"]);
+});
+
+test("getRuns and getPause reject what they cannot read", () => {
+    assert.equal(getRuns("0"), 0);
+    assert.equal(getRuns("12"), 12);
+    assert.equal(getPause("0.5"), 0.5);
+    for (const bad of ["abc", "-1", "1.5", ""]) assert.throws(() => getRuns(bad));
+    for (const bad of ["abc", "-1", "", "Infinity"]) assert.throws(() => getPause(bad));
 });
