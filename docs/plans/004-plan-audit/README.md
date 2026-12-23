@@ -1,7 +1,7 @@
 # 004: Audit of plans 001 to 003
 
-**Status:** audit done (2026-12-23) at commit `304280a`. All fixes below are done and tested (2026-12-23),
-but not released.
+**Status:** audit done (2026-12-23) at commit `304280a`. All fixes below are done, tested and
+released (2026-12-23). Two workflows still have to be started by hand (see the checklist).
 
 ## Result
 
@@ -12,7 +12,7 @@ repeating the original failure against the built commands.
 |---|---|
 | [001](../001-auth-repair/README.md) | Complete |
 | [002](../002-package-audit/README.md) | All numbered findings have a fix; 4 of those fixes were incomplete (below), and some tests were missing |
-| [003](../003-auth-tls/README.md) | Code complete; `auth@0.0.13` is not on npm yet |
+| [003](../003-auth-tls/README.md) | Code complete; `auth@0.0.13` was not on npm at the time, released since |
 
 Build, typecheck, lint, tests and smoke checks passed. `auth` also passed its database suite on
 MariaDB 12.3 and stock MySQL 8.4 over TLS, and its TLS suite.
@@ -23,7 +23,7 @@ The sections below describe what the audit found at that commit. "Fixed" says wh
 
 ### 1. `run` reports success as failure
 
-**Serious, and live in `run@0.3.0`.** Plan [04](../002-package-audit/04-run.md), finding 1.
+**Serious, and live in `run@0.3.0`; fixed in `run@0.3.1`.** Plan [04](../002-package-audit/04-run.md), finding 1.
 
 A command that succeeds is sometimes reported as exit code 129. With input that is not a terminal, as in
 cron or CI, `run echo hi` did this in 23 of 400 runs on two CPUs.
@@ -108,9 +108,12 @@ another disk.
 ## Checklist
 
 - [x] Fix `run`
-- [ ] Release the changed packages: `run` first, then `create-tsreact`, `http`, `indexeddb`, `installer`,
-      `mk-swagger-ui`, `sendeml`, `svelte-admin-kit` and `watch-dir-count`
-- [ ] Publish `auth@0.0.13`. Its tag also needs pushing: it is not on GitHub.
+- [x] Release the changed packages: `run@0.3.1` first, then `create-tsreact@0.0.35`, `http@0.2.1`,
+      `indexeddb@0.2.1`, `installer@0.0.22`, `mk-swagger-ui@1.1.1`, `sendeml@0.0.12`,
+      `svelte-admin-kit@0.14.1` and `watch-dir-count@0.0.11`
+- [x] Publish `auth@0.0.13` and push its tag. It went out in the same job as `run@0.3.1`.
+- [x] Check the published packages: all 19 installed from npm pass the smoke checks, and `run@0.3.1`
+      returned 0 in 400 of 400 runs on two CPUs
 - [ ] Start `ci.yml` by hand, for plan 003's open item
 - [x] Fix the other three incomplete items
 - [x] Add the missing tests
