@@ -1,6 +1,6 @@
 # 003: TLS connections in `@aibulat/auth`
 
-**Status:** done on `feat/auth-tls`, not merged or released (2026-12-23)
+**Status:** done on `main`, not released (2026-12-23)
 
 ## Goal
 
