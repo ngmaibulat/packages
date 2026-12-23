@@ -7,7 +7,7 @@ deliberately still outside.
 ## What's in the box
 
 - **`./controls`** — the form and action primitives: `Button`, `ButtonGroup`, `Field`,
-  `TextInput`, `Textarea`, `Select`, `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `FileDropzone`,
+  `TextInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `CheckboxDropdown`, `Radio`, `RadioGroup`, `FileDropzone`,
   `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, plus the helpers `formatBytes`,
   `fileMatchesAccept` and `toColumnDrafts`. Every string these render is a prop — the package
   carries no translator (see "No i18n" below). `CheckboxGroup` stacks its boxes one per row and
@@ -262,6 +262,45 @@ with a list of actions, and choosing one closes it. `ContextMenu` is that list a
   rendering it in `onclose`. Browsers send that event for Shift+F10 and the menu key too.
 - `trigger` replaces the button's text, for an icon; `label` is then its name and tooltip. Other
   attributes go to the button.
+
+### Choosing from a long list (0.16.0)
+
+`Combobox` chooses one item: a field like `Select`, whose panel has a search box. `Select` stays the
+right control for a short list, and `MultiSelectDialog` for several items.
+
+```svelte
+<Combobox
+	label="Owner"
+	name="owner"
+	items={people.map((p) => ({ id: p.id, label: p.name, sublabel: p.email }))}
+	bind:value={ownerId}
+	selectedLabel={ownerName}
+	noneLabel="Nobody"
+	searchLabel="Search"
+	emptyLabel="No matches"
+	moreResults={(n) => `${n} more`}
+/>
+```
+
+- `value` is the item's `id`, and `''` for none. `noneLabel` adds the row that clears it.
+- `selectedLabel` names a value that is not among the items, such as a deactivated person. The value
+  is then still shown, and still submitted.
+- At most `cap` rows (100) are drawn; `moreResults` says how many were left out.
+- **Items on a server:** pass `search` instead of `items`, with `loadingLabel` and `errorLabel`. It gets
+  the text and an `AbortSignal`, runs on opening and 200 ms after typing, and must throw when it fails.
+- `filter` replaces the match on label and sublabel. The snippets `option` and `selectedOption` replace
+  what a row and the button show.
+- An empty `required` field shows the browser's own message as its `error`.
+- `variant="bare"` draws only the layout and the arrow; `class` then supplies the look of the button.
+
+`CheckboxDropdown` folds a `CheckboxGroup` behind a button. `summary` is the button's text and must say
+what is chosen, because the boxes are hidden while it is closed.
+
+```svelte
+<CheckboxDropdown label="Status" summary={chosen.join(', ') || 'All'}>
+	<CheckboxGroup>…</CheckboxGroup>
+</CheckboxDropdown>
+```
 
 ### The auth layer
 

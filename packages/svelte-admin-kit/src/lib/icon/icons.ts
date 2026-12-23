@@ -20,6 +20,7 @@ export const defaultIcons = {
 	search: `<circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />`,
 	arrowUp: `<path d="M12 19V5M5 12l7-7 7 7" />`,
 	arrowDown: `<path d="M12 5v14M19 12l-7 7-7-7" />`,
+	chevronDown: `<path d="m6 9 6 6 6-6" />`,
 	cornerDownLeft: `<polyline points="9 10 4 15 9 20" /><path d="M20 4v7a4 4 0 0 1-4 4H4" />`,
 	info: `<circle cx="12" cy="12" r="9" /><path d="M12 16v-4M12 8h.01" />`,
 	eye: `<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />`,

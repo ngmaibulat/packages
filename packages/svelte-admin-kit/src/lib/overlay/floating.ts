@@ -110,6 +110,8 @@ export function floating(node: HTMLElement, getOptions: () => FloatingOptions): 
 		else place();
 	}
 
+	// Inline, for a panel whose own style is something else until this runs.
+	node.style.position = 'fixed';
 	if (typeof node.showPopover === 'function') {
 		node.setAttribute('popover', 'manual');
 		if (!node.matches(':popover-open')) node.showPopover();

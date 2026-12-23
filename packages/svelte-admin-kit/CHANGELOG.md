@@ -5,6 +5,17 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.16.0
+
+### Added
+
+- `Combobox`: a field for choosing one item from a list too long to scan, with a search box in its
+  panel. It takes the `items` themselves, or a `search` function that finds them. It submits with a
+  form, and `required` stops the form while nothing is chosen.
+- `CheckboxDropdown`: a set of checkboxes folded behind a field-sized button. It opens without
+  JavaScript and stays open while a tick reloads the page's data.
+- The icon `chevronDown`.
+
 ## 0.15.0
 
 ### Changed

@@ -22,7 +22,7 @@ dependency-free subpaths, so a bare import never drags Monaco or tiptap into you
 | Subpath | Contents |
 | --- | --- |
 | `.` | Re-exports `./icon`, `./controls`, `./layout`, `./feedback`, `./data`, `./overlay` |
-| `./controls` | `Button`, `ButtonGroup`, `Field`, `TextInput`, `Textarea`, `Select`, `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `ChipList`, `FileDropzone`, `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, plus `formatBytes`, `fileMatchesAccept`, `toColumnDrafts`, `tabIds` |
+| `./controls` | `Button`, `ButtonGroup`, `Field`, `TextInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `CheckboxDropdown`, `Radio`, `RadioGroup`, `ChipList`, `FileDropzone`, `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, plus `formatBytes`, `fileMatchesAccept`, `toColumnDrafts`, `tabIds` |
 | `./layout` | `PageHeader`, `Stepper` |
 | `./feedback` | `Alert`, `EmptyState`, `PasswordPolicy`, `Toast` |
 | `./data` | `DataTable`, `Th`, `Td`, `Tr`, `RecordCard`, `Badge`, `Chip`, `ChipSummary` |
@@ -71,6 +71,31 @@ of actions, and choosing one closes it. `ContextMenu` is that list at a point, f
 
 All three are drawn in the browser's top layer, above dialogs and outside any `overflow: hidden`.
 Escape closes only the newest one.
+
+## Choosing from a long list
+
+`Combobox` is a field for one item, with a search box in its panel. Pass `items`, or a `search`
+function when a server finds them.
+
+```svelte
+<Combobox
+    label="Owner"
+    name="owner"
+    search={async (text, signal) => {
+        const res = await fetch(`/api/people?q=${encodeURIComponent(text)}`, { signal });
+        if (!res.ok) throw new Error(res.statusText);
+        return res.json(); // [{ id, label, sublabel? }]
+    }}
+    bind:value={ownerId}
+    selectedLabel={ownerName}
+    searchLabel="Search"
+    emptyLabel="No matches"
+    loadingLabel="Searching…"
+    errorLabel="Could not search"
+/>
+```
+
+`CheckboxDropdown` folds a set of checkboxes behind a button that says what is chosen.
 
 ## Rich-text editor content it cannot load
 
