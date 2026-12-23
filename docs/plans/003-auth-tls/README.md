@@ -1,6 +1,7 @@
 # 003: TLS connections in `@aibulat/auth`
 
-**Status:** done on `main`, not released (2026-12-23)
+**Status:** done on `main`; `0.0.13` is **not on npm yet**. Its publish run failed on 2026-12-23, probably
+because of a [bug in `run`](../004-plan-audit/README.md#1-run-reports-success-as-failure), not in `auth`.
 
 ## Goal
 
@@ -40,7 +41,8 @@ There is no mode that encrypts without checking (see decisions).
 - [x] Clear error messages
 - [x] Offline tests
 - [x] TLS database tests on MySQL 8.4 and MariaDB 12.3
-- [ ] Seen passing: CI runs stock MySQL 8.4, without the native-password options
+- [ ] Seen passing: CI runs stock MySQL 8.4, without the native-password options. It passes locally;
+      `ci.yml` has to be started by hand.
 - [x] README, docs site and `CLAUDE.md`
 - [ ] Released
 

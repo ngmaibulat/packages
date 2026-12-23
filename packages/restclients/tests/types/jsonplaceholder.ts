@@ -38,6 +38,14 @@ const _byPost: Promise<TypedResponse<Array<Comment>>> = jp.getCommentsByPost(1);
 const _notAPost: Promise<TypedResponse<Post>> = jp.getUser(1);
 
 
+/* The API sends coordinates as strings. */
+declare const user: User;
+const _lat: string = user.address.geo.lat;
+
+// @ts-expect-error -- not a number
+const _lng: number = user.address.geo.lng;
+
+
 //List options: a bare number and an options object are both accepted
 
 const _byNumber: Promise<TypedResponse<Array<Post>>> = jp.getPosts(5);

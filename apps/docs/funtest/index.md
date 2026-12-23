@@ -45,5 +45,5 @@ rather than as silence.
 
 Every test here talks to the live internet, so `@aibulat/funtest` deliberately declares
 **no `test` script** — that is what keeps the repo's `pnpm run test` hermetic. The suite
-runs under `pnpm run test:live`, and in CI on a nightly schedule that never blocks a
-merge. An API being down is not a bug in this package.
+runs under `pnpm run test:live`, and in CI from a workflow that is started by hand and never blocks
+a merge. An API being down is not a bug in this package.

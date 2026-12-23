@@ -1,10 +1,10 @@
 # 7. `@aibulat/installer` and `@aibulat/ctl-ufw`
 
-**Status:** done on `main`, not released (2026-12-23). `i-ubuntu-mysql` and `c-vim` were run in an
+**Status:** released as `installer@0.0.21` and `ctl-ufw@0.0.9` (2026-12-23). [Audit](../004-plan-audit/README.md). `i-ubuntu-mysql` and `c-vim` were run in an
 Ubuntu 24.04 container with real MySQL and a stand-in `systemctl`. `ctl-ufw` was run there with
 stand-in `ufw` and `apt-get`. **Not tested:** `ctl-ufw` with a real firewall over a real SSH session.
 
-Both were tested with **stand-in** `apt`, `ufw`, `systemctl` and `mysql` commands, not on a real
+The findings below come from tests with **stand-in** `apt`, `ufw`, `systemctl` and `mysql` commands, not on a real
 Ubuntu server.
 
 ## Findings: installer

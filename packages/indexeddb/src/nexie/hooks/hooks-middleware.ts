@@ -31,6 +31,8 @@ import type { IndexableType, TableSchema } from '../types/schema.ts';
  */
 
 export interface TableHooks {
+    /** Without a subscriber: the event itself, as `hook.creating` is. */
+    (eventName: 'creating' | 'reading' | 'updating' | 'deleting'): NexieEvent;
     (
         eventName: 'creating',
         subscriber: (
@@ -82,10 +84,11 @@ export function getTableHooks(schema: TableSchema): TableHooks {
 
     const hooks = function (
         eventName: 'creating' | 'reading' | 'updating' | 'deleting',
-        subscriber: (...args: any[]) => any,
+        subscriber?: (...args: any[]) => any,
     ) {
         const event = hooks[eventName];
         if (!event) throw new TypeError(`Unknown hook: ${eventName}`);
+        if (!subscriber) return event;
         event.subscribe(subscriber);
         return hooks;
     } as unknown as TableHooks;

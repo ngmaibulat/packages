@@ -228,6 +228,15 @@ async function regenerate(parsed: {
 
     writeTree(parsed.dir, files);
 
+    //an app from before environments were remembered
+    if (!usualEnv && spec.env) {
+        const file = path.join(parsed.dir, "package.json");
+        const source = fs.readFileSync(file, "utf8");
+        const indent = /^[ \t]+(?=")/m.exec(source)?.[0] ?? "    ";
+        pkg.tsreact.env = spec.env;
+        fs.writeFileSync(file, JSON.stringify(pkg, null, indent) + "\n");
+    }
+
     console.log(
         chalk.greenBright(`\nRegenerated ${Object.keys(files).length} file(s) from ${recorded}/\n`),
     );

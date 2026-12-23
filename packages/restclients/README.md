@@ -237,8 +237,8 @@ sources directly via native type stripping. Consumers only need Node 20, since
 what ships in `dist` is plain JavaScript.
 
 The offline suite proves each client sends what it means to send. It cannot
-notice when an upstream API renames a field, so `pnpm run test:live` exists and
-runs nightly in CI, where it is allowed to fail without blocking anything.
+notice when an upstream API renames a field, so `pnpm run test:live` exists. In
+CI it is started by hand, and is allowed to fail without blocking anything.
 
 ---
 

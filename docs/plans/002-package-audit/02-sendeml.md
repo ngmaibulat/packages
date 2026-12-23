@@ -1,6 +1,6 @@
 # 2. `@aibulat/sendeml`
 
-**Status:** done on `main`, not released (2026-12-23).
+**Status:** released as `sendeml@0.0.11` (2026-12-23). [Audit](../004-plan-audit/README.md).
 
 Also fixed: `hsenddir` treated a message as fully sent when the server refused some of its recipients,
 one unreadable queue file stopped the whole run, and `--max 0` sent everything.
@@ -26,7 +26,7 @@ Tested against a local fake SMTP server. Paths are relative to `packages/sendeml
 
 ## Work, in order
 
-1. **`hsenddir` (done on `main`, not released):** check `--moveDest` first, move only after a successful send, print failures,
+1. **`hsenddir` (done):** check `--moveDest` first, move only after a successful send, print failures,
    and exit 1 if any failed. If a sent message cannot be moved, **stop**: carrying on risks
    duplicates on the next run.
 2. **Exit codes:** `send` and `senddir` exit 1 on failure, with the reason on stderr.

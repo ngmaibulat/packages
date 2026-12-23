@@ -5,6 +5,13 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## Unreleased
+
+### Fixed
+
+- `RichTextEditor`: undo and redo could bring back the temporary `blob:` link of an image after its
+  upload had finished, and save it.
+
 ## 0.14.0
 
 ### Changed

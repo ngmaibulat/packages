@@ -1,6 +1,6 @@
 # 10. `create-tsreact`
 
-**Status:** done on `main`, not released (2026-12-23). drizzle-kit 0.31.11 reads `.env` and not
+**Status:** released as `create-tsreact@0.0.34` (2026-12-23). [Audit](../004-plan-audit/README.md). drizzle-kit 0.31.11 reads `.env` and not
 `.env.local`, so the advice in finding 11 was indeed wrong.
 
 Paths are relative to `packages/create-tsreact/src/`. No overwriting of user files or shell injection

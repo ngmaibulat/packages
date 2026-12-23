@@ -137,19 +137,64 @@ suite('Nexie: populate and upgrades', () => {
 });
 
 suite('Nexie: transactions', () => {
-    test('a foreign await after a write is a ForeignAwaitError', async () => {
-        const db = friendsDb();
-        await db.open();
-        const result = await settled(
-            db.transaction('rw', db.friends, async () => {
-                await db.friends.add({ name: 'Ann', age: 1 });
-                await tick();
-                await db.friends.count();
-            }),
-        );
-        assert.equal(result, 'ForeignAwaitError');
-        await dispose(db);
+    // Dexie creates the table when it opens the database.
+    test('a query on a table that is not on disk rejects', async () => {
+        const name = freshName('gone');
+        const newer = new Nexie(name);
+        newer.version(2).stores({ people: 'id' });
+        await newer.open();
+        newer.close();
+        const older = new Nexie(name);
+        older.version(1).stores({ people: 'id', gone: 'id' });
+        await older.open();
+        // It used to throw here, before there was a promise to catch.
+        const query = older.table('gone').count();
+        assert.equal(await settled(query), 'NotFoundError');
+        await dispose(older);
     });
+
+    const foreign: Record<string, () => Promise<unknown>> = {
+        'a timer': () => tick(),
+        'a timer of 0 ms': () => tick(0),
+        'a chain of native promises': async () => {
+            for (let i = 0; i < 50; i++) await Promise.resolve();
+        },
+    };
+    for (const [title, wait] of Object.entries(foreign)) {
+        test(`a foreign await after a write is a ForeignAwaitError: ${title}`, async () => {
+            const db = friendsDb();
+            await db.open();
+            const result = await settled(
+                db.transaction('rw', db.friends, async () => {
+                    await db.friends.add({ name: 'Ann', age: 1 });
+                    await wait();
+                    await db.friends.count();
+                }),
+            );
+            assert.equal(result, 'ForeignAwaitError');
+            await dispose(db);
+        });
+    }
+
+    // Too short to end the transaction, but the scope is lost all the same.
+    for (const [title, wait] of Object.entries({
+        'a resolved promise': () => Promise.resolve(),
+        'an async function': async () => {},
+    })) {
+        test(`a foreign await after a write is a ForeignAwaitError: ${title}`, async () => {
+            const db = friendsDb();
+            await db.open();
+            const result = await settled(
+                db.transaction('rw', db.friends, async () => {
+                    await db.friends.add({ name: 'Ann', age: 1 });
+                    await wait();
+                    await db.friends.count();
+                }),
+            );
+            assert.equal(result, 'ForeignAwaitError');
+            await dispose(db);
+        });
+    }
 
     test('a write inside a locked operation does not deadlock', async () => {
         const db = friendsDb();

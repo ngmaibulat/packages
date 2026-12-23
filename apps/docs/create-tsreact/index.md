@@ -73,7 +73,13 @@ that base URL, the command stops, writes nothing and tells you what to change.
 The environment you generated with is remembered.
 
 Bearer tokens in the collection are used for sampling and never written into the
-client. A variable the collection does not define is read from the environment.
+client. Neither is a header whose value comes from a variable, or whose name suggests
+a secret, such as `X-API-Key`; a comment in the client names it. Add the ones you need
+to `headers` in `config.ts`. What you put there reaches the browser.
+
+A variable the collection does not define is read from the environment. The app gets a
+copy of the collection in `api/`, with the values of all variables that are not marked
+as secret in Bruno, so mark API keys as secret before you commit it.
 
 ## Notes
 

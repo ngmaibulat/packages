@@ -58,6 +58,8 @@ deliberately still outside.
   callouts, resizable images, `@`-mentions, emoji, slash menu), with its labels
   overridable via `./richtext/labels`. For a shared (Yjs) document pass the Collaboration
   extension in `extensions` and set `collaboration`; `editable={false}` shows it read-only.
+  `ariaLabel` names the text box for screen readers. If `value` holds content the editor has no
+  extension for, it shows an error, stays read-only and calls `onContentError(error)`.
   The kit does not depend on Yjs: the app brings `yjs` and `@tiptap/extension-collaboration`
   at the same tiptap version as the kit.
 - **`./richtext`** — the framework-agnostic half of the same kit: `buildRichtextExtensions`

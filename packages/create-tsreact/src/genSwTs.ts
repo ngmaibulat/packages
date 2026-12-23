@@ -34,7 +34,8 @@ const ASSETS = [
 ];
 
 function fetchAndCache(req: Request) {
-    return fetch(req).then((res) => {
+    //no-cache still allows a 304, but asks the server
+    return fetch(req, { cache: "no-cache" }).then((res) => {
         //an error page must not stay around once the server is well again
         if (res.ok) {
             //the body can only be read once, so cache a copy and return the original
@@ -49,7 +50,11 @@ self.addEventListener("install", (e) => {
     e.waitUntil(
         caches
             .open(SHELL)
-            .then((cache) => cache.addAll(ASSETS))
+            //past the browser's http cache, which may still hold the files of the
+            //previous build
+            .then((cache) =>
+                cache.addAll(ASSETS.map((url) => new Request(url, { cache: "reload" }))),
+            )
             .then(() => self.skipWaiting()),
     );
 });

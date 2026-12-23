@@ -222,8 +222,8 @@ async function writeBodyToFile(response: Response, destination: string, ctx: Ren
         process.off(signal, interrupted);
         process.kill(process.pid, signal);
     };
-    process.on('SIGINT', interrupted);
-    process.on('SIGTERM', interrupted);
+    const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+    for (const signal of signals) process.on(signal, interrupted);
 
     try {
         const mode = existing === undefined ? 0o666 : existing.mode & 0o777;
@@ -237,8 +237,7 @@ async function writeBodyToFile(response: Response, destination: string, ctx: Ren
         const code = (err as NodeJS.ErrnoException).code ?? 'unknown';
         throw new CliError(EXIT.ERROR, `cannot write '${destination}': ${code}`);
     } finally {
-        process.off('SIGINT', interrupted);
-        process.off('SIGTERM', interrupted);
+        for (const signal of signals) process.off(signal, interrupted);
         if (showProgress) ctx.stderr.write('\n');
     }
 }

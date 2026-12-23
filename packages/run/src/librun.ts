@@ -25,6 +25,23 @@ export function warn(what: string, error: unknown) {
     console.error(`run: ${what}: ${(error as Error).message}`);
 }
 
+/** What is running now, for the listener below. */
+const running = new Set<VT>();
+let watchingStdout = false;
+
+/**
+ * `run yes | head`: nobody is reading any more. The listener stays for good,
+ * because the error can also arrive after the command has ended, and there is
+ * only one, however many commands are run: each would keep its output in memory.
+ */
+function watchStdout() {
+    if (watchingStdout) return;
+    watchingStdout = true;
+    process.stdout.on("error", () => {
+        for (const vt of running) vt.kill("SIGPIPE");
+    });
+}
+
 /** The log is written as the output arrives, so a crash loses nothing. */
 function openLog(logPath: string | null) {
     let fd = -1;
@@ -80,10 +97,8 @@ export async function runVT(
         vt.kill(signal);
     };
     const onResize = () => vt.resize(stdout.columns, stdout.rows);
-    // `run yes | head`: nobody is reading any more. Stays installed, because the
-    // error can also arrive after the command has ended.
-    stdout.on("error", () => vt.kill("SIGPIPE"));
-
+    watchStdout();
+    running.add(vt);
     for (const signal of SIGNALS) process.on(signal, onSignal);
     stdout.on("resize", onResize);
 
@@ -112,6 +127,7 @@ export async function runVT(
 
         return { rc: vt.exitCode, output, interrupted };
     } finally {
+        running.delete(vt);
         stdin?.detach();
         log.close();
         for (const signal of SIGNALS) process.off(signal, onSignal);

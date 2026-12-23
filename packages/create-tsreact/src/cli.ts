@@ -220,7 +220,7 @@ export function recordedTemplate(dir: string): Template | undefined {
 }
 
 //the environment the client was generated with, so that "api:gen" does not
-//have to ask again. Absent for apps scaffolded before 0.0.33.
+//have to ask again. Absent for apps scaffolded before 0.0.34.
 export function recordedEnv(dir: string) {
     return marker(dir, "env");
 }

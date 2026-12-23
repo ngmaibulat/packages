@@ -63,7 +63,14 @@ export async function readDocument(input: string): Promise<unknown> {
         throw new CliError(`input file ${input} does not exist`);
     }
 
-    const text = await fs.readFile(input, "utf8");
+    let text: string;
+
+    try {
+        text = await fs.readFile(input, "utf8");
+    } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        throw new CliError(`could not read ${input}: ${reason}`);
+    }
 
     let doc: unknown;
 
@@ -175,29 +182,34 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
         throw new CliError(`could not convert ${input} to JSON: ${reason}`, 2);
     }
 
-    await fs.mkdir(outDir, { recursive: true });
-
     const specFile = `${path.parse(input).name}.json`;
     const title = documentTitle(doc, input);
     const written: string[] = [];
 
-    await fs.copyFile(scalarBundle(), path.join(outDir, BUNDLE_NAME));
-    written.push(BUNDLE_NAME);
+    try {
+        await fs.mkdir(outDir, { recursive: true });
 
-    await fs.writeFile(path.join(outDir, "index.html"), indexHtml(title));
-    written.push("index.html");
+        await fs.copyFile(scalarBundle(), path.join(outDir, BUNDLE_NAME));
+        written.push(BUNDLE_NAME);
 
-    await fs.writeFile(
-        path.join(outDir, "scalar-initializer.js"),
-        scalarInitializer({ specFile, fonts })
-    );
-    written.push("scalar-initializer.js");
+        await fs.writeFile(path.join(outDir, "index.html"), indexHtml(title));
+        written.push("index.html");
 
-    await fs.writeFile(
-        path.join(outDir, specFile),
-        `${json}\n`
-    );
-    written.push(specFile);
+        await fs.writeFile(
+            path.join(outDir, "scalar-initializer.js"),
+            scalarInitializer({ specFile, fonts })
+        );
+        written.push("scalar-initializer.js");
+
+        await fs.writeFile(
+            path.join(outDir, specFile),
+            `${json}\n`
+        );
+        written.push(specFile);
+    } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        throw new CliError(`could not write to ${outDir}: ${reason}`);
+    }
 
     return { outDir, specFile, title, written, warnings: findProblems(doc) };
 }

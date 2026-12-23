@@ -62,6 +62,26 @@ test("hsenddir moves only the messages that were accepted", async (t) => {
     assert.equal(code, 1);
 });
 
+test("hsenddir keeps a message when the connection is lost while sending it", async (t) => {
+    const server = await smtpServer(t);
+    const { dir, ls } = await setup(t, ["ann", "drop"]);
+    const { code } = await hsenddir(dir, server.port, "moved");
+
+    assert.equal(code, 1);
+    assert.deepEqual(await ls("queue"), ["drop"]);
+    assert.deepEqual(await ls("moved"), ["ann"]);
+});
+
+test("hsenddir refuses to move into the queue itself", async (t) => {
+    const server = await smtpServer(t);
+    const { dir, ls } = await setup(t, ["ann"]);
+    const { code } = await hsenddir(dir, server.port, "./moved/../queue");
+
+    assert.equal(code, 2);
+    assert.equal(server.delivered(), 0);
+    assert.deepEqual(await ls("queue"), ["ann"]);
+});
+
 test("hsenddir exits 0 when everything was sent", async (t) => {
     const server = await smtpServer(t);
     const { dir, ls } = await setup(t, ["ann"]);

@@ -1,6 +1,6 @@
 # 1. `@aibulat/indexeddb`: Nexie
 
-**Status:** done on `main`, not released (2026-12-23). All findings reproduced and are fixed.
+**Status:** released as `indexeddb@0.2.0` and `indexeddb-impl@0.2.0` (2026-12-23). [Audit](../004-plan-audit/README.md). All findings reproduced and are fixed.
 
 Found on the way, by the random comparison with Dexie: `a.limit(2).or(b)` ignored the limit, and an
 async `populate` subscriber that threw was ignored like an upgrader. Both are fixed. The tests also ran

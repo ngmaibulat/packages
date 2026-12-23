@@ -323,6 +323,73 @@ describe('RichTextEditor', () => {
 		expect(saved).not.toContain('"uploading":true');
 	});
 
+	it('never brings the temporary URL back with undo or redo', async () => {
+		URL.createObjectURL = () => 'blob:temp';
+		URL.revokeObjectURL = () => {};
+		const onChange = vi.fn();
+		const press = async (title: string) => {
+			find(`button[title="${title}"]`).click();
+			flushSync();
+			await tick();
+			flushSync();
+		};
+		const images = () =>
+			[...document.querySelectorAll<HTMLImageElement>('.rt-image-wrap img')].map((img) => [
+				img.getAttribute('src'),
+				img.getAttribute('width')
+			]);
+		const pick = (input: HTMLInputElement) => {
+			const files = [new File(['x'], 'x.png', { type: 'image/png' })];
+			Object.defineProperty(input, 'files', { value: files, configurable: true });
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+		};
+
+		let finish: (result: { id: string; url: string }) => void = () => {};
+		const uploadImage = () => new Promise<{ id: string; url: string }>((r) => (finish = r));
+		show(RichTextEditor, { value: '', onChange, uploadImage });
+
+		// Resized during the upload, and the resize undone after it.
+		pick(find<HTMLInputElement>('input[type=file]'));
+		// Changes within half a second are one undo step; this has to be two.
+		await new Promise((resolve) => setTimeout(resolve, 600));
+		drag();
+		finish({ id: '1', url: '/real.png' });
+		await vi.waitFor(() => expect(images()).toEqual([['/real.png', '90']]));
+		await press('Undo');
+		expect(images()).toEqual([['/real.png', null]]);
+		expect(onChange.mock.lastCall![0]).not.toContain('blob:');
+		await press('Redo');
+		expect(images()).toEqual([['/real.png', '90']]);
+		expect(onChange.mock.lastCall![0]).not.toContain('blob:');
+	});
+
+	it('uses the real URL when an image comes back after its upload ended', async () => {
+		URL.createObjectURL = () => 'blob:temp';
+		URL.revokeObjectURL = () => {};
+		const onChange = vi.fn();
+		let finish: (result: { id: string; url: string }) => void = () => {};
+		const uploadImage = () => new Promise<{ id: string; url: string }>((r) => (finish = r));
+		show(RichTextEditor, { value: '', onChange, uploadImage });
+
+		const input = find<HTMLInputElement>('input[type=file]');
+		const files = [new File(['x'], 'x.png', { type: 'image/png' })];
+		Object.defineProperty(input, 'files', { value: files });
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		await tick();
+		flushSync();
+		find('button[title="Undo"]').click();
+		expect(document.querySelector('.rt-image-wrap')).toBeNull();
+		finish({ id: '1', url: '/real.png' });
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		flushSync();
+		find('button[title="Redo"]').click();
+		await vi.waitFor(() =>
+			expect(find('.rt-image-wrap img').getAttribute('src')).toBe('/real.png')
+		);
+		expect(onChange.mock.lastCall![0]).not.toContain('blob:');
+		expect(onChange.mock.lastCall![0]).not.toContain('"uploading":true');
+	});
+
 	it('does not resize an image while read-only', () => {
 		const onChange = vi.fn();
 		show(RichTextEditor, { value: image, onChange, editable: false });

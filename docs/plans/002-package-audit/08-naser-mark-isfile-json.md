@@ -1,6 +1,6 @@
 # 8. `naser`, `mark`, `isfile`, `json`
 
-**Status:** done on `main`, not released (2026-12-23).
+**Status:** released as `naser@0.0.11`, `mark@0.0.7`, `isfile@0.0.9` and `json@0.0.13` (2026-12-23). [Audit](../004-plan-audit/README.md).
 
 Small packages. Only `naser` has an important problem.
 

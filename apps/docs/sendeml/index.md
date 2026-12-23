@@ -78,7 +78,8 @@ the source directory, so an interrupted run resumes rather than double-sending.
 | `2` | Nothing was tried: a file or directory is missing, or an option is wrong |
 
 `senddir` and `hsenddir` move a message only once the server has accepted it. If a sent message cannot
-be moved they stop, because the next run would send it again. If the server takes a message for some
+be moved they stop, because the next run would send it again. A file of the same name in the target
+directory is kept, and the new one gets a number. If the server takes a message for some
 recipients and refuses others, it is moved and the refused addresses are printed.
 
 ## Status

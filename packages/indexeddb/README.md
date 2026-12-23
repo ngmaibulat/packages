@@ -17,7 +17,7 @@ IndexedDB with usability. One package, **two APIs** — install it once and impo
 | **Import**          | `@aibulat/indexeddb`                                                             | `@aibulat/indexeddb/nexie`                                                            |
 | **Shape**           | `openDB()`, object stores, transactions, cursors                                 | `new Nexie()`, schema DSL, query builder                                              |
 | **Mental model**    | raw IndexedDB, with promises and types                                           | a small ORM over IndexedDB                                                            |
-| **Size**            | ~1.9 kB brotli'd                                                                 | ~124 kB unminified                                                                    |
+| **Size**            | ~1.9 kB brotli'd                                                                 | ~162 kB unminified                                                                    |
 | **Transactions**    | native — they auto-commit if you `await` anything else                           | join automatically across `await`                                                     |
 | **Reactive queries**| —                                                                                | `liveQuery`                                                                           |
 | **Coming from**     | `idb` — it is a superset, nothing to change                                      | `dexie` — migration is a rename                                                       |
@@ -666,7 +666,7 @@ await db.friends.add({ name: 'Alice', age: 30 });
 const grownups = await db.friends.where('age').above(25).toArray();
 ```
 
-The two entries are **disjoint**: nothing under `nexie` imports the low-level entry, so `dist/index.js` is unchanged by its existence and importing one never pulls in the other. `dist/nexie.js` is around 124 kB unminified; the ~1.9 kB figure at the top of this file is the `.` entry and stays true.
+The two entries are **disjoint**: nothing under `nexie` imports the low-level entry, so `dist/index.js` is unchanged by its existence and importing one never pulls in the other. `dist/nexie.js` is around 162 kB unminified; the ~1.9 kB figure at the top of this file is the `.` entry and stays true.
 
 ## Coming from Dexie
 
@@ -851,7 +851,7 @@ The querier runs in a zone that records every read it makes, down to the key ran
 Two things to know:
 
 - The same zone rule applies: **await only Nexie promises inside a querier**, or the reads after that point go unrecorded and the query stops re-running for them.
-- Invalidation is exact on primary keys, and on secondary indexes for `add`, `put` and `delete` — a `put` reads the record it displaces, so a query watching the *old* value of a renamed field is woken too. That read happens only while something is subscribed, so an application with no `liveQuery` pays nothing for it. Range deletes are the one case still widened to the whole index, since being precise there would mean reading an unbounded number of records. The approximation is one-directional by design: it re-runs a query that need not have re-run, never the reverse.
+- Invalidation is exact on primary keys, and on secondary indexes for `add`, `put` and `delete` — a `put` reads the record it displaces, so a query watching the *old* value of a renamed field is woken too. That read happens only while something is subscribed, so an application with no `liveQuery` pays nothing for it. Two cases are still widened to the whole index: range deletes, since being precise there would mean reading an unbounded number of records, and writes with a generated key, for indexes that contain that key. The approximation is one-directional by design: it re-runs a query that need not have re-run, never the reverse.
 
 ## Hooks, events and middleware
 
@@ -945,12 +945,13 @@ The API surface is complete, with two deliberate exceptions:
 
 Two things are shaped differently rather than missing: `Nexie.vip(fn)` is a function rather than a property, and long-stack support is replaced by `Nexie.debug`, which asserts the engine's own invariant instead of rewriting stack traces.
 
-Four things behave differently because Dexie's answer looked like a bug:
+Five things behave differently, most of them because Dexie's answer looked like a bug:
 
 - After an `or()`, a record that both sides match counts once towards `offset()` and `limit()`; Dexie counts it twice. `offset(a).and(f).offset(b)` skips `a` and then `b` records.
 - An async `on('populate')` subscriber that throws fails the open, and no database is left behind. Dexie opens the half-populated database.
 - `close()` cancels an `open()` that is under way, and an `open()` straight after it works. In Dexie that second one is rejected too.
 - An older declared version opens a newer database, as in Dexie, but `db.verno` then reports the version on disk.
+- A table that is declared but missing from the database on disk stays missing, and queries on it reject with `NotFoundError`. Dexie creates it when it opens the database. Declare a new version to add a table.
 
 Two things are stricter than Dexie, on purpose: awaiting a foreign promise inside a scope is a `ForeignAwaitError` rather than a silently opened second transaction, and an unhandled rejection outside any scope is reported (see [Transactions](#transactions)) rather than dropped.
 
@@ -966,7 +967,7 @@ pnpm run test        # node:test against @aibulat/indexeddb-impl
 pnpm run test:bun    # the same suite under Bun, and the totals must match
 ```
 
-The suite is 556 tests over `node:test`, run against the sibling [`@aibulat/indexeddb-impl`](../indexeddb-impl) rather than a real browser, so it needs no web server and runs in CI. That package has to be **built** first — the exports map resolves into its `dist/`, and a fresh checkout has none. Some of the assertions are compile-time `typeAssert<IsExact<…>>` checks from `conditional-type-checks`; those fail `typecheck`, not `test`.
+The suite is 570 tests over `node:test`, run against the sibling [`@aibulat/indexeddb-impl`](../indexeddb-impl) rather than a real browser, so it needs no web server and runs in CI. That package has to be **built** first — the exports map resolves into its `dist/`, and a fresh checkout has none. Some of the assertions are compile-time `typeAssert<IsExact<…>>` checks from `conditional-type-checks`; those fail `typecheck`, not `test`.
 
 It must report **identical totals under Node and Bun**. That is not ceremony: Nexie's transaction zone rests on the normative ordering of `Await` and promise-resolve-thenable jobs, and Bun is JSC where Node is V8. A divergence there is a bug in the design rather than a runtime quirk, which is why there are no per-runtime expectations to absorb one.
 

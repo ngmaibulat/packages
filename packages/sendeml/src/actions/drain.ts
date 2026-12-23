@@ -1,6 +1,6 @@
-import path from "node:path";
+import fs from "node:fs/promises";
 
-import { isDir, lsDir, moveFile } from "../utils/dir.js";
+import { isDir, lsDir, moveInto } from "../utils/dir.js";
 import type { hsendDirOptions } from "../types.js";
 
 export type SendResult = {
@@ -25,6 +25,13 @@ export async function drainDir(options: hsendDirOptions, send: (file: string) =>
     // moved stays where it is, and the next run would send it again.
     if (!(await isDir(options.moveDest))) {
         console.error(`Move dir not found: ${options.moveDest}`);
+        process.exitCode = 2;
+        return;
+    }
+
+    // Everything would stay in the queue and be sent again by the next run.
+    if ((await fs.realpath(options.dir)) === (await fs.realpath(options.moveDest))) {
+        console.error(`Move dir must not be the dir that is sent: ${options.moveDest}`);
         process.exitCode = 2;
         return;
     }
@@ -58,9 +65,7 @@ export async function drainDir(options: hsendDirOptions, send: (file: string) =>
             process.exitCode = 1;
         }
 
-        const newPath = path.resolve(options.moveDest, path.basename(file));
-
-        if (!(await moveFile(file, newPath))) {
+        if (!(await moveInto(file, options.moveDest))) {
             // Stop here. Whatever broke this move is likely to break the next
             // one too, and every sent-but-unmoved message is a future duplicate.
             console.error(`Sent, but could not move file: ${file}`);

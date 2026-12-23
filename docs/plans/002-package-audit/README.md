@@ -1,6 +1,7 @@
 # 002: Fix the package audit findings
 
-**Status:** done on `main`, released together (2026-12-23). Each plan file has its own status.
+**Status:** released (2026-12-23). A [recheck](../004-plan-audit/README.md) the same day found a few
+gaps, one of them serious: `run` can report a successful command as failed.
 
 All 19 packages were audited on 2026-12-22 with Node 26.13.1, against the code published that
 day. Typecheck, lint and every offline test passed at the time, so none of this shows up in CI.
@@ -15,7 +16,7 @@ day. Typecheck, lint and every offline test passed at the time, so none of this 
 | 4 | [run](04-run.md) | Failed commands exit 0; crashes on any command containing `/` |
 | 5 | [mk-swagger-ui](05-mk-swagger-ui.md) | `clean` deletes folders it did not create |
 | 6 | [http](06-http.md) | Shows passwords, forwards API keys, destroys files |
-| 7 | [auth](../001-auth-repair/README.md) | Wrong password exits 0; hangs (separate plan; fixed on `main`, not released) |
+| 7 | [auth](../001-auth-repair/README.md) | Wrong password exits 0; hangs (separate plan; released as `0.0.12`) |
 | 8 | [installer and ctl-ufw](07-installer-ctl-ufw.md) | Wrong database password; firewall setup hangs |
 | 9 | [naser, mark, isfile, json](08-naser-mark-isfile-json.md) | Unescaped HTML |
 | 10 | [fs and watch-dir-count](09-fs-watch-dir-count.md) | Wrong dates, crashes, runaway loop |

@@ -53,6 +53,17 @@ dependency-free subpaths, so a bare import never drags Monaco or tiptap into you
 <Button variant="primary" onclick={save}>Save</Button>
 ```
 
+## Rich-text editor content it cannot load
+
+If `value` holds content that `RichTextEditor` has no extension for, it shows an error and stays
+read-only, because an edit would save an empty document over it. Pass `onContentError` to be told:
+
+```svelte
+<RichTextEditor value={doc} onChange={save} ariaLabel="Description" onContentError={(error) => report(error)} />
+```
+
+`ariaLabel` names the text box for screen readers and defaults to `labels.editor`.
+
 ## Monaco and tiptap never co-load
 
 That is the whole reason `./editor` and `./richtext-editor` are separate subpaths rather than

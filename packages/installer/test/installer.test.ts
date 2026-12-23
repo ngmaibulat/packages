@@ -11,6 +11,7 @@ import {
     outputFiles,
     writePrivate,
 } from "../src/utils";
+import { deploy, type System } from "../src/deploy";
 import { replaceRuntime } from "../src/vim";
 
 function tmp(t: { after(fn: () => void): void }) {
@@ -18,6 +19,74 @@ function tmp(t: { after(fn: () => void): void }) {
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     return dir;
 }
+
+/** A stand-in for the machine, which writes down what is done to it. */
+function machine(state: { server?: boolean; users?: string | null; fails?: RegExp }) {
+    const calls: string[] = [];
+    const system: System = {
+        hasServer: async () => state.server ?? false,
+        install: async () => void calls.push("install"),
+        query: async () => (state.users === undefined ? "" : state.users),
+        execute: async (sql) => {
+            calls.push(sql.includes("create user") ? "create" : sql);
+            if (state.fails?.test(sql)) throw new Error("lost connection");
+        },
+    };
+    return { calls, system };
+}
+
+test("a new machine gets MySQL, the users and the files", async (t) => {
+    const dir = tmp(t);
+    const { calls, system } = machine({});
+    assert.deepEqual(await deploy(system, "app", dir), ["root.env", "appro.env", "apprw.env", "db.js"]);
+    assert.deepEqual(calls, ["install", "create"]);
+    assert.equal(fs.readdirSync(dir).length, 4);
+});
+
+test("a fresh server that is already installed is used as it is", async (t) => {
+    const { calls, system } = machine({ server: true });
+    await deploy(system, "app", tmp(t));
+    assert.deepEqual(calls, ["create"]);
+});
+
+test("a server that is already set up is not touched", async (t) => {
+    for (const users of [null, "appro\n"]) {
+        const dir = tmp(t);
+        const { calls, system } = machine({ server: true, users });
+        await assert.rejects(deploy(system, "app", dir), /already set up.*Nothing was changed/);
+        assert.deepEqual(calls, []);
+        assert.deepEqual(fs.readdirSync(dir), []);
+    }
+});
+
+test("files of an earlier run stop it before anything happens", async (t) => {
+    const dir = tmp(t);
+    fs.writeFileSync(path.join(dir, "root.env"), "old");
+    const { calls, system } = machine({});
+    await assert.rejects(deploy(system, "app", dir), /Already here.*root\.env/);
+    assert.deepEqual(calls, []);
+    assert.equal(fs.readFileSync(path.join(dir, "root.env"), "utf8"), "old");
+});
+
+test("after a failure it can be run again", async (t) => {
+    const dir = tmp(t);
+    const { calls, system } = machine({ fails: /create user/ });
+    await assert.rejects(deploy(system, "app", dir), /lost connection.*can be run again/s);
+    assert.deepEqual(calls, ["install", "create", "drop user if exists appro, apprw;"]);
+    assert.deepEqual(fs.readdirSync(dir), []);
+});
+
+test("the passwords are kept when they may already be in use", async (t) => {
+    const dir = tmp(t);
+    const { system } = machine({ fails: /./ });
+    await assert.rejects(deploy(system, "app", dir), /Keep root\.env/);
+    assert.equal(fs.readdirSync(dir).length, 4);
+});
+
+test("passwords do not come from Math.random", (t) => {
+    t.mock.method(Math, "random", () => 0.5);
+    assert.notEqual(genPassword(12), genPassword(12));
+});
 
 test("passwords have the asked length and need no quoting", () => {
     const passwords = Array.from({ length: 200 }, () => genPassword(12));

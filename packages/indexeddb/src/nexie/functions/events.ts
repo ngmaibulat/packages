@@ -65,6 +65,8 @@ export interface EventTypeSpec {
 }
 
 export interface NexieEventSet {
+    /** Without a subscriber: the event itself, as `on.ready` is. */
+    (eventName: string): NexieEvent;
     (
         eventName: string,
         subscriber: (...args: any[]) => any,
@@ -86,13 +88,14 @@ export function Events(ctx?: unknown): NexieEventSet {
 
     const on = function (
         eventName: string,
-        subscriber: (...args: any[]) => any,
+        subscriber?: (...args: any[]) => any,
         ...rest: unknown[]
     ) {
         const event = events[eventName];
         if (!event) {
             throw new TypeError(`Unknown event type: ${eventName}`);
         }
+        if (!subscriber) return event;
         event.subscribe(subscriber, ...rest);
         return ctx;
     } as NexieEventSet;

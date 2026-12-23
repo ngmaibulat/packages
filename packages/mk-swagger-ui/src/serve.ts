@@ -29,6 +29,23 @@ export interface ServeOptions {
     host?: string;
 }
 
+function listen(server: http.Server, port: number, host: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        server.once("error", (err: NodeJS.ErrnoException) => {
+            const reason = err.code === "EADDRINUSE" ? "the port is in use" : err.message;
+            reject(new CliError(`could not listen on ${host}:${port}: ${reason}`));
+        });
+        server.listen(port, host, resolve);
+    });
+}
+
+/** Rejects if `serve` could not listen there, to find out before building. */
+export async function checkPort(port: number, host = "127.0.0.1"): Promise<void> {
+    const server = http.createServer();
+    await listen(server, port, host);
+    await new Promise((resolve) => server.close(resolve));
+}
+
 /** Resolves once the server is listening. */
 export async function serve(options: ServeOptions): Promise<http.Server> {
     const { root, port = 3000, host = "127.0.0.1" } = options;
@@ -41,13 +58,7 @@ export async function serve(options: ServeOptions): Promise<http.Server> {
         });
     });
 
-    await new Promise<void>((resolve, reject) => {
-        server.once("error", (err: NodeJS.ErrnoException) => {
-            const reason = err.code === "EADDRINUSE" ? "the port is in use" : err.message;
-            reject(new CliError(`could not listen on ${host}:${port}: ${reason}`));
-        });
-        server.listen(port, host, resolve);
-    });
+    await listen(server, port, host);
 
     console.log(`Serving ${rootDir} on http://${host}:${port}`);
     console.log("Press Ctrl+C to stop");

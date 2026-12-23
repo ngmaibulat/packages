@@ -1,6 +1,6 @@
 # 11. `@aibulat/restclients` and `@aibulat/funtest`
 
-**Status:** done on `main`, not released (2026-12-23). GitHub's docs confirm `order` for all three
+**Status:** released as `restclients@5.1.0` and `funtest@0.0.21` (2026-12-23). [Audit](../004-plan-audit/README.md). GitHub's docs confirm `order` for all three
 search endpoints; `direction` is not a parameter there.
 
 Smaller bugs only. The public APIs were not called.

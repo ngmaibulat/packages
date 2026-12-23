@@ -53,10 +53,34 @@ async function readConfig(): Promise<LogCfg> {
         return { name: 'wdc', level: 'warn' }
     }
 
+    let config: unknown
+
     try {
-        return await readJson<LogCfg>(CONFIG_FILE)
+        config = await readJson(CONFIG_FILE)
     } catch (err: any) {
         throw new ConfigError(`${CONFIG_FILE}: ${err.message}`)
+    }
+
+    if (typeof config !== 'object' || config === null || Array.isArray(config)) {
+        throw new ConfigError(`${CONFIG_FILE}: must contain an object`)
+    }
+
+    return config
+}
+
+/** The file or the terminal a stream writes to. */
+function open(path: string | undefined) {
+    if (!path) {
+        return pino.destination({ dest: 1, sync: true })
+    }
+
+    try {
+        // mkdir is deliberately new behaviour. bunyan died with ENOENT when the
+        // directory named in `path` did not exist, which is why the README used
+        // to open with `mkdir log`.
+        return pino.destination({ dest: path, mkdir: true, sync: true })
+    } catch (err: any) {
+        throw new ConfigError(`${CONFIG_FILE}: cannot write to ${path}: ${err.message}`)
     }
 }
 
@@ -78,12 +102,7 @@ export async function createLogger(): Promise<MailLogger> {
 
         return {
             level: toLevel(s.level, defaultLevel),
-            // mkdir is deliberately new behaviour. bunyan died with ENOENT when the
-            // directory named in `path` did not exist, which is why the README used
-            // to open with `mkdir log`.
-            stream: s.path
-                ? pino.destination({ dest: s.path, mkdir: true, sync: true })
-                : pino.destination({ dest: 1, sync: true }),
+            stream: open(s.path),
         }
     })
 

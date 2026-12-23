@@ -57,6 +57,14 @@ async function people(lib: Lib, name: string, stores = 'id, name, age, *tags') {
     return db;
 }
 
+/** The same data, in a database that nothing has opened yet. */
+async function lazily(lib: Lib, name: string, stores = 'id, name, age, *tags') {
+    (await people(lib, name, stores)).close();
+    const db = new lib(name);
+    db.version(1).stores({ people: stores });
+    return db;
+}
+
 const ids = async (db: any) => db.people.toCollection().primaryKeys();
 const caught = (error: any) => `rejected: ${error?.name}`;
 
@@ -178,66 +186,70 @@ suite('Dexie parity', () => {
         });
     });
 
-    suite('transactions', () => {
-        same('parallel updates of one record both land', async (lib, name) => {
-            const db = await people(lib, name);
-            await db.transaction('rw', db.people, () =>
-                lib.Promise.all([
-                    db.people.update(1, { a: 1 }),
-                    db.people.update(1, { b: 1 }),
-                    db.people.update(1, { c: 1 }),
-                ]),
-            );
-            const { a, b, c } = await db.people.get(1);
-            return [a, b, c];
-        }, [1, 1, 1]);
+    // Whether a scope starts at once or after the database has opened takes
+    // different paths, and each has had bugs the other did not show.
+    for (const [title, opened] of [['open', people], ['opened on first use', lazily]] as const) {
+        suite(`transactions, database ${title}`, () => {
+            same('parallel updates of one record both land', async (lib, name) => {
+                const db = await opened(lib, name);
+                await db.transaction('rw', db.people, () =>
+                    lib.Promise.all([
+                        db.people.update(1, { a: 1 }),
+                        db.people.update(1, { b: 1 }),
+                        db.people.update(1, { c: 1 }),
+                    ]),
+                );
+                const { a, b, c } = await db.people.get(1);
+                return [a, b, c];
+            }, [1, 1, 1]);
 
-        same('parallel modify and put', async (lib, name) => {
-            const db = await people(lib, name);
-            await db.transaction('rw', db.people, async () => {
-                const first = db.people.where('id').above(0).modify((p: any) => { p.age += 10; });
-                const second = db.people.where('id').above(0).modify((p: any) => { p.age += 100; });
-                await first;
-                await second;
-            });
-            return (await db.people.toArray()).map((p: any) => p.age);
-        }, [111, 112, 113]);
-
-        same('a caught failure in a nested scope aborts everything', async (lib, name) => {
-            const db = await people(lib, name);
-            const result = await db.transaction('rw', db.people, async () => {
-                await db.people.add({ id: 10 });
+            same('parallel modify and put', async (lib, name) => {
+                const db = await opened(lib, name);
                 await db.transaction('rw', db.people, async () => {
-                    await db.people.add({ id: 11 });
-                    throw new Error('inner');
-                }).catch(() => {});
-                return 'done';
-            }).catch(() => 'rejected');
-            return [result, await ids(db)];
-        }, ['rejected', [1, 2, 3]]);
+                    const first = db.people.where('id').above(0).modify((p: any) => { p.age += 10; });
+                    const second = db.people.where('id').above(0).modify((p: any) => { p.age += 100; });
+                    await first;
+                    await second;
+                });
+                return (await db.people.toArray()).map((p: any) => p.age);
+            }, [111, 112, 113]);
 
-        same('parallel nested scopes do not overwrite each other', async (lib, name) => {
-            const db = await people(lib, name);
-            const bump = () => db.transaction('rw', db.people, async () => {
-                const row = await db.people.get(1);
-                await db.people.put({ ...row, age: row.age + 1 });
-            });
-            await db.transaction('rw', db.people, () => lib.Promise.all([bump(), bump(), bump()]));
-            return (await db.people.get(1)).age;
-        }, 4);
+            same('a caught failure in a nested scope aborts everything', async (lib, name) => {
+                const db = await opened(lib, name);
+                const result = await db.transaction('rw', db.people, async () => {
+                    await db.people.add({ id: 10 });
+                    await db.transaction('rw', db.people, async () => {
+                        await db.people.add({ id: 11 });
+                        throw new Error('inner');
+                    }).catch(() => {});
+                    return 'done';
+                }).catch(() => 'rejected');
+                return [result, await ids(db)];
+            }, ['rejected', [1, 2, 3]]);
 
-        same('upsert and update side by side', async (lib, name) => {
-            const db = await people(lib, name);
-            await db.transaction('rw', db.people, async () => {
-                const a = db.people.upsert(1, { a: 1 });
-                const b = db.people.update(1, { b: 1 });
-                const c = db.people.bulkUpdate([{ key: 1, changes: { c: 1 } }]);
-                await a; await b; await c;
-            });
-            const { a, b, c } = await db.people.get(1);
-            return [a, b, c];
-        }, [1, 1, 1]);
-    });
+            same('parallel nested scopes do not overwrite each other', async (lib, name) => {
+                const db = await opened(lib, name);
+                const bump = () => db.transaction('rw', db.people, async () => {
+                    const row = await db.people.get(1);
+                    await db.people.put({ ...row, age: row.age + 1 });
+                });
+                await db.transaction('rw', db.people, () => lib.Promise.all([bump(), bump(), bump()]));
+                return (await db.people.get(1)).age;
+            }, 4);
+
+            same('upsert and update side by side', async (lib, name) => {
+                const db = await opened(lib, name);
+                await db.transaction('rw', db.people, async () => {
+                    const a = db.people.upsert(1, { a: 1 });
+                    const b = db.people.update(1, { b: 1 });
+                    const c = db.people.bulkUpdate([{ key: 1, changes: { c: 1 } }]);
+                    await a; await b; await c;
+                });
+                const { a, b, c } = await db.people.get(1);
+                return [a, b, c];
+            }, [1, 1, 1]);
+        });
+    }
 
     suite('upgrades', () => {
         const noReport = async () => null;
@@ -347,6 +359,18 @@ suite('Dexie parity', () => {
         });
     });
 
+    suite('bulkUpdate and the primary key', () => {
+        const update = (stores: string, key: unknown, changes: object) => async (lib: Lib, name: string) => {
+            const db = await people(lib, name, stores);
+            const result = await db.people.bulkUpdate([{ key, changes }]).catch(caught);
+            return [result, (await db.people.toArray()).map((p: any) => p.name)];
+        };
+
+        same('repeating the key is allowed', update('id', 1, { id: 1, name: 'New' }), [1, ['New', 'Bob', 'Cid']]);
+        same('changing it is not', update('id', 1, { id: 9, name: 'New' }));
+        same('repeating part of a compound key', update('[id+age]', [1, 1], { age: 1, name: 'New' }));
+    });
+
     suite('lifecycle', () => {
         same('a query after close() during open()', async (lib, name) => {
             const db = new lib(name);
@@ -392,6 +416,16 @@ suite('Dexie parity', () => {
             await db.people.clear();
             return [seen.sort(), await db.people.count()];
         }, [[1, 2, 3], 0]);
+
+        same('naming an event without a subscriber gives the event', async (lib, name) => {
+            const db = await people(lib, name);
+            const hook = (value: any) => ({ ...value, hooked: true });
+            db.people.hook('reading', hook);
+            db.people.hook('reading').unsubscribe(hook);
+            db.on('versionchange').unsubscribe(() => {});
+            await db.people.add({ id: 4 });
+            return [(await db.people.get(1)).hooked ?? null, db.on('ready') === db.on.ready];
+        }, [null, true]);
 
         same('an unsubscribed reading hook stops', async (lib, name) => {
             const db = await people(lib, name);

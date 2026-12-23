@@ -111,6 +111,27 @@ test("names that are not identifiers are quoted or replaced", () => {
     assert.match(code, /export type _string = number;/);
 });
 
+test("a document that is not valid still gives declarations", () => {
+    const itself: Record<string, unknown> = { type: "object" };
+    itself.properties = { again: itself, name: { type: "string" } };
+
+    const schemas: any = {
+        A: { type: "object", required: true, properties: { x: { type: "string", required: true } } },
+        B: { allOf: { type: "string" }, oneOf: 5, anyOf: "x" },
+        C: { $ref: 5 },
+        D: { type: "object", properties: ["x"] },
+        E: { type: 5, properties: null, items: null, additionalProperties: null },
+        F: null,
+        G: itself,
+    };
+    const code = getInterfaces({ components: { schemas } });
+
+    assert.match(code, /interface A \{\n    x\?: string;/);
+    for (const name of ["B", "C", "D", "F"]) assert.match(code, new RegExp(`type ${name} = any;`));
+    assert.match(code, /interface G \{\n    again\?: any;\n    name\?: string;/);
+    assert.equal(getInterfaces({ components: { schemas: ["x"] as any } }), "");
+});
+
 test("the declarations compile, and mean what the document says", () => {
     const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
     const code = getInterfaces({

@@ -1,6 +1,6 @@
 # 3. `@aibulat/svelte-admin-kit`
 
-**Status:** done on `main`, not released (2026-12-23). All findings reproduced and are fixed, and were
+**Status:** released as `svelte-admin-kit@0.14.0` (2026-12-23). [Audit](../004-plan-audit/README.md). All findings reproduced and are fixed, and were
 checked again in headless Chromium. No worker import works on both Monaco 0.55 and 0.56 or later, so
 `./editor` requires `^0.58.0`; 0.56 and 0.57 are not allowed because they were not tested.
 
@@ -30,7 +30,7 @@ accessible name; `TabNav` without a `value` cannot be reached with Tab.
 
 ## Work, in order
 
-1. **Stopgap (done on `main`, not released):** the Monaco peer range is `^0.55.0` again.
+1. **Stopgap (since replaced by step 5):** the Monaco peer range went back to `^0.55.0`.
    **Trade-off:** Monaco 0.55 bundles DOMPurify 3.2.7, which has known advisories, one of them rated
    high; 0.58 bundles a newer one. So do step 5 soon rather than last.
 2. **Saved data (2, 3, 7, 8, 9):**

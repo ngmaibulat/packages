@@ -38,7 +38,7 @@ export function getPause(value: string): number {
 /**
  * Parse the --monevents list.
  *
- * Throws on an unknown event; the CLI turns that into a message and exit(1).
+ * Throws on an unknown event; the CLI turns that into a message and exit code 2.
  */
 export function getEvents(events: string | undefined): Events[] {
     if (!events) {

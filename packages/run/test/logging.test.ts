@@ -3,9 +3,15 @@ import assert from "node:assert/strict";
 
 import os from "node:os";
 import path from "node:path";
-import { statSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync } from "node:fs";
 
 import { pad, getLogFileName, getLogDir, getLogFile } from "@/logging/logging";
+
+// getLogDir creates the directory and changes its mode, which must not happen to
+// the real one.
+const home = mkdtempSync(path.join(os.tmpdir(), "run-logging-"));
+process.env.HOME = home;
+test.after(() => rmSync(home, { recursive: true, force: true }));
 
 test("pad left-pads to two digits", () => {
     assert.equal(pad(0), "00");
@@ -33,7 +39,7 @@ test("getLogFileName is safe for a path and unique per run", () => {
 test("getLogDir points at the XDG state dir and creates it", async () => {
     const dir = await getLogDir();
 
-    assert.equal(dir, path.join(os.homedir(), ".local", "state", "ngm", "logs"));
+    assert.equal(dir, path.join(home, ".local", "state", "ngm", "logs"));
     assert.ok(path.isAbsolute(dir));
     assert.ok(statSync(dir).isDirectory(), "log dir should exist after the call");
 
