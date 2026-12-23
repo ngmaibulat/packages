@@ -120,6 +120,65 @@ test("wrong use of run itself exits 2 and runs nothing", async (t) => {
     }
 });
 
+test("a command that closes its output before it ends is not cut off", async (t) => {
+    const { run } = await setup(t);
+    // `echo` does this at the very end, so it was hit only now and then.
+    const script = "echo out; exec >&- 2>&-; sleep 0.5; exit 3";
+    const { code, out } = await run("sh", "-c", script);
+    assert.deepEqual([code, out], [3, "out\r\n"]);
+});
+
+/** Every `run ...` line of the README, and what it has to start. */
+const README: Record<string, string> = {
+    "run -r 2 lsd -l": "lsd -l",
+    "run -r 0 -p 1 ls -la": "ls -la",
+    "run -r 5 -p 2 ls -la": "ls -la",
+    "run --monpath . --monext ts,js,css --monevents create lsd -l": "lsd -l",
+    "run --monpath . --monext ts,js,css --monevents all lsd -l": "lsd -l",
+    "run --monpath ./src ls -l": "ls -l",
+    "run env": "env",
+    "run ls -la": "ls -la",
+    "run cat package.json": "cat package.json",
+    "run bash": "bash",
+    "run node somescript.js": "node somescript.js",
+    "run -e file.env mysql -uroot -p": "mysql -uroot -p",
+};
+
+test("every README example starts its command", { timeout: 60_000 }, async (t) => {
+    const text = await fs.readFile(path.join(root, "README.md"), "utf8");
+    const examples = [...text.matchAll(/^run (?!--version).+$/gm)].map(([line]) => line);
+    assert.deepEqual([...new Set(examples)].sort(), Object.keys(README).sort());
+
+    await Promise.all(
+        Object.entries(README).map(async ([example, expected]) => {
+            // Stand-ins that only say how they were called.
+            const bin = await fs.mkdtemp(path.join(os.tmpdir(), "run-bin-"));
+            t.after(() => fs.rm(bin, { recursive: true, force: true }));
+            const name = expected.split(" ")[0];
+            await fs.writeFile(path.join(bin, name), '#!/bin/sh\necho "<${0##*/} $*>"\n', { mode: 0o755 });
+
+            const { start, home } = await setup(t, { PATH: bin });
+            await fs.mkdir(path.join(home, "src"));
+            await fs.writeFile(path.join(home, "file.env"), "A=1\n");
+
+            const { child, done, seen } = start("run", example.split(" ").slice(1));
+            const wanted = `<${expected}${expected.includes(" ") ? "" : " "}>`;
+            let files = 0;
+            const touch = setInterval(() => {
+                if (example.includes("--monpath")) void fs.writeFile(path.join(home, "src", `${files++}.ts`), "");
+            }, 200);
+
+            try {
+                await waitUntil(() => `${example}: ${wanted} in ${seen()}`, () => seen().includes(wanted));
+            } finally {
+                clearInterval(touch);
+                child.kill("SIGINT");
+                await done;
+            }
+        })
+    );
+});
+
 test("options after the command belong to it", async (t) => {
     const { run } = await setup(t);
     assert.equal((await run("echo", "-l", "-r", "5", "--", "x")).out, "-l -r 5 -- x\r\n");
@@ -132,6 +191,9 @@ test("a script given by path runs, and `output` shows its log", async (t) => {
 
     assert.match((await run("./my script.sh")).out, /from script/);
     assert.match((await cli("output", String(rows()[0].id))).out, /from script/);
+    assert.equal((await cli("output", "999")).code, 1);
+    assert.equal((await cli("output", "x")).code, 2);
+    assert.equal((await cli("output")).code, 2);
 });
 
 test("-r gives every run its own log, and one failure shows", async (t) => {

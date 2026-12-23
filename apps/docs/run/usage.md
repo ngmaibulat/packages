@@ -110,7 +110,8 @@ run --logs
 ### Viewing logs
 
 The package includes the `logview` utility to render the log table, and `output <id>`
-to print the captured output of a single run.
+to print the captured output of a single run. `output` exits 1 if there is no such log,
+and 2 without a valid ID.
 
 ```bash
 logview

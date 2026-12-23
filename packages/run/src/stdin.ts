@@ -81,6 +81,10 @@ function fromTerminal(cmd: string, args: string[]): Stdin {
  * Piped input must not go through the pseudoterminal: it would echo the text
  * into the output, cut long lines and act on control bytes. So a shell opens
  * `source` as stdin and then becomes the command, whose stdout is still a tty.
+ *
+ * The command also gets the terminal as descriptor 9. Many programs close stdout
+ * and stderr just before they exit. With nothing else holding the terminal open,
+ * node-pty then hangs up, and SIGHUP turns a success into exit code 129.
  */
 function redirected(cmd: string, args: string[], source: string, position: number) {
     // `sh` may be bash, which adds these to the environment.
@@ -91,7 +95,7 @@ function redirected(cmd: string, args: string[], source: string, position: numbe
         '[ "$2" = 0 ] || dd bs="$2" count=1 >/dev/null 2>&1',
         "shift 2",
         ...(extra.length ? [`unset ${extra.join(" ")}`] : []),
-        'exec "$@"',
+        'exec "$@" 9>&1',
     ].join("; ");
 
     return { file: "/bin/sh", args: ["-c", script, "sh", source, String(position), cmd, ...args] };

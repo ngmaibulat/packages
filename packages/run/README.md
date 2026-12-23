@@ -106,6 +106,8 @@ Example:
 logview
 ```
 
+`output <id>` prints what one run printed. It exits 1 if there is no such log, and 2 without a valid ID.
+
 ### Install
 
 ```bash
