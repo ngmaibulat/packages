@@ -61,3 +61,7 @@ On `Ubuntu Linux`, you can use mysql installer:
 
 sudo npx i-ubuntu-mysql appdb
 ```
+
+It exits 1 if MySQL is already set up, if one of its files already exists, or if a step fails, and 2 for a
+wrong database name or without root. A MySQL that is installed but not set up is used as it is; it has to
+be running.

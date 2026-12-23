@@ -8,16 +8,8 @@ import "zx/globals";
 // the apt/systemctl/mysql commands it drives, which is what zx 7 did by default.
 $.verbose = true;
 
-import fs from "node:fs";
-import {
-    checkDatabaseName,
-    genPassword,
-    genSql,
-    isRoot,
-    outputFiles,
-    removeFiles,
-    writePrivate,
-} from "./utils";
+import { deploy, StopError, type System } from "./deploy";
+import { checkDatabaseName, isRoot } from "./utils";
 
 function stop(message: string, code: number): never {
     console.error(chalk.red(message));
@@ -31,12 +23,14 @@ console.log(chalk.yellowBright(msg));
 console.log(chalk.yellowBright(`Platform: ${os.platform()}`));
 console.log("");
 
-if (!argv._.length) {
+// Not zx's argv, which turns a name such as 007 into the number 7.
+const [dbname] = process.argv.slice(2).filter((arg) => !arg.startsWith("-"));
+
+if (dbname === undefined) {
     console.log(chalk.greenBright("example: sudo npx i-ubuntu-mysql blogapp\n"));
     stop("Please specify database name to create", 2);
 }
 
-const dbname = String(argv._[0]);
 const problem = checkDatabaseName(dbname);
 
 if (problem) {
@@ -47,60 +41,50 @@ if (!isRoot()) {
     stop("This program must be run as root!", 2);
 }
 
-const passwords = {
-    root: genPassword(12),
-    appro: genPassword(12),
-    apprw: genPassword(12),
+const system: System = {
+    async hasServer() {
+        const found = await $({ nothrow: true, quiet: true })`PATH=$PATH:/usr/sbin command -v mysqld mariadbd`;
+        return found.stdout.trim() !== "";
+    },
+
+    async install() {
+        await $`DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mysql-server`;
+        echo(``);
+
+        await $`systemctl start mysql.service`;
+        echo(``);
+
+        await $`systemctl enable mysql.service`;
+        echo(``);
+    },
+
+    async query(sql) {
+        const result = await $({ nothrow: true, input: sql })`mysql --skip-column-names`;
+        return result.exitCode === 0 ? result.stdout : null;
+    },
+
+    async execute(sql) {
+        // Through stdin: a file would leave the passwords on disk, and an argument
+        // would show them to every user in the process list.
+        const result = await $({ nothrow: true, input: sql })`mysql`;
+
+        if (result.exitCode !== 0) {
+            throw new Error(result.stderr.trim() || `mysql ended with ${result.exitCode ?? result.signal}`);
+        }
+
+        echo(``);
+    },
 };
-const files = outputFiles(dbname, passwords);
 
-// An earlier run left these, and they may hold the only copy of its passwords.
-const existing = Object.keys(files).filter((name) => fs.existsSync(name));
-
-if (existing.length) {
-    stop(`Already here, move them away first: ${existing.join(", ")}`, 1);
-}
-
-let written: string[] = [];
+let files: string[];
 
 try {
-    await $`DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mysql-server`;
-    echo(``);
-
-    await $`systemctl start mysql.service`;
-    echo(``);
-
-    await $`systemctl enable mysql.service`;
-    echo(``);
-
-    const users = await $({
-        nothrow: true,
-        input: "select user from mysql.user where user in ('appro', 'apprw');",
-    })`mysql --skip-column-names`;
-
-    if (users.exitCode !== 0) {
-        stop("MySQL is already set up: root cannot log in without a password. Nothing was changed.", 1);
-    }
-
-    if (users.stdout.trim()) {
-        stop("MySQL is already set up: it has the users appro or apprw. Nothing was changed.", 1);
-    }
-
-    // Before the passwords are set, so that they cannot be set and then lost.
-    written = writePrivate(".", files);
-
-    // Through stdin: a file would leave the passwords on disk, and an argument
-    // would show them to every user in the process list.
-    await $({
-        input: genSql(passwords.root, passwords.appro, passwords.apprw, dbname),
-    })`mysql`;
-    echo(``);
+    files = await deploy(system, dbname, ".");
 } catch (err) {
-    removeFiles(written);
-    stop(`Failed: ${err instanceof Error ? err.message : err}`, 1);
+    stop(err instanceof StopError ? err.message : `Failed: ${err instanceof Error ? err.message : err}`, 1);
 }
 
-echo(chalk.yellowBright(`Created: ${Object.keys(files).join(", ")}`));
+echo(chalk.yellowBright(`Created: ${files.join(", ")}`));
 echo(chalk.yellowBright(`The .env files contain passwords. Only you can read them; keep it that way`));
 echo(``);
 

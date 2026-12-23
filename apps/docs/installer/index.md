@@ -43,6 +43,11 @@ that database), sets a root password, and writes to the current directory:
 | `root.env`, `appro.env`, `apprw.env` | connection settings with the password of that user |
 | `db.js` | a knex setup that reads them |
 
-Only you can read these files. The command changes nothing, and exits 1, if any of them exists or if
-MySQL is already set up: root needs a password, or one of the two users exists. A wrong database name
-exits 2 before anything is installed.
+Only you can read these files. If any of them exists, the command exits 1 before doing anything.
+
+It also exits 1, and changes nothing, if MySQL is already set up: root needs a password, or one of the two
+users exists. A MySQL that is installed but not set up is used as it is, and has to be running. A wrong
+database name exits 2 before anything is installed.
+
+If a step fails, the new users and files are removed, so the command can be run again. If even that is not
+possible, it keeps the files, because their passwords may already be in use.
