@@ -16,7 +16,7 @@ export type smtpOptions = {
 
 export type pingOptions = {
     sender: string;
-    rcpt: string;
+    rcpt: string[];
     subject?: string;
     text?: string;
     debug?: boolean;
@@ -24,7 +24,8 @@ export type pingOptions = {
 
 export type sendOptions = {
     sender: string;
-    rcpt: string;
+    rcpt: string[];
+    /** "-" for standard input. */
     file: string;
     debug?: boolean;
 };
@@ -33,12 +34,14 @@ export type hsendDirOptions = {
     dir: string;
     max?: number;
     moveDest: string;
+    /** Where messages go that were refused for good. Without it they stay. */
+    failDest?: string;
     debug?: boolean;
 };
 
 export type sendDirOptions = hsendDirOptions & {
     sender: string;
-    rcpt: string;
+    rcpt: string[];
 };
 
 export type lsOptions = {

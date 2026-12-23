@@ -67,6 +67,27 @@ Commands:
 Stop Haraka while `hsenddir` drains its queue, or both may send the same message. Files that Haraka is
 still writing (`__tmp__...`) are left alone.
 
+### Sending
+
+`-r` can be repeated on `ping`, `send` and `senddir`.
+
+`send -f -` reads the message from standard input, so any tool that can print one can send one:
+
+```bash
+cat message.eml | sendeml send -f - -s me@example.com -r you@example.com -r other@example.com
+```
+
+`senddir` and `hsenddir` send all their messages in order, over one connection that is renewed after 100
+messages or when the server closes it. They end with a line such as `3 sent, 1 temporary, 1 permanent`.
+
+| Failure | Example | What happens |
+| --- | --- | --- |
+| The server cannot be used | No connection, failed encryption, wrong password | The run stops and nothing else is tried |
+| Temporary | An answer such as `451`, or a connection lost partway | The file stays, and the next run tries it again |
+| Permanent | An answer such as `550` | The file stays, or moves to `--failDest <dir>` if that is given |
+
+There is no waiting and no retry inside a run: run the command again, for example from cron.
+
 ### Exit codes
 
 | Code | Meaning |

@@ -18,7 +18,8 @@ If the server refuses some of them, print the addresses and exit 1, as `hsenddir
 ## 3. One connection per run
 
 `senddir` and `hsenddir` opened 5 connections for 5 messages. With `pool: true` and `maxConnections: 1`,
-nodemailer used one (both tested).
+nodemailer used one (both tested). It opens a new one after 100 messages, which is left as it is because
+servers have such limits too.
 
 - `drainDir` creates the transport and closes it in `finally`, or the process does not exit.
 - One connection keeps the order of the messages. Parallel sending is not planned.
@@ -34,6 +35,8 @@ Today both look the same: "Fail/skip", exit 1, and the file stays.
 | Temporary | Answer 4xx | The file stays; the next run tries again |
 | Permanent | Answer 5xx to the sender, recipient or message | The file stays, or moves to `--failDest <dir>` if given |
 
+- An answer such as 530, "authentication required", is about the settings, so it counts as "server not
+  usable" whatever command it answers. As a permanent refusal it would move a whole queue to `--failDest`.
 - Look at nodemailer's `code` before `responseCode`: a failed STARTTLS arrives as `ETLS` **with**
   `responseCode` 500 (tested), and must not count as a permanent refusal.
 - A connection lost partway through one message is not "server not usable". Try the next message, and stop

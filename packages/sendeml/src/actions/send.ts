@@ -1,22 +1,55 @@
+import fs from "node:fs/promises";
+import { buffer } from "node:stream/consumers";
+
 import isFile from "@aibulat/isfile";
-import { sendEmlFile } from "../smtp.js";
+
+import { getSmtpTransport, sendEml } from "../smtp.js";
+import { reportRejected } from "./drain.js";
+
 import type { sendOptions } from "../types.js";
 
-export async function actionSend(options: sendOptions) {
-    const fileFound = await isFile(options.file);
+/** The bytes to send, or null after saying why there are none. */
+async function readMessage(file: string): Promise<Buffer | null> {
+    if (file !== "-") {
+        if (await isFile(file)) {
+            return fs.readFile(file);
+        }
+        console.error(`File not found: ${file}`);
+        return null;
+    }
 
-    if (!fileFound) {
-        console.error(`File not found: ${options.file}`);
+    if (process.stdin.isTTY) {
+        console.error("Standard input is a terminal. Pipe a message in: sendeml send -f - < message.eml");
+        return null;
+    }
+
+    const eml = await buffer(process.stdin);
+
+    if (eml.length === 0) {
+        console.error("Standard input is empty.");
+        return null;
+    }
+
+    return eml;
+}
+
+export async function actionSend(options: sendOptions) {
+    const eml = await readMessage(options.file);
+
+    if (!eml) {
         process.exitCode = 2;
         return;
     }
 
-    const sent = await sendEmlFile(options.file, options.sender, [options.rcpt], options.debug);
+    const name = options.file === "-" ? "standard input" : options.file;
+    const transport = getSmtpTransport({ debug: options.debug });
+    const result = await sendEml(transport, eml, options.sender, options.rcpt, name);
 
-    if (sent) {
-        console.log(`Sent: ${options.file}`);
+    if (result.sent) {
+        console.log(`Sent: ${name}`);
+        reportRejected(result.rejected);
     } else {
-        console.error(`Not sent: ${options.file}`);
+        console.error(`Not sent: ${name}`);
         process.exitCode = 1;
     }
 }

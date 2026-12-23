@@ -51,7 +51,7 @@ Each release works without the later ones, so we can stop after any of them.
 Ticked when built and tagged. Publishing comes later.
 
 - [x] `0.0.13`
-- [ ] `0.1.0`
+- [x] `0.1.0`
 - [ ] `0.2.0`
 - [ ] `0.3.0`
 - [ ] `0.4.0`

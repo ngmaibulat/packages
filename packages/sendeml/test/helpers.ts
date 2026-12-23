@@ -11,16 +11,23 @@ const register = path.join(root, "test/register.ts");
 const cli = path.join(root, "src/index.ts");
 
 /**
- * Minimal SMTP server. Recipients starting with "bad" are
- * rejected, and for "drop" the connection is cut before the message is accepted.
+ * Minimal SMTP server. Addresses starting with "bad" are refused for good, those
+ * starting with "tmp" for now, and for "drop" the connection is cut before the
+ * message is accepted. A message with "spam" in it is refused after DATA.
+ *
+ * `perConnection` is how many messages it takes before it hangs up.
  */
-export async function smtpServer(t: TestContext) {
+export async function smtpServer(t: TestContext, { perConnection = Infinity } = {}) {
     /** Each message as it arrived, dot-stuffing included. */
     const messages: Buffer[] = [];
     /** Every command line, in order. */
     const commands: string[] = [];
 
+    let connections = 0;
+
     const server = net.createServer((socket) => {
+        connections++;
+        let taken = 0;
         let inData = false;
         let drop = false;
         let buf = "";
@@ -46,11 +53,23 @@ export async function smtpServer(t: TestContext) {
                         socket.destroy();
                         return;
                     }
+                    if (line.includes("spam")) {
+                        socket.write("554 spam\r\n");
+                        continue;
+                    }
                     messages.push(Buffer.from(line + "\r\n", "latin1"));
                     socket.write("250 ok\r\n");
+                    if (++taken >= perConnection) {
+                        socket.end();
+                        return;
+                    }
                 } else if (/^DATA/i.test(line)) {
                     inData = true;
                     socket.write("354 go\r\n");
+                } else if (/^MAIL FROM:<auth/i.test(line)) {
+                    socket.write("530 log in first\r\n");
+                } else if (/^RCPT TO:<tmp/i.test(line)) {
+                    socket.write("450 try later\r\n");
                 } else if (/^RCPT TO:<bad/i.test(line)) {
                     socket.write("550 no such user\r\n");
                 } else if (/^RCPT TO:<drop/i.test(line)) {
@@ -68,7 +87,13 @@ export async function smtpServer(t: TestContext) {
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     t.after(() => server.close());
 
-    return { port: (server.address() as net.AddressInfo).port, messages, commands, delivered: () => messages.length };
+    return {
+        port: (server.address() as net.AddressInfo).port,
+        messages,
+        commands,
+        delivered: () => messages.length,
+        connections: () => connections,
+    };
 }
 
 /** A port that was free a moment ago, so connecting to it is refused. */

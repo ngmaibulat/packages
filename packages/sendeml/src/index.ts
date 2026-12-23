@@ -29,6 +29,13 @@ function parseMax(value: string): number {
     return Number(value);
 }
 
+const DEFAULT_RCPT = ["recipient@example.com"];
+
+/** Commander passes the default as `previous` the first time. */
+function addRcpt(value: string, previous: string[]): string[] {
+    return previous === DEFAULT_RCPT ? [value] : [...previous, value];
+}
+
 /** Before anything is sent, so that a wrong setting does not look like a refusal. */
 function checkSettings() {
     try {
@@ -45,7 +52,7 @@ program
     .command("ping")
     .description("Test SMTP server by sending a generated message")
     .requiredOption("-s, --sender <sender>", "sender address", "sender@example.com")
-    .requiredOption("-r, --rcpt <rcpt>", "recipient address", "recipient@example.com")
+    .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
     .option("--subject <subject>", "Subject", "Hallar nisek?")
     .option("--text <text>", "Text", "Test Message")
     .option("--debug", "Show debug output for SMTP conversation")
@@ -56,8 +63,8 @@ program
     .command("send")
     .description("Send eml file")
     .requiredOption("-s, --sender <sender>", "sender address", "sender@example.com")
-    .requiredOption("-r, --rcpt <rcpt>", "recipient address", "recipient@example.com")
-    .requiredOption("-f, --file <file>", "eml file path")
+    .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
+    .requiredOption("-f, --file <file>", "eml file path, or - for standard input")
     .option("--debug", "Show debug output for SMTP conversation")
     .hook("preAction", checkSettings)
     .action(actionSend);
@@ -66,9 +73,10 @@ program
     .command("senddir")
     .description("Send eml files from a dir")
     .requiredOption("-s, --sender <sender>", "sender address", "sender@example.com")
-    .requiredOption("-r, --rcpt <rcpt>", "recipient address", "recipient@example.com")
+    .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
     .requiredOption("-d, --dir <dir>", "directory with eml files")
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
+    .option("--failDest <dir>", "directory where to move files that were refused for good")
     .option("--max <max>", "Send first <max> amount of emails", parseMax)
     .option("--debug", "Show debug output for SMTP conversation")
     .hook("preAction", checkSettings)
@@ -79,6 +87,7 @@ program
     .description("Send eml files from a Haraka Queue dir")
     .requiredOption("-d, --dir <dir>", "Haraka Queue dir")
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
+    .option("--failDest <dir>", "directory where to move files that were refused for good")
     .option("--max <max>", "Send first <max> amount of emails", parseMax)
     .option("--debug", "Show debug output for SMTP conversation")
     .hook("preAction", checkSettings)

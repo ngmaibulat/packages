@@ -1,10 +1,13 @@
 import { describeSmtpError, smtpPing } from "../smtp.js";
+import { reportRejected } from "./drain.js";
 
 import type { pingOptions } from "../types.js";
 
 export async function actionPing(options: pingOptions) {
     try {
-        console.log(await smtpPing(options));
+        const res = await smtpPing(options);
+        console.log(res);
+        reportRejected((res.rejected ?? []).map(String));
     } catch (err: any) {
         console.error(describeSmtpError(err));
         process.exitCode = 1;
