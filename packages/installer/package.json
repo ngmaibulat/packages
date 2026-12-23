@@ -1,6 +1,6 @@
 {
   "name": "@aibulat/installer",
-  "version": "0.0.21",
+  "version": "0.0.22",
   "description": "Package to perform various installation automations",
   "type": "module",
   "bin": {

@@ -1,6 +1,6 @@
 {
   "name": "mk-swagger-ui",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Static API reference generator (Scalar UI) from an OpenAPI YAML document",
   "type": "module",
   "main": "./dist/lib.js",
