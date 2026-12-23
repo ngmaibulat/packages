@@ -1,4 +1,4 @@
-# Unreleased
+# 0.2.1
 
 - **`bulkUpdate()` accepts changes that repeat the record's key.** It rejected with a
   `ConstraintError`, as if the key had changed.

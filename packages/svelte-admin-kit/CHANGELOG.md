@@ -5,7 +5,7 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
-## Unreleased
+## 0.14.1
 
 ### Fixed
 
