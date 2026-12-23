@@ -156,8 +156,8 @@ function typeOf(type: string | undefined, schema: SchemaObject, names: Names, in
         return `Array<${schemaType(schema.items ?? true, names, indent)}>`;
     }
 
-    if (schema.properties && (type === "object" || !type)) {
-        return objectBody(schema.properties, schema.required ?? [], names, indent);
+    if (isObject(schema.properties) && (type === "object" || !type)) {
+        return objectBody(schema.properties, list(schema.required), names, indent);
     }
 
     const extra = schema.additionalProperties;
@@ -169,15 +169,42 @@ function typeOf(type: string | undefined, schema: SchemaObject, names: Names, in
     return mapType(type);
 }
 
+/** The document is not checked, so any part of it can be anything. */
+function isObject(value: unknown): value is Record<string, any> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function list<T>(value: T[] | undefined): T[] {
+    return Array.isArray(value) ? value : [];
+}
+
+/** Schemas being written, from the outermost in. */
+const open = new Set<object>();
+
 /** The TypeScript type of a schema. */
 function schemaType(schema: Schema, names: Names, indent: string): string {
-    if (typeof schema !== "object" || schema === null) {
+    if (!isObject(schema)) {
         return schema === false ? "never" : "any";
     }
 
+    // A YAML alias can put a schema inside itself.
+    if (open.has(schema)) {
+        return "any";
+    }
+
+    open.add(schema);
+
+    try {
+        return objectType(schema, names, indent);
+    } finally {
+        open.delete(schema);
+    }
+}
+
+function objectType(schema: SchemaObject, names: Names, indent: string): string {
     const nullable = (type: string) => (schema.nullable ? union([type, "null"]) : type);
 
-    if (schema.$ref) {
+    if (typeof schema.$ref === "string" && schema.$ref) {
         const name = typeByRef(schema.$ref);
         const known = names.get(name);
 
@@ -199,10 +226,10 @@ function schemaType(schema: Schema, names: Names, indent: string): string {
 
     // Everything that applies at once: the parts of allOf, one choice each from
     // oneOf and anyOf, and what the schema says itself.
-    const parts: string[] = (schema.allOf ?? []).map((part) => schemaType(part, names, indent));
+    const parts: string[] = list(schema.allOf).map((part) => schemaType(part, names, indent));
 
-    for (const choices of [schema.oneOf, schema.anyOf]) {
-        if (choices?.length) {
+    for (const choices of [list(schema.oneOf), list(schema.anyOf)]) {
+        if (choices.length) {
             parts.push(union(choices.map((part) => schemaType(part, names, indent))));
         }
     }
@@ -236,7 +263,7 @@ export function getInterface(
 export function getInterfaces(doc: OpenApiDocument): string {
     const schemas = doc.components?.schemas;
 
-    if (!schemas) {
+    if (!isObject(schemas)) {
         return "";
     }
 

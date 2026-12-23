@@ -7,7 +7,7 @@ import { build, readDocument } from "./build";
 import { clean } from "./clean";
 import { clone, REPOS } from "./clone";
 import { CliError } from "./errors";
-import { serve } from "./serve";
+import { checkPort, serve } from "./serve";
 import { getInterfaces, type OpenApiDocument } from "./types";
 
 const program = new Command();
@@ -36,6 +36,12 @@ program
     .option("-s, --serve [port]", "serve the bundle after building (port 3000)", parsePort)
     .option("--fonts", "load Scalar's webfonts from fonts.scalar.com")
     .action(async (file: string, options) => {
+        const port: number | undefined = options.serve === true ? 3000 : options.serve;
+
+        if (port !== undefined) {
+            await checkPort(port);
+        }
+
         const result = await build({
             input: file,
             outDir: options.out,
@@ -51,8 +57,7 @@ program
             console.error(`Warning: ${warning}`);
         }
 
-        if (options.serve !== undefined) {
-            const port = options.serve === true ? 3000 : options.serve;
+        if (port !== undefined) {
             await serve({ root: result.outDir, port });
         }
     });

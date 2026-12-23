@@ -243,4 +243,9 @@ test("an empty document and an output path that is a file are errors", async (t)
         name: "CliError",
         message: /is a file/,
     });
+    await assert.rejects(build({ input: fixture, outDir: path.join(empty, "sub") }), {
+        name: "CliError",
+        code: 1,
+        message: /could not write/,
+    });
 });
