@@ -1,6 +1,7 @@
 # 006: `@aibulat/sendeml`, bug fixes and features
 
-**Status:** all five releases are built on `feat/sendeml` (2026-12-23). Tags are local; nothing is published.
+**Status:** released as `0.4.0` (2026-12-23), which contains all five releases below. The versions between
+`0.0.12` and `0.4.0` were never on npm. Three checks that need a person are still open.
 
 ## Goal
 
@@ -48,7 +49,8 @@ Each release works without the later ones, so we can stop after any of them.
 ## Checklist
 
 - [x] Decisions approved
-Ticked when built and tagged. Publishing comes later.
+
+Built and tagged; only `0.4.0` was published:
 
 - [x] `0.0.13`
 - [x] `0.1.0`

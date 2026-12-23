@@ -1,7 +1,7 @@
 # 005: New controls for `@aibulat/svelte-admin-kit`
 
-**Status:** all four releases are built, tried in `siem-tracker` and tagged on `feat/kit-controls`
-(2026-12-23). Nothing is merged or published yet.
+**Status:** released as `0.18.0` (2026-12-23), which contains all four releases below; `0.15.0` to `0.17.0`
+were never on npm. Still open: moving `siem-tracker` over, and the screen reader check.
 
 ## Goal
 
@@ -64,13 +64,11 @@ translations or data.
 ## Checklist
 
 - [x] Decisions below approved
-- [ ] `0.15.0` released, app moved over
-- [ ] `0.16.0` released, app moved over
-- [ ] `0.17.0` released, app moved over
-- [ ] `0.18.0` released, app moved over
+- [x] All four built and tagged, and published together as `0.18.0`
+- [ ] App moved over, for all four
 
-The app side of all four is on `feat/kit-controls` in `siem-tracker`. It can be merged once `0.18.0` is on
-npm and the app's range is raised.
+The app side of all four is on `feat/kit-controls` in `siem-tracker`. `0.18.0` is on npm now, so what is
+left is to raise the app's range from `^0.14.0` and merge that branch.
 
 ## Where the result differs from the plan
 
