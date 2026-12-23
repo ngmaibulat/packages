@@ -111,6 +111,9 @@ describe("templates", () => {
         const sw = genSwTs();
         assert.match(sw, /if \(res\.ok\) \{[^}]*cache\.put/s);
         assert.match(sw, /"shell-" \+ BUILD_ID/);
+        //or a new worker fills its cache with the previous build
+        assert.match(sw, /new Request\(url, \{ cache: "reload" \}\)/);
+        assert.match(sw, /fetch\(req, \{ cache: "no-cache" \}\)/);
     });
 
     it("the package scope is a valid npm name", () => {
@@ -233,9 +236,19 @@ describe("the command", () => {
             "get",
             "bearer",
         );
+        write(
+            "environments/local.bru",
+            `vars {\n  base: ${host}\n  plain: p-secret\n}\n`,
+        );
         write("collection.bru", "auth {\n  mode: bearer\n}\n\nauth:bearer {\n  token: {{apiToken}}\n}\n");
         request("inherited", "{{base}}/inherited", "", "get", "inherit");
-        request("open", "{{base}}/open", "", "get", "none");
+        request(
+            "open",
+            "{{base}}/open",
+            "headers {\n  Accept: text/x\n  X-Acme: {{plain}}\n  X-API-Key: l-secret\n}\n",
+            "get",
+            "none",
+        );
 
         const got = await cli(tmp, ["app", "--api", collection, "--api-env", "local"], {
             apiKey: "k-secret",
@@ -249,12 +262,47 @@ describe("the command", () => {
         assert.equal(by("inherited")?.auth, "Bearer t-secret");
         assert.equal(by("open")?.auth, undefined);
 
+        const queries = read("app", "apps/web/src/api/queries.ts");
+        assert.match(queries, /Accept: 'text\/x'/);
+        assert.match(queries, /set in config\.ts if needed: X-Acme, X-API-Key/);
+        assert.doesNotMatch(queries, /[pl]-secret/);
+
         for (const file of fs.readdirSync(path.join(tmp, "app"), { recursive: true })) {
             const full = path.join(tmp, "app", String(file));
             if (fs.statSync(full).isFile()) {
                 assert.doesNotMatch(fs.readFileSync(full, "utf8"), /[kt]-secret/, String(file));
             }
         }
+    });
+
+    it("sends a query that is already encoded as it is", async () => {
+        request("find", "{{base}}/find?q=a%20b&f%5Bx%5D=1&p=100%");
+        request(
+            "block",
+            "{{base}}/block?q=a%20b",
+            "params:query {\n  q: a%20b\n}\n",
+        );
+        await cli(tmp, ["app", "--api", collection, "--api-env", "local"]);
+        assert.deepEqual(seen.map((r) => r.url).sort(), [
+            "/block?q=a%20b",
+            "/find?q=a%20b&f%5Bx%5D=1&p=100%25",
+        ]);
+        assert.match(read("app", "apps/web/src/api/queries.ts"), /'f\[x\]'/);
+    });
+
+    it("remembers the environment for an app that had none recorded", async () => {
+        request("list", "{{base}}/v1/list");
+        await cli(tmp, ["app", "--api", collection, "--api-env", "local"]);
+        const app = path.join(tmp, "app");
+        const file = path.join(app, "package.json");
+        const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+        delete pkg.tsreact.env;
+        fs.writeFileSync(file, JSON.stringify(pkg, null, 4) + "\n");
+
+        assert.equal((await cli(app, ["api"])).code, 1);
+        assert.equal((await cli(app, ["api", "--api-env", "local"])).code, 0);
+        assert.equal((await cli(app, ["api"])).code, 0);
+        assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).tsreact.env, "local");
     });
 
     it("--api-sample=all tries what was skipped before, and only that", async () => {

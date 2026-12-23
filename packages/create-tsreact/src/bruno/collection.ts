@@ -66,6 +66,17 @@ export function pathParams(url: string) {
     return [...url.matchAll(/\/:(\w+)/g)].map((m) => m[1]);
 }
 
+//Bruno sends a query string as it was typed, so what is encoded in the file is
+//encoded already. It is encoded again when the url is built.
+function decode(raw: string) {
+    try {
+        return decodeURIComponent(raw);
+    } catch {
+        //a literal %
+        return raw;
+    }
+}
+
 //Bruno mirrors the url's query string into params:query, so taking both and
 //letting the block win avoids sending a parameter twice. The url is stored
 //without its query string; the generated client rebuilds it from the params.
@@ -79,7 +90,7 @@ function splitQuery(url: string) {
     const keys = url
         .slice(at + 1)
         .split("&")
-        .map((pair) => pair.split("=")[0].trim())
+        .map((pair) => decode(pair.split("=")[0].trim()))
         .filter(Boolean);
 
     return { url: url.slice(0, at), keys };
@@ -98,7 +109,7 @@ function splitQueryValues(url: string) {
     for (const pair of url.slice(at + 1).split("&")) {
         const eq = pair.indexOf("=");
         if (eq > 0) {
-            out[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
+            out[decode(pair.slice(0, eq).trim())] = decode(pair.slice(eq + 1).trim());
         }
     }
 
@@ -152,9 +163,9 @@ function readRequest(root: string, file: string, folder: string): Endpoint | und
     const query = new Set(keys);
     for (const e of entries(blocks.get("params:query"))) {
         if (e.enabled) {
-            query.add(e.key);
+            query.add(decode(e.key));
         } else {
-            query.delete(e.key);
+            query.delete(decode(e.key));
         }
     }
 
@@ -164,7 +175,9 @@ function readRequest(root: string, file: string, folder: string): Endpoint | und
             : { mode: call.auth, token: dict(blocks.get("auth:bearer")).token };
 
     const name = slug(meta.name || path.basename(file, ".bru"));
-    const queryValues = dict(blocks.get("params:query"));
+    const queryValues = Object.fromEntries(
+        Object.entries(dict(blocks.get("params:query"))).map(([k, v]) => [decode(k), decode(v)]),
+    );
 
     for (const [key, value] of Object.entries(splitQueryValues(raw))) {
         queryValues[key] ??= value;
@@ -266,8 +279,9 @@ function readEnvironment(dir: string, wanted: string | undefined) {
 //point --api at still being there. Only .bru files and bruno.json are copied:
 //everything else in a Bruno directory is that app's local state.
 //
-//Environment files come along too. They hold the *names* of secrets but never
-//their values, so nothing sensitive is copied.
+//Environment files come along too. They hold only the names of variables marked
+//as secret in Bruno. The value of any other variable is in the file, so an API
+//key kept as a plain variable is copied with it.
 export function collectionFiles(dir: string) {
     const out: Record<string, string> = {};
 

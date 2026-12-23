@@ -37,7 +37,7 @@ export default function queriesTs(spec: ApiSpec) {
                 path: ${path},${queryObject(
                     e,
                     "                ",
-                )}${headersObject(e, spec.vars, "                ")}
+                )}${headersObject(e, "                ")}
                 signal,
             }),
     });

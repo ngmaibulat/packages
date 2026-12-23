@@ -114,7 +114,7 @@ ${targets
                 path: ${path},${queryObject(
                     e,
                     "                ",
-                )}${headersObject(e, spec.vars, "                ")}${bodyField(vars.body)}
+                )}${headersObject(e, "                ")}${bodyField(vars.body)}
             });
         }`
             : `(${vars.arg ? `${vars.arg}: ${vars.type}` : ""}) =>
@@ -123,7 +123,7 @@ ${targets
                 path: ${path},${queryObject(
                     e,
                     "                ",
-                )}${headersObject(e, spec.vars, "                ")}${bodyField(vars.body)}
+                )}${headersObject(e, "                ")}${bodyField(vars.body)}
             })`;
 
         return `//${e.method.toUpperCase()} ${e.url}

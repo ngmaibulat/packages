@@ -157,38 +157,43 @@ export function queryObject(e: Endpoint, indent: string) {
     return `\n${indent}query: {\n${pairs}\n${indent}},`;
 }
 
+const SECRET_NAME = /auth|cookie|credential|key|passw|secret|session|signature|token/i;
+
 //Headers worth keeping in the generated client: content negotiation and the
-//like. Authorization is dropped even when it resolved, because config.ts is
-//where a credential belongs and this file is destined for git. Anything still
-//holding a {{var}} is dropped too - it would be sent literally.
-export function staticHeaders(e: Endpoint, vars: Record<string, string>) {
-    const out: Record<string, string> = {};
+//like. This file is destined for git and for the browser, so a credential must
+//not end up in it, and only the user knows which header holds one: "X-Acme: {{acme}}"
+//may. So nothing that comes from a variable is written, whatever its name, nor
+//anything whose name suggests a secret. config.ts is the place for those.
+export function staticHeaders(e: Endpoint) {
+    const kept: Record<string, string> = {};
+    const left: string[] = [];
 
-    for (const [key, template] of Object.entries(e.headers)) {
-        if (/^(authorization|cookie|proxy-authorization)$/i.test(key)) {
-            continue;
-        }
-
-        const value = substitute(template, vars);
-        if (!unresolved(value).length) {
-            out[key] = value;
+    for (const [key, value] of Object.entries(e.headers)) {
+        if (SECRET_NAME.test(key) || unresolved(value).length) {
+            left.push(key);
+        } else {
+            kept[key] = value;
         }
     }
 
-    return out;
+    return { kept, left };
 }
 
-export function headersObject(e: Endpoint, vars: Record<string, string>, indent: string) {
-    const headers = staticHeaders(e, vars);
-    const keys = Object.keys(headers);
+export function headersObject(e: Endpoint, indent: string) {
+    const { kept, left } = staticHeaders(e);
+    const names = left.filter((key) => !/^authorization$/i.test(key));
 
-    if (keys.length === 0) {
-        return "";
+    //a header that silently goes missing is a confusing 401
+    const note = names.length
+        ? `\n${indent}//not included, set in config.ts if needed: ${names.join(", ").replace(/\s+/g, " ")}`
+        : "";
+    const pairs = Object.entries(kept).map(([k, v]) => `${indent}    ${quoteKey(k)}: ${str(v)},`);
+
+    if (pairs.length === 0) {
+        return note;
     }
 
-    const pairs = keys.map((k) => `${indent}    ${quoteKey(k)}: ${str(headers[k])},`).join("\n");
-
-    return `\n${indent}headers: {\n${pairs}\n${indent}},`;
+    return `${note}\n${indent}headers: {\n${pairs.join("\n")}\n${indent}},`;
 }
 
 //the banner every emitted file carries. Nothing in src/api/ except config.ts
