@@ -8,6 +8,11 @@ interface DatabaseError {
     errors?: unknown[];
 }
 
+const hints: Record<string, string> = {
+    HANDSHAKE_NO_SSL_SUPPORT: "the server has TLS turned off",
+    HANDSHAKE_SSL_ERROR: "check AUTH_DB_TLS_CA and the host name",
+};
+
 /**
  * One line saying what went wrong, safe to print.
  *
@@ -26,8 +31,13 @@ export function describeError(err: unknown): string {
     if (sqlMessage) {
         return sqlMessage;
     }
+    // mysql2's text for this one suggests options that `auth` does not have.
+    if (code === "PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED") {
+        return "This account can only log in over TLS: set AUTH_DB_TLS to verify or verify-ca";
+    }
     if (message) {
-        return message;
+        const hint = code && hints[code];
+        return hint ? `${message} (${hint})` : message;
     }
     if (errors?.length) {
         return errors.map(describeError).join("; ");

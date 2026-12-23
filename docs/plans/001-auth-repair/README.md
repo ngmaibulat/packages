@@ -1,6 +1,6 @@
 # 001: Repair `@aibulat/auth`
 
-**Status:** done on `main`, not released (2026-12-23)
+**Status:** released as `0.0.12` (2026-12-23)
 
 ## Goal
 
@@ -29,7 +29,8 @@ that would have caught each of the bugs that got through.
 - [x] Database tests, run by hand on MariaDB 12.3 and MySQL 8.4
 - [ ] The `auth-db` CI job seen passing (it first runs on the next push)
 - [x] README and docs site updated
-- [ ] Released as `0.0.12`, and the installed package smoke-tested
+- [x] Released as `0.0.12`
+- [ ] The installed package smoke-tested
 
 ## Out of scope
 
@@ -39,7 +40,7 @@ that would have caught each of the bugs that got through.
   follow-up that reads them from a prompt or stdin.
 - TLS connections. MySQL 8's default `caching_sha2_password` login needs TLS (or a less safe
   key exchange), so such accounts cannot connect. Found while testing on MySQL; `0.0.11` has
-  the same limit. Documented for now.
+  the same limit. Follow-up: [plan 003](../003-auth-tls/README.md).
 
 ## Decisions (approved 2026-12-22)
 

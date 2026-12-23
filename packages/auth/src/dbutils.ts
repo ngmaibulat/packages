@@ -55,8 +55,15 @@ async function withSchema(
 }
 
 export function info(config: DbConfig): ExitCode {
+    const { tls, ...rest } = config;
+
     console.log("");
-    console.log({ ...config, pass: config.pass ? "********" : "(not set)" });
+    console.log({
+        ...rest,
+        pass: config.pass ? "********" : "(not set)",
+        tls: tls.mode,
+        ...(tls.caFile && { tlsCa: tls.caFile }),
+    });
     return YES;
 }
 

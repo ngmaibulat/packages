@@ -3,15 +3,18 @@
  *
  * Needs AUTH_DB_HOST, AUTH_DB_USER and AUTH_DB_NAME (and usually AUTH_DB_PORT
  * and AUTH_DB_PASS) pointing at a throwaway database. It refuses to run if a
- * `users` table already exists, so it never touches real data.
+ * `users` table already exists, so it never touches real data. AUTH_DB_TLS and
+ * AUTH_DB_TLS_CA are honoured; make the CA path absolute, because the CLI runs
+ * in a temporary directory.
  */
 
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { after, before, test } from "node:test";
 
-import knex, { type Knex } from "knex";
+import type { Knex } from "knex";
 
+import { connect, parseConfig } from "../../src/db.ts";
 import { runBin } from "../helpers.ts";
 
 const env = Object.fromEntries(
@@ -29,16 +32,7 @@ before(async () => {
         throw new Error(`test:db needs a throwaway database; not set: ${missing.join(", ")}`);
     }
 
-    db = knex({
-        client: "mysql2",
-        connection: {
-            host: env.AUTH_DB_HOST,
-            port: Number(env.AUTH_DB_PORT || 3306),
-            user: env.AUTH_DB_USER,
-            password: env.AUTH_DB_PASS,
-            database: env.AUTH_DB_NAME,
-        },
-    });
+    db = connect(parseConfig(env));
 
     if (await db.schema.hasTable("users")) {
         throw new Error(`refusing to run: ${env.AUTH_DB_NAME} already has a users table`);
@@ -63,6 +57,11 @@ async function expectCode(code: number, ...args: string[]) {
 test("the full command sequence", async (t) => {
     // Without this, a failed `before` would still run commands on that database.
     assert.ok(mayDrop, "setup failed");
+
+    await t.test("the connection is encrypted exactly when asked for", async () => {
+        const [[row]] = await db!.raw("SHOW STATUS LIKE 'Ssl_cipher'");
+        assert.equal(row.Value !== "", (env.AUTH_DB_TLS || "off") !== "off", `cipher: "${row.Value}"`);
+    });
 
     await t.test("before init", async () => {
         await expectCode(0, "ping");

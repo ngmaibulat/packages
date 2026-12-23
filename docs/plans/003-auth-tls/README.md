@@ -1,6 +1,6 @@
 # 003: TLS connections in `@aibulat/auth`
 
-**Status:** proposed, not started (2026-12-23)
+**Status:** done on `feat/auth-tls`, not merged or released (2026-12-23)
 
 ## Goal
 
@@ -14,7 +14,7 @@ accounts work without changing how they log in.
 - Without TLS, everything `auth` sends to a remote database is readable on the network, password
   hashes included.
 
-## Proposed settings
+## Settings
 
 | Variable | Values | Default |
 |---|---|---|
@@ -36,17 +36,17 @@ There is no mode that encrypts without checking (see decisions).
 
 ## Checklist
 
-- [ ] Settings and validation
-- [ ] Clear error messages
-- [ ] Offline tests
-- [ ] TLS database tests on MySQL 8.4 and MariaDB 12.3
-- [ ] CI runs stock MySQL 8.4, without the native-password options
-- [ ] README, docs site and `CLAUDE.md`
+- [x] Settings and validation
+- [x] Clear error messages
+- [x] Offline tests
+- [x] TLS database tests on MySQL 8.4 and MariaDB 12.3
+- [ ] Seen passing: CI runs stock MySQL 8.4, without the native-password options
+- [x] README, docs site and `CLAUDE.md`
 - [ ] Released
 
-## Decisions to confirm
+## Decisions (approved 2026-12-23)
 
-| Question | Proposed | Why |
+| Question | Decision | Why |
 |---|---|---|
 | Default mode | `off` | Turning TLS on would break every current setup whose certificate is not trusted |
 | An "encrypt but do not check" mode | Leave out | Over TLS, MySQL 8 is sent the password itself, so a fake server would receive it |

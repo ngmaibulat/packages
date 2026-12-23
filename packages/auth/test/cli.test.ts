@@ -78,6 +78,24 @@ test("an unsupported driver or a bad port exits 2", async () => {
     assert.match(port.stderr, /AUTH_DB_PORT/);
 });
 
+test("unusable TLS settings exit 2 before connecting", async () => {
+    const env = await unreachable();
+    const settings: Record<string, string>[] = [
+        { AUTH_DB_TLS: "on" },
+        { AUTH_DB_TLS_CA: "ca.pem" },
+        { AUTH_DB_TLS: "verify-ca" },
+        { AUTH_DB_TLS: "verify" }, // the host is an IP address
+        { AUTH_DB_TLS: "verify", AUTH_DB_HOST: "localhost", AUTH_DB_TLS_CA: "missing.pem" },
+    ];
+
+    for (const setting of settings) {
+        const res = await runBin("auth", ["ping"], { ...env, ...setting });
+        assert.equal(res.code, 2, JSON.stringify(setting));
+        assert.match(res.stderr, /AUTH_DB_TLS/);
+        assert.doesNotMatch(res.stderr, /ECONNREFUSED/);
+    }
+});
+
 test("info hides the database password", async () => {
     const res = await runBin("auth", ["info"], await unreachable());
 
