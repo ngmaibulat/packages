@@ -1,7 +1,8 @@
+import "./env.js";
+
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import dotenv from "dotenv";
 import nodemailer from "nodemailer";
 
 import { simpleParser, type ParsedMail } from "mailparser";
@@ -10,8 +11,6 @@ import { isDir } from "./utils/dir.js";
 import isFile from "@aibulat/isfile";
 
 import { logger } from "./logger.js";
-
-dotenv.config({ quiet: true });
 
 /** Throws if SMTP_PORT is not a port number. */
 export function getSmtpPort(): number {
@@ -30,12 +29,41 @@ export function getSmtpPort(): number {
     return port;
 }
 
-export function getSmtpOptions() {
-    //type smtpOptions
+const TLS_MODES = ["implicit", "starttls", "opportunistic"] as const;
+type TlsMode = (typeof TLS_MODES)[number];
+
+const THIS_MACHINE = ["localhost", "127.0.0.1", "::1"];
+
+/** SMTP_TLS, or a default that never sends a password unencrypted over a network. */
+function getTlsMode(host: string, port: number, login: boolean): TlsMode {
+    const text = process.env.SMTP_TLS?.trim();
+
+    if (text) {
+        const mode = TLS_MODES.find((item) => item === text);
+        if (!mode) {
+            throw new Error(`SMTP_TLS must be one of ${TLS_MODES.join(", ")}, not: ${text}`);
+        }
+        return mode;
+    }
+
+    if (port === 465) {
+        return "implicit";
+    }
+
+    return login && !THIS_MACHINE.includes(host) ? "starttls" : "opportunistic";
+}
+
+/** Throws if a setting is wrong. */
+export function getSmtpOptions(): smtpOptions {
+    const host = process.env.SMTP_HOST || "localhost";
+    const port = getSmtpPort();
+    const tls = getTlsMode(host, port, Boolean(process.env.SMTP_USER));
+
     const options: smtpOptions = {
-        host: process.env.SMTP_HOST || "localhost",
-        port: getSmtpPort(),
-        secure: false,
+        host,
+        port,
+        secure: tls === "implicit",
+        requireTLS: tls === "starttls",
         connectionTimeout: 10000,
     };
 
@@ -64,7 +92,15 @@ export type SendSettings = {
 };
 
 /** One line that says what went wrong, whichever way nodemailer reports it. */
-function describeSmtpError(err: any): string {
+export function describeSmtpError(err: any): string {
+    // The server's answer to STARTTLS, or the lack of an offer, reads as a riddle.
+    if (err.code === "ETLS" && err.command === "STARTTLS") {
+        return (
+            `The server did not start encryption, so nothing was sent: ${err.message}. ` +
+            "SMTP_TLS=opportunistic would send without it, any password included."
+        );
+    }
+
     if (err.code === "ESOCKET" || err.code === "ECONNECTION" || err.code === "EDNS") {
         return `SMTP connection error: ${err.message}`;
     }

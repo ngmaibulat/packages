@@ -47,15 +47,23 @@ function readEml(buff: Buffer, len: number): Buffer {
     return buff.subarray(len + 4);
 }
 
+/** "" for the empty sender of a bounce, and no "@" for a user without a host. */
 function getAddr(addr: HarakaMailAddr): string {
-    return addr.user + "@" + addr.host;
+    if (!addr.user) {
+        return "";
+    }
+    return addr.host ? `${addr.user}@${addr.host}` : addr.user;
 }
 
 function getAddrList(addrs: HarakaMailAddr[]): string[] {
     const res: string[] = [];
 
     for (const item of addrs) {
-        res.push(getAddr(item));
+        const rcpt = getAddr(item);
+        if (!rcpt) {
+            throw new Error("Empty recipient in the queue file");
+        }
+        res.push(rcpt);
     }
 
     return res;

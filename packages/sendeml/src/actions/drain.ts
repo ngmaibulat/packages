@@ -12,9 +12,14 @@ export type SendResult = {
 /**
  * Send every file in `options.dir`, moving each one to `options.moveDest` once
  * the server has accepted it. Anything short of complete success sets exit
- * code 1, and a missing directory sets 2.
+ * code 1, and a missing directory sets 2. A file that is not `isReady` is left
+ * alone and does not count.
  */
-export async function drainDir(options: hsendDirOptions, send: (file: string) => Promise<SendResult>) {
+export async function drainDir(
+    options: hsendDirOptions,
+    send: (file: string) => Promise<SendResult>,
+    isReady: (file: string) => boolean = () => true
+) {
     if (!(await isDir(options.dir))) {
         console.error(`Dir not found: ${options.dir}`);
         process.exitCode = 2;
@@ -36,7 +41,7 @@ export async function drainDir(options: hsendDirOptions, send: (file: string) =>
         return;
     }
 
-    const files = await lsDir(options.dir, true);
+    const files = (await lsDir(options.dir, true)).filter(isReady);
 
     for (const file of files.slice(0, options.max)) {
         let result: SendResult;

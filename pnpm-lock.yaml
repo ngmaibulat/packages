@@ -488,9 +488,6 @@ importers:
       '@colors/colors':
         specifier: ^1.6.1
         version: 1.6.1
-      '@faker-js/faker':
-        specifier: ^10.6.0
-        version: 10.6.0
       cli-table3:
         specifier: ^0.6.3
         version: 0.6.5
@@ -506,13 +503,13 @@ importers:
       nodemailer:
         specifier: ^10.6.10
         version: 10.6.10
-      smtp-server:
-        specifier: ^3.23.0
-        version: 3.23.0
       winston:
         specifier: ^3.8.2
         version: 3.19.0
     devDependencies:
+      '@faker-js/faker':
+        specifier: ^10.6.0
+        version: 10.6.0
       '@types/node':
         specifier: ^22.13.1
         version: 22.20.8
@@ -522,6 +519,9 @@ importers:
       publint:
         specifier: ^0.3.25
         version: 0.3.25
+      smtp-server:
+        specifier: ^3.23.0
+        version: 3.23.0
       tsdown:
         specifier: ^0.23.11
         version: 0.23.11(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(typescript@5.9.3)

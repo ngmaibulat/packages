@@ -1,6 +1,6 @@
 # 006: `@aibulat/sendeml`, bug fixes and features
 
-**Status:** proposed (2026-12-23). Nothing is started. The decisions below need approval.
+**Status:** approved and in progress on `feat/sendeml` (2026-12-23). Tags are local; nothing is published.
 
 ## Goal
 
@@ -34,24 +34,33 @@ Each release works without the later ones, so we can stop after any of them.
 5. Exit codes keep their meaning: 0 all accepted, 1 something was not, 2 nothing was tried.
 6. Release only when asked. Pushing the bumped manifest to `main` publishes it.
 
-## Decisions to approve
+## Decisions, all approved on 2026-12-23
 
-| # | Question | Proposal | Why |
+| # | Question | Decision | Why |
 |---|---|---|---|
 | 1 | Is `sendeml` a sender or a gateway? | A sender | Haraka already does queues, routing and retries over days |
 | 2 | Login set, remote server, `SMTP_TLS` not set | Require encryption. `SMTP_TLS=opportunistic` brings back today's behaviour. | Safe by default, but a setup that sends its password unencrypted today will stop with an error |
 | 3 | The placeholder files | Delete them | They only print a word, and most belong to the gateway idea |
 | 4 | Permanently refused messages | Stay in the queue unless `--failDest` is given | Moving them without being asked would hide mail |
 | 5 | Who `0.4.0`'s test corpus is for | Only for testing mail controls on infrastructure you are authorised to test | It carries known-bad indicators; it must read as a test tool, not a delivery tool (see [plan 05](05-security-test-corpus.md)) |
+| 6 | Does `--live-samples` belong in the published package? | Yes, with every safeguard in plan 05 | The lab needs it |
 
 ## Checklist
 
-- [ ] Decisions approved
-- [ ] `0.0.13` released
-- [ ] `0.1.0` released
-- [ ] `0.2.0` released
-- [ ] `0.3.0` released
-- [ ] `0.4.0` released
+- [x] Decisions approved
+Ticked when built and tagged. Publishing comes later.
+
+- [x] `0.0.13`
+- [ ] `0.1.0`
+- [ ] `0.2.0`
+- [ ] `0.3.0`
+- [ ] `0.4.0`
+
+Needs a person, for lack of a real server, domain or lab here:
+
+- [ ] A message sent through a real server on 465 and on 587
+- [ ] `dkim=pass` in the headers of a real mailbox
+- [ ] A lab gateway flags the EICAR and GTUBE messages
 
 ## The rest of the wishlist
 

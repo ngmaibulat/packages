@@ -1,7 +1,10 @@
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import type { TestContext } from "node:test";
+
+import { SMTPServer, type SMTPServerOptions } from "smtp-server";
 
 const root = path.resolve(import.meta.dirname, "..");
 const register = path.join(root, "test/register.ts");
@@ -14,6 +17,8 @@ const cli = path.join(root, "src/index.ts");
 export async function smtpServer(t: TestContext) {
     /** Each message as it arrived, dot-stuffing included. */
     const messages: Buffer[] = [];
+    /** Every command line, in order. */
+    const commands: string[] = [];
 
     const server = net.createServer((socket) => {
         let inData = false;
@@ -33,6 +38,7 @@ export async function smtpServer(t: TestContext) {
 
                 const line = buf.slice(0, at);
                 buf = buf.slice(at + end.length);
+                if (!inData) commands.push(line);
 
                 if (inData) {
                     inData = false;
@@ -62,7 +68,7 @@ export async function smtpServer(t: TestContext) {
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     t.after(() => server.close());
 
-    return { port: (server.address() as net.AddressInfo).port, messages, delivered: () => messages.length };
+    return { port: (server.address() as net.AddressInfo).port, messages, commands, delivered: () => messages.length };
 }
 
 /** A port that was free a moment ago, so connecting to it is refused. */
@@ -74,15 +80,31 @@ export async function closedPort(): Promise<number> {
     return port;
 }
 
-/** Run the real CLI in `cwd` against the server on `port`. */
-export function sendeml(cwd: string, port: number | string, args: string[]) {
-    const env = {
+/** Overrides for the child's environment. `undefined` removes a variable. */
+export type Env = Record<string, string | undefined>;
+
+/** Run the real CLI in `cwd` against the server on `port`, with `stdin` as its input. */
+export function sendeml(
+    cwd: string,
+    port: number | string,
+    args: string[],
+    overrides: Env = {},
+    stdin?: Buffer | string
+) {
+    const env: NodeJS.ProcessEnv = {
         ...process.env,
         SMTP_HOST: "127.0.0.1",
         SMTP_PORT: String(port),
         SMTP_USER: "",
         LOG_DIR: path.join(cwd, "log"),
+        ...overrides,
     };
+
+    for (const [name, value] of Object.entries(env)) {
+        if (value === undefined) {
+            delete env[name];
+        }
+    }
 
     return new Promise<{ code: number | null; out: string; err: string }>((resolve, reject) => {
         const child = spawn(process.execPath, ["--import", register, cli, ...args], {
@@ -94,7 +116,53 @@ export function sendeml(cwd: string, port: number | string, args: string[]) {
         let err = "";
         child.stdout.on("data", (d) => (out += d));
         child.stderr.on("data", (d) => (err += d));
+        child.stdin.on("error", () => {});
+        child.stdin.end(stdin);
         child.on("error", reject);
         child.on("close", (code) => resolve({ code, out, err }));
     });
+}
+
+const certs = path.join(import.meta.dirname, "certs");
+/** Self-signed, valid for 100 years, for localhost, 127.0.0.1 and 127.0.0.2. */
+export const certFile = path.join(certs, "localhost.crt");
+
+/** Not one of the names the CLI treats as this machine, but still offline. */
+export const REMOTE = "127.0.0.2";
+
+/** A full SMTP server with STARTTLS or implicit TLS, and a login. */
+export async function authServer(t: TestContext, options: SMTPServerOptions = {}) {
+    const commands: string[] = [];
+    const messages: Buffer[] = [];
+    const logins: string[] = [];
+    const log = (...args: unknown[]) => void commands.push(args.map((a) => JSON.stringify(a)).join(" "));
+
+    const server = new SMTPServer({
+        key: fs.readFileSync(path.join(certs, "localhost.key")),
+        cert: fs.readFileSync(certFile),
+        authOptional: true,
+        // Refusing a login before STARTTLS would hide the mistake under test.
+        allowInsecureAuth: true,
+        disableReverseLookup: true,
+        logger: { level() {}, trace: log, debug: log, info: log, warn: log, error: log, fatal: log } as any,
+        onAuth(auth, _session, callback) {
+            logins.push(`${auth.username}:${auth.password}`);
+            callback(null, { user: auth.username });
+        },
+        onData(stream, _session, callback) {
+            const chunks: Buffer[] = [];
+            stream.on("data", (chunk) => chunks.push(chunk));
+            stream.on("end", () => {
+                messages.push(Buffer.concat(chunks));
+                callback();
+            });
+        },
+        ...options,
+    });
+    server.on("error", () => {});
+
+    await new Promise<void>((resolve) => server.listen(0, "0.0.0.0", resolve));
+    t.after(() => server.close());
+
+    return { port: (server.server.address() as net.AddressInfo).port, messages, logins, commands };
 }

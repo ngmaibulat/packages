@@ -36,22 +36,22 @@
   "author": "Aibulat",
   "license": "MIT",
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@types/node": "^22.13.1",
     "@types/smtp-server": "^3.5.7",
     "publint": "^0.3.25",
+    "smtp-server": "^3.23.0",
     "tsdown": "^0.23.11",
     "typescript": "^5.7.3"
   },
   "dependencies": {
     "@aibulat/isfile": "^0.0.9",
     "@colors/colors": "^1.6.1",
-    "@faker-js/faker": "^10.6.0",
     "cli-table3": "^0.6.3",
     "commander": "^15.1.0",
     "dotenv": "^18.0.10",
     "mailparser": "^3.15.7",
     "nodemailer": "^10.6.10",
-    "smtp-server": "^3.23.0",
     "winston": "^3.8.2"
   },
   "engines": {

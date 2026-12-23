@@ -83,7 +83,9 @@ All offline. The live feeds are mocked with a local server; no test reaches Phis
 - `--live-samples` cannot write a sample without the flag, the authorisation variable and the confirmation
 - Nothing in the suite touches the network
 
-## Open question for approval
+## Decided on 2026-12-23: `--live-samples` is included
+
+The question was:
 
 Whether `--live-samples` belongs in a published npm package at all, or whether the hash-only mode is the
 most this tool should ever write and live samples stay a lab-only branch. Decide before building §2.

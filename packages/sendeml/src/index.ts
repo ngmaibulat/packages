@@ -4,7 +4,7 @@ import { Command, InvalidArgumentError } from "commander";
 
 import packageJson from "$/package.json" with { type: "json" };
 
-import { getSmtpPort } from "./smtp.js";
+import { getSmtpOptions } from "./smtp.js";
 import { actionLs } from "./actions/ls.js";
 import { actionHView } from "./actions/hview.js";
 import { actionHSendDir } from "./actions/hsenddir.js";
@@ -32,7 +32,7 @@ function parseMax(value: string): number {
 /** Before anything is sent, so that a wrong setting does not look like a refusal. */
 function checkSettings() {
     try {
-        getSmtpPort();
+        getSmtpOptions();
     } catch (err: any) {
         console.error(err.message);
         process.exit(2);

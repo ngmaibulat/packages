@@ -154,6 +154,7 @@ const CASES: Record<string, Case[] | Never> = {
         version,
         { args: ['ls', '-d', missing], code: 'fail' },
         { args: ['send', '-f', missing], code: 'fail' },
+        { args: ['ping'], code: 2, prints: 'SMTP_TLS', env: { SMTP_TLS: 'maybe' } },
     ],
 
     // Runs until stopped, so the case that ends by itself is the broken one.

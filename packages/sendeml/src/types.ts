@@ -6,7 +6,10 @@ export type smtpAuth = {
 export type smtpOptions = {
     host: string;
     port: number;
+    /** Encrypted from the first byte. */
     secure: boolean;
+    /** STARTTLS, or fail before logging in. */
+    requireTLS?: boolean;
     connectionTimeout: number;
     auth?: smtpAuth;
 };

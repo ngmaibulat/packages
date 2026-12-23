@@ -45,8 +45,8 @@ server. **R** means found by reading the code; reproduce it first.
    Say in the release notes that logs may now appear in the directory `.env` names.
 5. **Docs (7):** correct the claim, and add a section on SES and SendGrid over SMTP. Take the host names and
    login rules from their current documentation.
-6. **Dependencies (8):** move both to `devDependencies`. Then check whether `engines.node` can go back to
-   `>=22.12`, which commander needs; 22.13 was for faker.
+6. **Dependencies (8):** move both to `devDependencies`. `engines.node` stays at
+   `>=22.13`: `node:sqlite`, used in `0.3.0`, needs a flag before that.
 7. **Clean-up (decision 3), in its own commit:** delete `filter/`, `filterattach/`, `sign/`, `encrypt/`
    and the empty `server/deliver.smtp.ts`. Replace `docs/todo.md` and `docs/now.md` with a link to this
    plan. Update the "mid-restructure" notes in `CLAUDE.md` and the docs page. Leave `mailsend/` and the

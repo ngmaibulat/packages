@@ -25,12 +25,54 @@ SMTP_HOST="smtp-server"
 SMTP_PORT="25"
 SMTP_USER=""
 SMTP_PASS=""
+SMTP_TLS=""
 
 LOG_DIR="./log"
 LOG_LEVEL="info"
 ```
 
 Leave `SMTP_USER` and `SMTP_PASS` empty for an unauthenticated relay.
+
+### Encryption
+
+`SMTP_TLS` says how the connection is encrypted:
+
+| Value | Meaning |
+| --- | --- |
+| `implicit` | Encrypted from the first byte, usually port 465 |
+| `starttls` | Switch to encryption with STARTTLS, or fail before logging in |
+| `opportunistic` | STARTTLS if the server offers it, otherwise no encryption |
+
+If it is not set, port 465 means `implicit`. With `SMTP_USER` set and a server that is not
+`localhost`, `127.0.0.1` or `::1`, it is `starttls`, so that a password is never sent unencrypted.
+Everything else is `opportunistic`.
+
+Certificates are always checked. For a private certificate authority, set Node's own
+`NODE_EXTRA_CA_CERTS` to its certificate file. It has to be in the environment: Node reads it before
+`.env` is loaded.
+
+### Amazon SES and SendGrid
+
+Both accept ordinary SMTP, so they need only settings.
+
+```bash
+# Amazon SES: use the endpoint of your region
+SMTP_HOST="email-smtp.eu-west-1.amazonaws.com"
+SMTP_PORT="587"
+SMTP_USER="<SMTP user name>"
+SMTP_PASS="<SMTP password>"
+```
+
+SES has SMTP credentials of its own, separate for each region. They are not your AWS access keys; create
+them in the SES console under *SMTP settings*.
+
+```bash
+# SendGrid: the user name is the word "apikey"
+SMTP_HOST="smtp.sendgrid.net"
+SMTP_PORT="587"
+SMTP_USER="apikey"
+SMTP_PASS="<API key with Mail Send permission>"
+```
 
 ## Commands
 
@@ -47,7 +89,8 @@ help [command]      display help for command
 `ping`, `send` and `senddir` take `-s/--sender` and `-r/--rcpt`; `hsenddir` reads both from the
 queue file. All four take `--debug` to print the SMTP conversation.
 
-Files are sent byte for byte, whatever charset they are in.
+Files are sent as they are, whatever charset they are in, with one exception that SMTP requires: a line
+that ends in a bare LF is sent with CRLF.
 
 ## Examples
 
@@ -69,6 +112,9 @@ sendeml hview -f ./queue/haraka/1699999999999_0_1_1
 `--moveDest` is what makes `hsenddir` re-runnable: a delivered message leaves
 the source directory, so an interrupted run resumes rather than double-sending.
 
+Stop Haraka while its queue is drained, or both may send the same message. Files that Haraka is still
+writing (`__tmp__...`) are left alone.
+
 ## Exit codes
 
 | Code | Meaning |
@@ -84,9 +130,8 @@ recipients and refuses others, it is moved and the refused addresses are printed
 
 ## Status
 
-Parts of this package are mid-restructure — `src/mailsend/` holds an old copy of
-`src/smtp.ts`, and the filter, signing and encryption directories are
-placeholders. The commands listed above work; the rest is scaffolding.
+`src/mailsend/` and `src/server/` are unfinished experiments that no command uses. What is planned is in
+[plan 006](https://github.com/ngmaibulat/packages/tree/main/docs/plans/006-sendeml).
 
 ## Test corpus
 
