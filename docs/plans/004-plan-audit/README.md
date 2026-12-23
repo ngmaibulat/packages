@@ -122,4 +122,4 @@ builds scaffolded apps), `restclients` and `funtest`.
 - [x] Add the missing tests
 - [x] Fix the new bugs
 - [ ] Start `deploy-docs.yml` by hand to publish the corrected docs. The package READMEs went to npm
-      with the releases above.
+      with the releases above, except those of `fs` and `restclients`, which follow with their next release.
