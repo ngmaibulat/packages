@@ -1,6 +1,6 @@
 {
   "name": "@aibulat/sendeml",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Send raw eml files to SMTP server specified via env vars or .env file",
   "type": "module",
   "bin": {
