@@ -192,9 +192,12 @@
 		tabindex="-1"
 		aria-label={ariaLabel}
 		aria-orientation="horizontal"
-		class="sak-tabs {className}"
-		class:sak-tabs-fade-start={fadeStart}
-		class:sak-tabs-fade-end={fadeEnd}
+		class={[
+			'sak-tabs',
+			className,
+			fadeStart && 'sak-tabs-fade-start',
+			fadeEnd && 'sak-tabs-fade-end'
+		]}
 		onkeydown={onTabKeydown}
 	>
 		{#each tabs as tab (tab.key)}
@@ -209,8 +212,7 @@
 				tabindex={tab.key === tabStop ? 0 : -1}
 				title={tab.title}
 				disabled={tab.disabled}
-				class="sak-tab sak-tab-button"
-				class:sak-tab-active={selected}
+				class={['sak-tab sak-tab-button', selected && 'sak-tab-active']}
 				onclick={() => select(tab.key)}
 			>
 				{tab.label}
@@ -222,17 +224,19 @@
 	<nav
 		bind:this={strip}
 		onscroll={measure}
-		class="sak-tabs {className}"
-		class:sak-tabs-fade-start={fadeStart}
-		class:sak-tabs-fade-end={fadeEnd}
+		class={[
+			'sak-tabs',
+			className,
+			fadeStart && 'sak-tabs-fade-start',
+			fadeEnd && 'sak-tabs-fade-end'
+		]}
 		aria-label={ariaLabel}
 	>
 		{#each items as item (item.href)}
 			<a
 				href={item.href}
 				title={item.title}
-				class="sak-tab"
-				class:sak-tab-active={item.active}
+				class={['sak-tab', item.active && 'sak-tab-active']}
 				aria-current={item.active ? 'page' : undefined}
 			>
 				{item.label}

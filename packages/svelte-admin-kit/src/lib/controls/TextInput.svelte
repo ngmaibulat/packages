@@ -173,10 +173,13 @@
 			<input
 				id={controlId}
 				type={inputType}
-				class="sak-input {canReveal ? '' : className}"
-				class:sak-input-mono={mono}
-				class:sak-input-sm={size === 'sm'}
-				class:sak-input-revealable={canReveal}
+				class={[
+					'sak-input',
+					canReveal ? '' : className,
+					mono && 'sak-input-mono',
+					size === 'sm' && 'sak-input-sm',
+					canReveal && 'sak-input-revealable'
+				]}
 				value={text}
 				{name}
 				{placeholder}
@@ -202,8 +205,7 @@
 				{@render input()}
 				<button
 					type="button"
-					class="sak-input-reveal"
-					class:sak-input-reveal-sm={size === 'sm'}
+					class={['sak-input-reveal', size === 'sm' && 'sak-input-reveal-sm']}
 					aria-label={revealLabel}
 					aria-pressed={shown}
 					aria-controls={controlId}

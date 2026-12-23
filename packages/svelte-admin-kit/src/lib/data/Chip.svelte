@@ -63,9 +63,12 @@
 
 <span
 	{...rest}
-	class="sak-chip sak-chip-{size} sak-chip-tone-{tone} {className}"
-	class:sak-chip-mono={mono}
-	class:sak-chip-removable={Boolean(onremove)}
+	class={[
+		`sak-chip sak-chip-${size} sak-chip-tone-${tone}`,
+		className,
+		mono && 'sak-chip-mono',
+		Boolean(onremove) && 'sak-chip-removable'
+	]}
 >
 	<span class="sak-chip-label">
 		{#if children}{@render children()}{:else}{label}{/if}

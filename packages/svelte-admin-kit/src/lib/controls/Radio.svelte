@@ -54,19 +54,18 @@
 	<input
 		id={controlId}
 		type="radio"
-		class="sak-radio"
+		class={['sak-radio', ctx?.invalid && 'sak-radio-invalid']}
 		name={ctx ? ctx.name : name}
 		value={typeof value === 'string' || typeof value === 'number' ? value : undefined}
 		{checked}
 		disabled={isDisabled}
 		required={ctx?.required || undefined}
-		class:sak-radio-invalid={ctx?.invalid}
 		aria-describedby={help ? helpId : undefined}
 		onchange={handleChange}
 		{...rest}
 	/>
 	{#if label}
-		<label class="sak-radio-label" class:sak-radio-label-disabled={isDisabled} for={controlId}>
+		<label class={['sak-radio-label', isDisabled && 'sak-radio-label-disabled']} for={controlId}>
 			{label}
 		</label>
 	{/if}

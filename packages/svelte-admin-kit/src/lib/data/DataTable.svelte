@@ -100,7 +100,10 @@
 		card?: Snippet<[T, number]>;
 		/** Shown in a full-width row when `rows` is empty. */
 		emptyMessage?: string;
-		/** Suppresses the empty state: there is no answer yet, not no data. */
+		/**
+		 * There is no answer yet: suppresses the empty state, dims the rows already
+		 * shown, and marks the table busy for a screen reader.
+		 */
 		loading?: boolean;
 		/** Shown in place of the empty state while `loading`. */
 		loadingMessage?: string;
@@ -116,6 +119,10 @@
 		onsort?: (key: string) => void;
 	} = $props();
 
+	// Rows already on screen while new ones load. They stay where they are, and
+	// readable, but no longer look current.
+	const stale = $derived(loading && rows.length > 0);
+
 	function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefined {
 		if (!sort || sort.key !== column.key) return undefined;
 		return sort.dir === 'asc' ? 'ascending' : 'descending';
@@ -130,7 +137,10 @@
   are one page of rows, so rendering the markup twice costs less than that.
 -->
 {#if card}
-	<ul class="sak-cards {className}">
+	<ul
+		class={['sak-cards', className, stale && 'sak-rows-stale']}
+		aria-busy={loading ? 'true' : undefined}
+	>
 		{#each rows as item, index (key ? key(item, index) : index)}
 			{@render card(item, index)}
 		{:else}
@@ -146,11 +156,14 @@
 {/if}
 
 <div
-	class="sak-table-wrap {className}"
-	class:sak-table-wrap-bordered={bordered}
-	class:sak-table-wrap-has-cards={Boolean(card)}
+	class={[
+		'sak-table-wrap',
+		className,
+		bordered && 'sak-table-wrap-bordered',
+		Boolean(card) && 'sak-table-wrap-has-cards'
+	]}
 >
-	<table class="sak-table">
+	<table class="sak-table" aria-busy={loading ? 'true' : undefined}>
 		{#if caption}<caption class="sak-table-caption">{caption}</caption>{/if}
 		<thead>
 			<tr>
@@ -167,9 +180,11 @@
 							{@const dir = sort?.key === column.key ? sort.dir : null}
 							<button
 								type="button"
-								class="sak-th-sort"
-								class:sak-th-sort-asc={dir === 'asc'}
-								class:sak-th-sort-desc={dir === 'desc'}
+								class={[
+									'sak-th-sort',
+									dir === 'asc' && 'sak-th-sort-asc',
+									dir === 'desc' && 'sak-th-sort-desc'
+								]}
 								onclick={() => onsort?.(column.key)}
 							>
 								{column.label}
@@ -182,7 +197,7 @@
 				{/each}
 			</tr>
 		</thead>
-		<tbody>
+		<tbody class={stale ? 'sak-rows-stale' : undefined}>
 			{#each rows as item, index (key ? key(item, index) : index)}
 				{@render row(item, index)}
 			{:else}
@@ -305,6 +320,10 @@
 	.sak-th-sort-asc,
 	.sak-th-sort-desc {
 		color: var(--sak-foreground, #020617);
+	}
+
+	.sak-rows-stale {
+		opacity: 0.6;
 	}
 
 	.sak-table-empty-row {

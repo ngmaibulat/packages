@@ -82,14 +82,13 @@
 		{#if onclick}
 			<button
 				type="button"
-				class="sak-record-title sak-record-open"
-				class:sak-record-mono={titleMono}
+				class={['sak-record-title sak-record-open', titleMono && 'sak-record-mono']}
 				{onclick}
 			>
 				{title}
 			</button>
 		{:else}
-			<span class="sak-record-title" class:sak-record-mono={titleMono}>{title}</span>
+			<span class={['sak-record-title', titleMono && 'sak-record-mono']}>{title}</span>
 		{/if}
 		{#if badge}<span class="sak-record-badge">{@render badge()}</span>{/if}
 	</div>
@@ -97,9 +96,9 @@
 	{#if shown.length}
 		<dl class="sak-record-fields">
 			{#each shown as field (field.label)}
-				<div class="sak-record-field" class:sak-record-field-wide={field.wide}>
+				<div class={['sak-record-field', field.wide && 'sak-record-field-wide']}>
 					<dt>{field.label}</dt>
-					<dd class:sak-record-mono={field.mono}>{field.value}</dd>
+					<dd class={field.mono ? 'sak-record-mono' : undefined}>{field.value}</dd>
 				</div>
 			{/each}
 		</dl>
@@ -124,7 +123,7 @@
   `listitem` semantics that tell a screen reader this is one record of N.
 -->
 <svelte:element this={as}>
-	<div class="sak-record {className}" class:sak-record-clickable={onclick}>{@render body()}</div>
+	<div class={['sak-record', className, onclick && 'sak-record-clickable']}>{@render body()}</div>
 </svelte:element>
 
 <style>

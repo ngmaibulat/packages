@@ -126,8 +126,7 @@
 	<ul class="sak-cols-list">
 		{#each columns as column, i (column.id)}
 			<li
-				class="sak-cols-row"
-				class:sak-cols-row-designated={designatable && designatedIndex === i}
+				class={['sak-cols-row', designatable && designatedIndex === i && 'sak-cols-row-designated']}
 			>
 				{#if designatable}
 					<label class="sak-cols-radio">

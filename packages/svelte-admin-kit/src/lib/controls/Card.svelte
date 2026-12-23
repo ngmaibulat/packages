@@ -29,7 +29,7 @@
 	} = $props();
 </script>
 
-<svelte:element this={as} class="sak-card {className}" class:sak-card-padded={padded}>
+<svelte:element this={as} class={['sak-card', className, padded && 'sak-card-padded']}>
 	{#if title || actions}
 		<div class="sak-card-head">
 			{#if title}<h2 class="sak-card-title">{title}</h2>{/if}

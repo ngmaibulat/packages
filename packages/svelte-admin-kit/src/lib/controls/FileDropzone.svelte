@@ -193,10 +193,12 @@
 	{#snippet children({ id: controlId, describedBy, invalid })}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
-			class="sak-drop"
-			class:sak-drop-active={dragging}
-			class:sak-drop-disabled={inert}
-			class:sak-drop-invalid={invalid}
+			class={[
+				'sak-drop',
+				dragging && 'sak-drop-active',
+				inert && 'sak-drop-disabled',
+				invalid && 'sak-drop-invalid'
+			]}
 			ondragenter={onDragEnter}
 			ondragover={onDragOver}
 			ondragleave={onDragLeave}

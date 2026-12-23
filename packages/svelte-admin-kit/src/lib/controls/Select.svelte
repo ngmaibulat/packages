@@ -61,8 +61,7 @@
 	{#snippet children({ id: controlId, describedBy, invalid })}
 		<select
 			id={controlId}
-			class="sak-input sak-input-select {className}"
-			class:sak-input-sm={size === 'sm'}
+			class={['sak-input sak-input-select', className, size === 'sm' && 'sak-input-sm']}
 			bind:value
 			{name}
 			{required}

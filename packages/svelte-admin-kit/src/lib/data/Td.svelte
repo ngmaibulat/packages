@@ -42,11 +42,14 @@
 
 <td
 	{...rest}
-	class="sak-td sak-cell-{resolvedAlign} {className}"
-	class:sak-cell-nowrap={nowrap}
-	class:sak-td-numeric={numeric}
-	class:sak-td-mono={mono}
-	class:sak-td-muted={muted}
+	class={[
+		`sak-td sak-cell-${resolvedAlign}`,
+		className,
+		nowrap && 'sak-cell-nowrap',
+		numeric && 'sak-td-numeric',
+		mono && 'sak-td-mono',
+		muted && 'sak-td-muted'
+	]}
 	{colspan}
 >
 	{@render children()}

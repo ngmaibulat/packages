@@ -47,8 +47,7 @@
 	{#each options as option (option.value)}
 		<button
 			type="button"
-			class="sak-group-item"
-			class:sak-group-item-active={option.value === value}
+			class={['sak-group-item', option.value === value && 'sak-group-item-active']}
 			aria-pressed={option.value === value}
 			title={option.title ?? (option.icon && option.iconOnly ? option.label : undefined)}
 			aria-label={option.icon && option.iconOnly ? option.label : undefined}
@@ -93,10 +92,10 @@
 			color 120ms ease;
 	}
 
-	/* Separators are drawn as a left border on every item but the first, so the
+	/* Separators are drawn as a start border on every item but the first, so the
 	   group has no double-width divider and no stray outer border. */
 	.sak-group-item + .sak-group-item {
-		border-left: 1px solid var(--sak-border-strong, #cbd5e1);
+		border-inline-start: 1px solid var(--sak-border-strong, #cbd5e1);
 	}
 
 	.sak-group-item:hover:not(:disabled) {

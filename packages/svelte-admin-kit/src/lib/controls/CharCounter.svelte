@@ -39,9 +39,7 @@
 </script>
 
 <span
-	class="sak-counter"
-	class:sak-counter-off={stage === 0}
-	class:sak-counter-full={stage === 2}
+	class={['sak-counter', stage === 0 && 'sak-counter-off', stage === 2 && 'sak-counter-full']}
 	style:min-width="{String(max).length * 2 + 3}ch"
 	aria-hidden="true"
 >

@@ -152,8 +152,7 @@
 		<div class="sak-ms-columns">
 			<section
 				id="{uid}-results"
-				class="sak-ms-panel"
-				class:sak-ms-hidden={tab !== 'results'}
+				class={['sak-ms-panel', tab !== 'results' && 'sak-ms-hidden']}
 				aria-label={resultsHeading}
 			>
 				<TextInput
@@ -177,7 +176,7 @@
 					<ul class="sak-ms-list">
 						{#each results.shown as it (it.id)}
 							<li>
-								<label class="sak-ms-row" class:sak-ms-row-disabled={it.disabled}>
+								<label class={['sak-ms-row', it.disabled && 'sak-ms-row-disabled']}>
 									<Checkbox
 										checked={draftSet.has(it.id)}
 										disabled={it.disabled}
@@ -204,8 +203,7 @@
 
 			<section
 				id="{uid}-selected"
-				class="sak-ms-panel"
-				class:sak-ms-hidden={tab !== 'selected'}
+				class={['sak-ms-panel', tab !== 'selected' && 'sak-ms-hidden']}
 				aria-label={selectedHeading(draft.length)}
 			>
 				<div class="sak-ms-selected-head">
@@ -303,8 +301,8 @@
 			display: flex;
 		}
 		.sak-ms-panel + .sak-ms-panel {
-			border-left: 1px solid var(--sak-border, #e2e8f0);
-			padding-left: 1rem;
+			border-inline-start: 1px solid var(--sak-border, #e2e8f0);
+			padding-inline-start: 1rem;
 		}
 	}
 	.sak-ms-list {

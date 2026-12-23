@@ -38,9 +38,7 @@
 <tr
 	tabindex={onclick ? 0 : undefined}
 	{...rest}
-	class="sak-tr {className}"
-	class:sak-tr-selected={selected}
-	class:sak-tr-clickable={onclick}
+	class={['sak-tr', className, selected && 'sak-tr-selected', onclick && 'sak-tr-clickable']}
 	{onclick}
 	onkeydown={handleKeydown}
 >

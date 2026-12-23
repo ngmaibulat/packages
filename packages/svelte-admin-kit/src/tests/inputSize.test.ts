@@ -32,6 +32,6 @@ describe('inputSurface.css — the sm size', () => {
 	});
 
 	it('keeps room for the chevron on a compact select', () => {
-		expect(block('.sak-input-select.sak-input-sm')).toMatch(/padding-right: \d/);
+		expect(block('.sak-input-select.sak-input-sm')).toMatch(/padding-inline-end: \d/);
 	});
 });

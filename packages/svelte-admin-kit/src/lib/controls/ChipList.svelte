@@ -120,8 +120,7 @@
 					{onkeydown}
 					aria-describedby={describedBy}
 					aria-invalid={invalid ? 'true' : undefined}
-					class="sak-input"
-					class:sak-input-mono={mono}
+					class={['sak-input', mono && 'sak-input-mono']}
 					autocomplete="off"
 					spellcheck="false"
 				/>

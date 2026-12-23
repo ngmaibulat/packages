@@ -561,7 +561,7 @@
 	});
 </script>
 
-<div class="rt-editor" class:rt-dark={dark} class:rt-readonly={!canEdit}>
+<div class={['rt-editor', dark && 'rt-dark', !canEdit && 'rt-readonly']}>
 	{#if canEdit}
 		<div class="rt-toolbar" role="toolbar" aria-label={L.toolbar}>
 			{#each toolbarGroups as group, gi (gi)}

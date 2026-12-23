@@ -24,8 +24,7 @@
 <th
 	{...rest}
 	{scope}
-	class="sak-th sak-cell-{align} {className}"
-	class:sak-cell-nowrap={nowrap}
+	class={[`sak-th sak-cell-${align}`, className, nowrap && 'sak-cell-nowrap']}
 	style:width
 >
 	{@render children()}

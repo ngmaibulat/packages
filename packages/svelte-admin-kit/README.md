@@ -36,7 +36,8 @@ deliberately still outside.
   as chips, "+N more", and a slot for the button that changes them. `Chip` is the one chip all
   of these draw: a label, an optional × (`onremove` + `removeLabel`, which is required with it),
   Badge's tones, and two sizes (`sm`, the entry chip; `md`, the bordered read-out chip).
-- **`./overlay`** — `Dialog`, `DialogBody`, `DialogPinned`, `DialogFooter`, `ConfirmDialog`, `Drawer`, over the native
+- **`./overlay`** — `Popover`, `Menu` and `ContextMenu` (see "Popovers and menus"), and
+  `Dialog`, `DialogBody`, `DialogPinned`, `DialogFooter`, `ConfirmDialog`, `Drawer`, over the native
   `<dialog>` element (which already gives focus trapping, page inertness, Escape-to-close and
   top-layer stacking). `Drawer` takes `side="end"` and a `width` to be a record side sheet
   instead of the navigation drawer. The body and footer are separate components rather than snippets so a
@@ -89,7 +90,7 @@ already has. Where that plumbing gets repetitive, wrap the component once in you
 
 ## Peer dependencies
 
-You must install `svelte` (`^5.0.0`) and `monaco-editor` (`^0.58.0`) yourself — both are
+You must install `svelte` (`^5.20.0`) and `monaco-editor` (`^0.58.0`) yourself — both are
 peer dependencies, not bundled, so a single copy of each is shared with the rest of your app.
 
 ## Important: this package assumes a Vite-based build
@@ -231,6 +232,36 @@ the same assertion over its own stylesheet.
   the label row always, a number shows it from that many characters. The place is reserved, so
   nothing moves when it appears. `counterLabel={(count, max) => …}` is what a screen reader hears
   at the threshold and at the limit. Reaching the limit is not an error: no `aria-invalid`.
+
+### Popovers and menus (0.15.0)
+
+`Popover` is a button with a panel of any content; it stays open while it is used. `Menu` is a button
+with a list of actions, and choosing one closes it. `ContextMenu` is that list at a point.
+
+```svelte
+<Popover label="Display" align="end" width="20rem">
+	<Checkbox label="Show archived" bind:checked={archived} />
+</Popover>
+
+<Menu
+	label="Actions"
+	items={[
+		{ key: 'rename', label: 'Rename' },
+		{ key: 'delete', label: 'Delete', tone: 'danger', disabled: !empty, hint: 'Not empty' }
+	]}
+	onselect={(key) => run(key)}
+/>
+```
+
+- A `MenuItem` can also have an `icon` (a snippet), `checked` (a choice), `href` (a link; `onselect`
+  is not called), `separator` (a line above) and `heading` (a caption above).
+- Disabled items can still be reached with the keyboard, so that a screen reader can read `hint`.
+- `onselect` runs after focus is back on the button. A dialog it opens takes the focus from there and
+  returns it there.
+- Render `ContextMenu` from a `contextmenu` event, with its `clientX` and `clientY`, and stop
+  rendering it in `onclose`. Browsers send that event for Shift+F10 and the menu key too.
+- `trigger` replaces the button's text, for an icon; `label` is then its name and tooltip. Other
+  attributes go to the button.
 
 ### The auth layer
 

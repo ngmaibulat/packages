@@ -65,7 +65,7 @@
 		{...rest}
 	/>
 	{#if children || label}
-		<label class="sak-check-label" class:sak-check-label-disabled={disabled} for={controlId}>
+		<label class={['sak-check-label', disabled && 'sak-check-label-disabled']} for={controlId}>
 			{#if children}{@render children()}{:else}{label}{/if}
 		</label>
 	{/if}

@@ -5,6 +5,29 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.15.0
+
+### Changed
+
+- **The kit needs Svelte `^5.20.0`.** It already did: 11 components use `$props.id()`, which 5.19
+  does not have, while the package said `^5.0.0`.
+
+### Added
+
+- `Popover`: a button with a panel of any content, which stays open while it is used.
+- `Menu`: a button that opens a list of actions, choices or links. `ContextMenu` is the same list at
+  a point, for a right-click.
+- All three are drawn in the browser's top layer, so neither `overflow: hidden` nor a modal dialog
+  covers them. Escape closes only the newest one and leaves the dialog around it open.
+
+### Fixed
+
+- `DataTable`: `loading` did nothing visible once there were rows. The old rows are now dimmed, and
+  the table and the card list are marked `aria-busy`.
+- Right-to-left pages: the chevron of `Select`, the required mark of `Field`, and the dividers of
+  `ButtonGroup` and `MultiSelectDialog` are on the correct side.
+- The deprecated `class:` directives are gone, and with them 34 build warnings.
+
 ## 0.14.1
 
 ### Fixed

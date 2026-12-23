@@ -105,7 +105,7 @@
 	}
 
 	.sak-field-required {
-		margin-left: 0.125rem;
+		margin-inline-start: 0.125rem;
 		color: var(--sak-invalid-text, #b91c1c);
 	}
 

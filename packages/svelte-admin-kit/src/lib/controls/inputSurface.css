@@ -96,7 +96,7 @@
    platform one, and without a replacement a select is indistinguishable from a
    text input — which is exactly how the app rendered all 108 of them. */
 .sak-input-select {
-	padding-right: 2rem;
+	padding-inline-end: 2rem;
 	background-image:
 		linear-gradient(45deg, transparent 50%, currentColor 50%),
 		linear-gradient(135deg, currentColor 50%, transparent 50%);
@@ -112,10 +112,27 @@
 /* After `.sak-input-sm`, whose `padding` shorthand would otherwise take the
    chevron's room back. */
 .sak-input-select.sak-input-sm {
-	padding-right: 1.75rem;
+	padding-inline-end: 1.75rem;
 	background-position:
 		calc(100% - 0.95rem) calc(50% + 0.1rem),
 		calc(100% - 0.6rem) calc(50% + 0.1rem);
+}
+
+/* A background position has no logical form, so a right-to-left page gets the
+   same distances measured from the other edge. The left half of the chevron is
+   still the first gradient. */
+[dir='rtl'] .sak-input-select,
+.sak-input-select[dir='rtl'] {
+	background-position:
+		0.7rem calc(50% + 0.1rem),
+		1.05rem calc(50% + 0.1rem);
+}
+
+[dir='rtl'] .sak-input-select.sak-input-sm,
+.sak-input-select.sak-input-sm[dir='rtl'] {
+	background-position:
+		0.6rem calc(50% + 0.1rem),
+		0.95rem calc(50% + 0.1rem);
 }
 
 .sak-input-select:disabled {

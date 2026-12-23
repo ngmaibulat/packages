@@ -11,7 +11,7 @@ translator and no data fetching.
 pnpm add @aibulat/svelte-admin-kit svelte
 ```
 
-`svelte` (`^5.0.0`) is a peer dependency. `monaco-editor` (`^0.58.0`) is an **optional** peer —
+`svelte` (`^5.20.0`) is a peer dependency. `monaco-editor` (`^0.58.0`) is an **optional** peer —
 install it only if you use the `./editor` subpath.
 
 ## Subpaths
@@ -26,7 +26,7 @@ dependency-free subpaths, so a bare import never drags Monaco or tiptap into you
 | `./layout` | `PageHeader`, `Stepper` |
 | `./feedback` | `Alert`, `EmptyState`, `PasswordPolicy`, `Toast` |
 | `./data` | `DataTable`, `Th`, `Td`, `Tr`, `RecordCard`, `Badge`, `Chip`, `ChipSummary` |
-| `./overlay` | `Dialog`, `DialogBody`, `DialogPinned`, `DialogFooter`, `ConfirmDialog`, `Drawer`, `MultiSelectDialog`, `multiSelectDefaultFilter` |
+| `./overlay` | `Popover`, `Menu`, `ContextMenu`, `Dialog`, `DialogBody`, `DialogPinned`, `DialogFooter`, `ConfirmDialog`, `Drawer`, `MultiSelectDialog`, `multiSelectDefaultFilter` |
 | `./icon` | `Icon`, `defaultIcons` |
 | `./editor` | `MarkdownEditor`, `MjmlSourceEditor`, `ensureMonacoConfigured`, `setMentionCandidates` — **needs `monaco-editor`** |
 | `./editor/format-markdown-tables` | `formatMarkdownTables`, `buildMarkdownTable` — dependency-free GFM table pretty-printer |
@@ -52,6 +52,25 @@ dependency-free subpaths, so a bare import never drags Monaco or tiptap into you
 
 <Button variant="primary" onclick={save}>Save</Button>
 ```
+
+## Popovers and menus
+
+`Popover` is a button with a panel that stays open while it is used. `Menu` is a button with a list
+of actions, and choosing one closes it. `ContextMenu` is that list at a point, for a right-click.
+
+```svelte
+<Menu
+    label="Actions"
+    items={[
+        { key: 'rename', label: 'Rename' },
+        { key: 'delete', label: 'Delete', tone: 'danger', separator: true },
+    ]}
+    onselect={(key) => run(key)}
+/>
+```
+
+All three are drawn in the browser's top layer, above dialogs and outside any `overflow: hidden`.
+Escape closes only the newest one.
 
 ## Rich-text editor content it cannot load
 

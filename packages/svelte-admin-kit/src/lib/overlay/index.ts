@@ -1,9 +1,13 @@
 export { default as ConfirmDialog } from './ConfirmDialog.svelte';
+export { default as ContextMenu } from './ContextMenu.svelte';
 export { default as Dialog } from './Dialog.svelte';
 export { default as DialogBody } from './DialogBody.svelte';
 export { default as DialogFooter } from './DialogFooter.svelte';
 export { default as DialogPinned } from './DialogPinned.svelte';
 export { default as Drawer } from './Drawer.svelte';
+export { default as Menu } from './Menu.svelte';
+export type { MenuItem } from './menu';
 export { default as MultiSelectDialog } from './MultiSelectDialog.svelte';
 export { defaultFilter as multiSelectDefaultFilter } from './multiSelect';
 export type { MultiSelectFilter, MultiSelectItem } from './multiSelect';
+export { default as Popover } from './Popover.svelte';

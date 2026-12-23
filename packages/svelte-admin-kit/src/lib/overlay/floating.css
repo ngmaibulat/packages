@@ -1,0 +1,32 @@
+/*
+ * The box of every floating panel (Popover, Menu, ContextMenu, Combobox,
+ * CheckboxDropdown). A plain stylesheet for the reason dialog.css is one: the
+ * look is defined once.
+ *
+ * `[popover]` brings browser defaults (inset 0, margin auto, its own colours);
+ * each of them is overridden here.
+ */
+.sak-float {
+	position: fixed;
+	inset: auto;
+	z-index: 60; /* Only without the Popover API; the top layer ignores it. */
+	box-sizing: border-box;
+	max-width: calc(100vw - 1rem);
+	margin: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	border: 1px solid var(--sak-border, #e2e8f0);
+	border-radius: var(--sak-radius-md, 0.75rem);
+	background: var(--sak-surface, #ffffff);
+	color: var(--sak-foreground, #020617);
+	/* A trigger in a table header or a button must not style the panel. */
+	font-size: var(--sak-font-size-md, 0.875rem);
+	font-weight: 400;
+	line-height: 1.4;
+	text-align: start;
+	text-transform: none;
+	letter-spacing: normal;
+	white-space: normal;
+	cursor: auto;
+	box-shadow: var(--sak-dialog-shadow, 0 25px 50px -12px rgb(15 23 42 / 0.25));
+}

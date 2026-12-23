@@ -93,8 +93,7 @@
 	{#snippet children({ id: controlId, describedBy, invalid })}
 		<textarea
 			id={controlId}
-			class="sak-input sak-input-textarea {className}"
-			class:sak-input-mono={mono}
+			class={['sak-input sak-input-textarea', className, mono && 'sak-input-mono']}
 			bind:value
 			{name}
 			{placeholder}

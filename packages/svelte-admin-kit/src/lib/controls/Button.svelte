@@ -145,11 +145,10 @@
 	);
 	const iconShape = $derived(shape ?? (iconOnly ? 'square' : undefined));
 
-	// The fill, tone, block and shape classes are applied through `class:`
-	// directives rather than composed into one string. Both spellings render the
-	// same markup, but only this one is statically analysable — Svelte prunes
-	// scoped selectors it cannot see a use for, and a fully computed `class={...}`
-	// would take every rule below out of the bundle.
+	// The fill, tone, block and shape classes are spelled out as literals in a
+	// `class={[…]}` array rather than composed into one string. Svelte prunes
+	// scoped selectors it cannot see a use for, so each class has to be readable
+	// in the markup.
 </script>
 
 {#if href}
@@ -165,17 +164,20 @@
 		{title}
 		aria-label={ariaLabel}
 		aria-disabled={isDisabled ? 'true' : undefined}
-		class="sak-btn sak-btn-{variant} sak-btn-{size} {className}"
-		class:sak-btn-fill-solid={fill === 'solid'}
-		class:sak-btn-fill-outline={fill === 'outline'}
-		class:sak-btn-fill-soft={fill === 'soft'}
-		class:sak-btn-fill-toggle={fill === 'toggle'}
-		class:sak-btn-tone-danger={tone === 'danger'}
-		class:sak-btn-underline={variant === 'link' && underline === 'always'}
-		class:sak-btn-block={block}
-		class:sak-btn-square={iconShape === 'square'}
-		class:sak-btn-circle={iconShape === 'circle'}
-		class:sak-btn-disabled={isDisabled}
+		class={[
+			`sak-btn sak-btn-${variant} sak-btn-${size}`,
+			className,
+			fill === 'solid' && 'sak-btn-fill-solid',
+			fill === 'outline' && 'sak-btn-fill-outline',
+			fill === 'soft' && 'sak-btn-fill-soft',
+			fill === 'toggle' && 'sak-btn-fill-toggle',
+			tone === 'danger' && 'sak-btn-tone-danger',
+			variant === 'link' && underline === 'always' && 'sak-btn-underline',
+			block && 'sak-btn-block',
+			iconShape === 'square' && 'sak-btn-square',
+			iconShape === 'circle' && 'sak-btn-circle',
+			isDisabled && 'sak-btn-disabled'
+		]}
 		{...rest}
 	>
 		{@render children?.()}
@@ -190,16 +192,19 @@
 		aria-label={ariaLabel}
 		aria-pressed={ariaPressed}
 		aria-busy={loading ? 'true' : undefined}
-		class="sak-btn sak-btn-{variant} sak-btn-{size} {className}"
-		class:sak-btn-fill-solid={fill === 'solid'}
-		class:sak-btn-fill-outline={fill === 'outline'}
-		class:sak-btn-fill-soft={fill === 'soft'}
-		class:sak-btn-fill-toggle={fill === 'toggle'}
-		class:sak-btn-tone-danger={tone === 'danger'}
-		class:sak-btn-underline={variant === 'link' && underline === 'always'}
-		class:sak-btn-block={block}
-		class:sak-btn-square={iconShape === 'square'}
-		class:sak-btn-circle={iconShape === 'circle'}
+		class={[
+			`sak-btn sak-btn-${variant} sak-btn-${size}`,
+			className,
+			fill === 'solid' && 'sak-btn-fill-solid',
+			fill === 'outline' && 'sak-btn-fill-outline',
+			fill === 'soft' && 'sak-btn-fill-soft',
+			fill === 'toggle' && 'sak-btn-fill-toggle',
+			tone === 'danger' && 'sak-btn-tone-danger',
+			variant === 'link' && underline === 'always' && 'sak-btn-underline',
+			block && 'sak-btn-block',
+			iconShape === 'square' && 'sak-btn-square',
+			iconShape === 'circle' && 'sak-btn-circle'
+		]}
 		{...rest}
 	>
 		{#if loading}
