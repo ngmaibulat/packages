@@ -225,7 +225,8 @@ app may already define.
   lifecycle order) is the caller's to know.
 - **The password reveal is one toggle.** A constant name plus `aria-pressed`, not a button whose
   label flips between "Show" and "Hide"; pressing it leaves focus and the caret in the field.
-- **No i18n, no data fetching.** Both belong to the consuming app.
+- **No i18n, no data fetching.** Both belong to the consuming app. A label that a component needs is
+  required by its type, so a forgotten one fails `svelte-check` instead of showing English.
 
 ## Building it here
 

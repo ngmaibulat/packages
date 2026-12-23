@@ -83,7 +83,8 @@ appears on pages that never load the editor bundle, so its styles cannot ship wi
 
 Nothing in this package translates anything. Components take their labels as props and report
 actions through callbacks, so a consuming app supplies strings from whatever i18n system it
-already has. Where that plumbing gets repetitive, wrap the component once in your own app:
+already has. A label that a component needs is required by its type, so a forgotten one fails
+`svelte-check` instead of showing English. Where that plumbing gets repetitive, wrap the component once in your own app:
 
 ```svelte
 <!-- src/lib/components/ui/UploadField.svelte -->

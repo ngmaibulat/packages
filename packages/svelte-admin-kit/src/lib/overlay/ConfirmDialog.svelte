@@ -38,9 +38,9 @@
 		open = $bindable<boolean | undefined>(undefined),
 		title,
 		body,
-		confirmLabel = 'Confirm',
-		cancelLabel = 'Cancel',
-		closeLabel = 'Close',
+		confirmLabel,
+		cancelLabel,
+		closeLabel,
 		busy = false,
 		error = '',
 		destructive = true,
@@ -58,9 +58,10 @@
 		open?: boolean;
 		title: string;
 		body?: string;
-		confirmLabel?: string;
-		cancelLabel?: string;
-		closeLabel?: string;
+		confirmLabel: string;
+		cancelLabel: string;
+		/** Accessible name for the ✕, which both layouts draw. */
+		closeLabel: string;
 		busy?: boolean;
 		error?: string;
 		/** Red confirm button. Off for a merely-consequential action. */

@@ -1,6 +1,7 @@
 # 005: New controls for `@aibulat/svelte-admin-kit`
 
-**Status:** approved (2026-12-23), nothing built yet.
+**Status:** all four releases are built, tried in `siem-tracker` and tagged on `feat/kit-controls`
+(2026-12-23). Nothing is merged or published yet.
 
 ## Goal
 
@@ -46,11 +47,13 @@ The app asks for `^0.14.0`, which does not allow `0.15.0`, so it takes each rele
 
 ## Done means, for each control
 
-- [ ] Pure functions tested in the `node` project, behaviour in the `dom` project
-- [ ] Checked in a real browser: light and dark, keyboard only, 320 px wide. jsdom has no layout and may
-      lack the Popover API, so it cannot prove positioning or stacking.
-- [ ] Exported from its barrel; README, docs site and `CHANGELOG.md` updated
-- [ ] Tried on one real screen of the app, from a packed tarball, **before** publishing
+- [x] Pure functions tested in the `node` project, behaviour in the `dom` project
+- [x] Checked in a real browser: light and dark, keyboard only, 320 px wide. jsdom has no layout and may
+      lack the Popover API, so it cannot prove positioning or stacking. Chromium and Firefox; WebKit does
+      not start on the machine used.
+- [x] Exported from its barrel; README, docs site and `CHANGELOG.md` updated
+- [x] Tried on one real screen of the app, from a packed tarball, **before** publishing
+- [ ] `Combobox` and `Menu` listened to with a screen reader
 
 ## After each release: move the app over
 
@@ -65,6 +68,20 @@ translations or data.
 - [ ] `0.16.0` released, app moved over
 - [ ] `0.17.0` released, app moved over
 - [ ] `0.18.0` released, app moved over
+
+The app side of all four is on `feat/kit-controls` in `siem-tracker`. It can be merged once `0.18.0` is on
+npm and the app's range is raised.
+
+## Where the result differs from the plan
+
+- **`MenuItem.heading`** was added: the database node menu has two headings.
+- **`ConfirmDialog layout="alert"` needs `closeLabel` too.** The plan assumed it draws no ×, but it does.
+- **`CheckboxDropdown` stays a `<details>`**, so it opens before JavaScript has loaded.
+- **`ButtonGroup`** had a left/right rule that the plan missed; it is fixed with the others.
+- **`Combobox`** also takes `selectedOption`, `variant` and `fieldClass`, which `PersonPicker` needed.
+- **`Pagination`** shows 0–0 for a page past the end, and "previous" leads to the last page with rows.
+- **Description lists:** the 17 regular ones in the app were moved. The rest have a layout of their own
+  (tiles, bordered rows, a small term over a larger value) and stay as they are.
 
 ## Decisions (approved 2026-12-23)
 

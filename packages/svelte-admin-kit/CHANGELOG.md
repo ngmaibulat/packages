@@ -5,6 +5,19 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.18.0
+
+### Changed (breaking)
+
+The dialogs no longer fall back to English, so a forgotten translation is a type error. Now required:
+
+- `Dialog`: `closeLabel`, unless `showClose={false}`
+- `MultiSelectDialog`: `closeLabel`
+- `ConfirmDialog`: `confirmLabel`, `cancelLabel` and `closeLabel`, in both layouts
+
+To upgrade, pass the label wherever `svelte-check` reports one missing. To keep the old text, pass
+`closeLabel="Close"`, `confirmLabel="Confirm"` and `cancelLabel="Cancel"`.
+
 ## 0.17.0
 
 ### Added

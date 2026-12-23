@@ -37,7 +37,7 @@
 		dialog = $bindable<HTMLDialogElement | undefined>(),
 		open = $bindable<boolean | undefined>(undefined),
 		title,
-		closeLabel = 'Close',
+		closeLabel,
 		size = 'md',
 		showClose = true,
 		class: className = '',
@@ -49,15 +49,19 @@
 		/** Two-way open state, as an alternative to driving `dialog` yourself. */
 		open?: boolean;
 		title: string;
-		/** Accessible name for the close button — the glyph has none. */
-		closeLabel?: string;
 		size?: 'sm' | 'md' | 'lg';
-		showClose?: boolean;
 		class?: string;
 		onclose?: () => void;
 		oncancel?: (event: Event) => void;
 		children: Snippet;
-	} = $props();
+	} & (
+		| {
+				showClose?: boolean;
+				/** Accessible name for the close button — the glyph has none. */
+				closeLabel: string;
+		  }
+		| { showClose: false; closeLabel?: undefined }
+	) = $props();
 
 	const titleId = $props.id();
 

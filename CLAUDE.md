@@ -24,7 +24,7 @@ A **pnpm workspace** (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `examples/*
 - `packages/installer` → `@aibulat/installer`, Ubuntu provisioning scripts (`bin`: `i-ubuntu-mysql`, `i-ubuntu-vim`, `c-vim`, `gen-pw`).
 - `packages/ctl-ufw` → `@aibulat/ctl-ufw`, configures ufw from a JSON port list (`bin`: `ctl-ufw`). **Directory name is `ctl-ufw`, not `ufw`** — the release tag is derived from the basename.
 - `packages/create-tsreact` → **`create-tsreact`**, a TypeScript/React scaffolder (`bin`: `create-tsreact`). The other unscoped member, and the only one whose name *must* stay unscoped. Moved in from its own repo, which was itself a four-package workspace — see **The unscoped members** below.
-- `packages/svelte-admin-kit` → `@aibulat/svelte-admin-kit`, a Svelte 5 admin-UI component library (41 components, 16 subpath exports). **The one member that does not build with tsdown** — see **The `svelte-package` exception** below. Moved in from the `siem-tracker` repo; never published from there.
+- `packages/svelte-admin-kit` → `@aibulat/svelte-admin-kit`, a Svelte 5 admin-UI component library (54 components, 16 subpath exports). **The one member that does not build with tsdown** — see **The `svelte-package` exception** below. Moved in from the `siem-tracker` repo; never published from there.
 - `apps/docs` → the VitePress documentation site, deployed to GitHub Pages at `https://ngmaibulat.github.io/packages/`. Private, never published to npm.
 - `examples/table` — workspace member, `private`, not published.
 - `examples/vt` — a Deno scratch experiment (`deno task dev`) using `@sigma/pty-ffi`. No `package.json`, so pnpm skips it; not published.
@@ -273,6 +273,13 @@ Consequences of that, all of which differ from every other package here:
 - **Each entry carries a `"svelte"` export condition** next to `types`/`default`. That is how a bundler knows to hand the file to the Svelte compiler. Dropping it makes consumers try to execute `.svelte` files as JS.
 - **No `attw`.** The repo runs `publint` + `attw` in `build` everywhere except `funtest`; this package is the second carve-out. attw has no meaningful verdict on a public surface made of `.svelte` files. `publint` still runs.
 - **The eleven `@tiptap/*` ranges are exact, and `pnpm-workspace.yaml` pins twenty more.** tiptap's extensions register against one copy of `@tiptap/core` and its peer ranges are exact, so the tree has to be uniform. But `@tiptap/starter-kit` depends on the leaf extensions by *caret*, so a lockfile resolved today floats twenty of them past the pinned core — the mismatch `pnpm peers check` reports. An `overrides:` block pins them back to 3.35.3. Bump the overrides and the eleven manifest ranges **together**; only one small jsdom test mounts the editor, so a split tree may not surface until runtime.
+
+- **Floating controls** (`Popover`, `Menu`, `ContextMenu`, `Combobox`, `CheckboxDropdown`) share
+  `overlay/floating.svelte.ts`: `popover="manual"` plus one stack of open panels, so Escape closes the
+  innermost one. Its `preventDefault` is what keeps a surrounding `<dialog>` open. Nothing in the kit may
+  use a feature newer than Svelte 5.20, the floor of its peer range; attachments (`{@attach}`) are 5.29.
+- **No label has an English default**, except inside the two text editors. A needed label is a required prop, and
+  `src/tests/requiredLabels.test.ts` checks that with `@ts-expect-error`, so `typecheck` is what runs it.
 
 Tests here are **vitest**, not `node:test` — the only member that is. There are two vitest projects: `node` (pure functions, CSS source text, `svelte/server` markup) and `dom` (`*.dom.test.ts`, which mount components in jsdom with Svelte's client runtime). Both are offline, so root `pnpm run test` stays hermetic. `vite.config.ts` exists only to configure vitest; it builds nothing. It sets `css: true` because vitest otherwise stubs CSS modules to an empty string, which would also empty the `?raw` imports `themeTokens.test.ts` reads the stylesheets through.
 

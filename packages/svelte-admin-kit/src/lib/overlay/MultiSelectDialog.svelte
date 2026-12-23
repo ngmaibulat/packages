@@ -46,7 +46,7 @@
 		removeLabel,
 		applyLabel,
 		cancelLabel,
-		closeLabel = 'Close',
+		closeLabel,
 		item: itemSnippet,
 		selectedItem: selectedSnippet,
 		note,
@@ -75,7 +75,7 @@
 		removeLabel: (label: string) => string;
 		applyLabel: string;
 		cancelLabel: string;
-		closeLabel?: string;
+		closeLabel: string;
 		/** A result row's content beside its checkbox (default: label, sublabel, badge). */
 		item?: Snippet<[MultiSelectItem]>;
 		/** A chosen row's content (default: label and badge). */
