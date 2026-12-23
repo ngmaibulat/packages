@@ -211,6 +211,7 @@ test("info masks the password, and says when there is none", (t) => {
         name: "n",
         user: "u",
         pass: "s3cret",
+        tls: { mode: "off" },
     };
 
     assert.equal(info(config), 0);
@@ -219,6 +220,33 @@ test("info masks the password, and says when there is none", (t) => {
 
     info({ ...config, pass: undefined });
     assert.match(output(), /\(not set\)/);
+});
+
+test("info shows the TLS mode and CA path, not the certificate", (t) => {
+    const output = capture(t);
+
+    info({
+        driver: "mysql2",
+        host: "h",
+        port: 3306,
+        name: "n",
+        user: "u",
+        pass: undefined,
+        tls: { mode: "verify-ca", caFile: "/etc/ca.pem", ca: "BEGIN CERTIFICATE" },
+    });
+    assert.match(output(), /verify-ca/);
+    assert.match(output(), /\/etc\/ca\.pem/);
+    assert.doesNotMatch(output(), /BEGIN CERTIFICATE/);
+});
+
+test("describeError explains TLS failures", () => {
+    const text = (code: string) => describeError(Object.assign(new Error("original"), { code }));
+
+    // mysql2's own text names options this tool does not have.
+    assert.match(text("PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED"), /AUTH_DB_TLS/);
+    assert.doesNotMatch(text("PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED"), /original/);
+    assert.match(text("HANDSHAKE_NO_SSL_SUPPORT"), /original.*TLS turned off/);
+    assert.match(text("HANDSHAKE_SSL_ERROR"), /original.*AUTH_DB_TLS_CA.*host name/);
 });
 
 test("describeError copes with an AggregateError that has no message", () => {
