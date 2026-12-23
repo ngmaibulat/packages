@@ -132,6 +132,15 @@ test('watching goes on when the directory or the template is missing', async (t)
     await check()
     assert.equal(sent.length, 1)
 
+    await fs.rm(dir, { recursive: true })
+    await check()
+    assert.equal(errors.filter((text) => /Directory not found/.test(text)).length, 2)
+    await fs.mkdir(dir)
+    await fs.writeFile(path.join(dir, 'a'), '')
+    await check()
+    assert.equal(sent.length, 2)
+    sent.length = 1
+
     await createWatcher(getConfig({ ...env, EMAIL_TEMPLATE: '/no/such.eml' }), send)()
     assert.match(errors.join(), /such\.eml/)
     await createWatcher(getConfig({ ...env, EMAIL_TO: '' }), send)()
@@ -169,10 +178,12 @@ test('the command: bad settings exit 2 with one line', async (t) => {
     assert.equal(bad.code, 2)
     assert.equal(bad.output, 'wdc: INTERVAL must be a number from 0 to 2147483, not "abc"\n')
 
-    await fs.writeFile(path.join(dir, 'log.cfg.json'), '{nope')
-    const log = await wdc(dir, {})
-    assert.equal(log.code, 2)
-    assert.match(log.output, /^wdc: log\.cfg\.json: .*\n$/)
+    for (const text of ['{nope', 'null', '[]', '{"streams": [{"path": "log.cfg.json/x.log"}]}']) {
+        await fs.writeFile(path.join(dir, 'log.cfg.json'), text)
+        const log = await wdc(dir, {})
+        assert.equal(log.code, 2, text)
+        assert.match(log.output, /^wdc: log\.cfg\.json: .*\n$/)
+    }
 })
 
 test('the command: sends a report, without log.cfg.json, to every address', async (t) => {
