@@ -27,10 +27,11 @@ that would have caught each of the bugs that got through.
 - [x] Fixes 1 to 8
 - [x] Offline tests, picked up by root `pnpm run test`
 - [x] Database tests, run by hand on MariaDB 12.3 and MySQL 8.4
-- [ ] The `auth-db` CI job seen passing (it first runs on the next push)
+- [x] The `auth-db` CI job seen passing, on MariaDB 12.3 and MySQL 8.4 (commit `76e5fc8`)
 - [x] README and docs site updated
 - [x] Released as `0.0.12`
-- [ ] The installed package smoke-tested
+- [x] The installed `0.0.12` smoke-tested against MariaDB 12.3 (2026-12-23)
+- [ ] `0.0.9` and `0.0.10` deprecated on npm ([command](04-release.md#after-publishing)), which only the owner can do
 
 ## Out of scope
 

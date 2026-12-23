@@ -1,6 +1,6 @@
 # 9. `@aibulat/fs` and `@aibulat/watch-dir-count`
 
-**Status:** done on `main`, not released (2026-12-23). The repeat interval is the new `EMAIL_REPEAT`
+**Status:** released as `fs@0.0.12` and `watch-dir-count@0.0.10` (2026-12-23). [Audit](../004-plan-audit/README.md). The repeat interval is the new `EMAIL_REPEAT`
 setting; without it an email is still sent on every check.
 
 `watch-dir-count` depends on `fs`, so they are planned together.

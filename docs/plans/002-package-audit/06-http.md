@@ -1,6 +1,6 @@
 # 6. `@aibulat/http`
 
-**Status:** done on `main`, not released (2026-12-23). `httpc URL` with piped input is still a POST.
+**Status:** released as `http@0.2.0` (2026-12-23). [Audit](../004-plan-audit/README.md). `httpc URL` with piped input is still a POST.
 `Host:x` cannot work with `fetch`, so it is now refused with an explanation instead of ignored.
 
 Paths are relative to `packages/http/src/`.
