@@ -29,7 +29,12 @@ export function tempTransaction<R>(
     }
 
     const trans = db._createTransaction(mode, storeNames);
-    trans.create();
+    try {
+        trans.create();
+    } catch (error) {
+        // A declared table that the database on disk does not have.
+        return NexiePromise.reject(error);
+    }
 
     return newZone(
         () =>

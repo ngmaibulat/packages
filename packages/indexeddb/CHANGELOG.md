@@ -1,3 +1,11 @@
+# Unreleased
+
+- **`bulkUpdate()` accepts changes that repeat the record's key.** It rejected with a
+  `ConstraintError`, as if the key had changed.
+- **`db.on('ready')` and `table.hook('creating')` without a subscriber return the event**, as in Dexie.
+  They subscribed `undefined`, and the next write failed.
+- **A query on a declared table that the database does not have rejects** with `NotFoundError`. It threw.
+
 # 0.2.0 — Nexie data-loss fixes
 
 An audit compared Nexie with Dexie 4.4.7 and found cases where it deleted the wrong rows, lost

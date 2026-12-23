@@ -25,7 +25,7 @@ const grownups = await db.friends.where("age").above(25).toArray();
 No extra install, and no extra dependency: it is the same package. The two entries
 are **disjoint** — nothing in the Nexie graph imports the low-level entry, so
 `dist/index.js` is byte-identical to what it was before Nexie existed and importing
-one never pulls in the other. `dist/nexie.js` is about 124 kB unminified against the
+one never pulls in the other. `dist/nexie.js` is about 162 kB unminified against the
 `.` entry's ~1.9 kB brotli'd.
 
 ## Coming from Dexie
@@ -168,7 +168,8 @@ against a database whose own open has not finished.
 Nested scopes join the enclosing transaction when they can. A `'rw'` scope inside an
 `'r'` one is a `SubTransactionError`, as is a nested scope naming a table the parent
 did not include; `'rw!'` always opens a fresh transaction and `'rw?'` joins the parent
-only while it is still active. The transaction object carries
+only while it is still active. Do not await an `'rw!'` scope inside another write scope:
+browsers run one writer per database at a time, so the two wait for each other forever. The transaction object carries
 `on('complete' | 'error' | 'abort')`.
 
 ::: tip A rejection nobody handles fails the scope
@@ -268,9 +269,9 @@ Two things worth knowing:
   and `delete`. A `put` reads the record it displaces, so a query watching the *old*
   value of a renamed field is woken as well as one watching the new value — that read
   happens only while something is subscribed, so an application with no `liveQuery`
-  pays nothing for it. Range deletes are the one case still widened to the whole
-  index, since being precise there would mean reading an unbounded number of records
-  in order to invalidate them. The approximation is one-directional by design: it
+  pays nothing for it. Two cases are still widened to the whole index: range
+  deletes, since being precise there would mean reading an unbounded number of
+  records, and writes with a generated key, for indexes that contain that key. The approximation is one-directional by design: it
   re-runs a query that need not have re-run, never the reverse.
 
 The returned object also carries the rxjs interop key, so it can be handed to
@@ -353,6 +354,21 @@ The API surface is complete. Two things are deliberately absent:
 And two are shaped differently rather than missing: `Nexie.vip(fn)` is a function
 rather than a property, and long-stack support is replaced by `Nexie.debug`, which
 asserts the engine's own invariant instead of rewriting stack traces.
+
+Five things behave differently, most of them because Dexie's answer looked like a bug:
+
+- After an `or()`, a record that both sides match counts once towards `offset()` and
+  `limit()`; Dexie counts it twice. `offset(a).and(f).offset(b)` skips `a` and then `b`
+  records.
+- An async `on('populate')` subscriber that throws fails the open, and no database is
+  left behind. Dexie opens the half-populated database.
+- `close()` cancels an `open()` that is under way, and an `open()` straight after it
+  works. In Dexie that second one is rejected too.
+- An older declared version opens a newer database, as in Dexie, but `db.verno` then
+  reports the version on disk.
+- A table that is declared but missing from the database on disk stays missing, and
+  queries on it reject with `NotFoundError`. Dexie creates it when it opens the
+  database. Declare a new version to add a table.
 
 Two things are stricter than Dexie, on purpose: awaiting a foreign promise inside a
 scope is a `ForeignAwaitError` rather than a silently opened second transaction, and

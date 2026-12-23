@@ -626,15 +626,19 @@ export class Table<T = any, TKey = IndexableType, TInsertType = T> {
 
                             // Moving a record's primary key is a delete plus an
                             // insert, not an update; refuse rather than silently
-                            // orphaning the old row.
+                            // orphaning the old row. Repeating the key is fine.
                             if (primKeyPath !== null) {
                                 for (const path of Object.keys(
                                     changes as Record<string, unknown>,
                                 )) {
                                     if (
-                                        path === primKeyPath ||
-                                        (isArray(primKeyPath) &&
-                                            primKeyPath.includes(path))
+                                        (path === primKeyPath ||
+                                            (isArray(primKeyPath) &&
+                                                primKeyPath.includes(path))) &&
+                                        cmp(
+                                            (changes as Record<string, IndexableType>)[path]!,
+                                            getByKeyPath(existing, path) as IndexableType,
+                                        ) !== 0
                                     ) {
                                         throw new ConstraintError(
                                             'Cannot update primary key in bulkUpdate()',

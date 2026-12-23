@@ -16,7 +16,7 @@ API added alongside it. ESM only, zero runtime dependencies.
 | **Import** | `@aibulat/indexeddb` | `@aibulat/indexeddb/nexie` |
 | **Shape** | `openDB()`, object stores, transactions, cursors | `new Nexie()`, schema DSL, query builder |
 | **Mental model** | raw IndexedDB, with promises and types | a small ORM over IndexedDB |
-| **Size** | ~1.9 kB brotli'd | ~124 kB unminified |
+| **Size** | ~1.9 kB brotli'd | ~162 kB unminified |
 | **Transactions** | native — they auto-commit if you `await` anything else | join automatically across `await` |
 | **Reactive queries** | — | `liveQuery` |
 | **Coming from** | `idb` — it is a superset, nothing to change | `dexie` — migration is a rename |
