@@ -4,6 +4,7 @@ import { Command, InvalidArgumentError } from "commander";
 
 import packageJson from "$/package.json" with { type: "json" };
 
+import { getSmtpPort } from "./smtp.js";
 import { actionLs } from "./actions/ls.js";
 import { actionHView } from "./actions/hview.js";
 import { actionHSendDir } from "./actions/hsenddir.js";
@@ -28,6 +29,16 @@ function parseMax(value: string): number {
     return Number(value);
 }
 
+/** Before anything is sent, so that a wrong setting does not look like a refusal. */
+function checkSettings() {
+    try {
+        getSmtpPort();
+    } catch (err: any) {
+        console.error(err.message);
+        process.exit(2);
+    }
+}
+
 program.name(name).description(description).version(version);
 
 program
@@ -38,6 +49,7 @@ program
     .option("--subject <subject>", "Subject", "Hallar nisek?")
     .option("--text <text>", "Text", "Test Message")
     .option("--debug", "Show debug output for SMTP conversation")
+    .hook("preAction", checkSettings)
     .action(actionPing);
 
 program
@@ -47,6 +59,7 @@ program
     .requiredOption("-r, --rcpt <rcpt>", "recipient address", "recipient@example.com")
     .requiredOption("-f, --file <file>", "eml file path")
     .option("--debug", "Show debug output for SMTP conversation")
+    .hook("preAction", checkSettings)
     .action(actionSend);
 
 program
@@ -58,6 +71,7 @@ program
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
     .option("--max <max>", "Send first <max> amount of emails", parseMax)
     .option("--debug", "Show debug output for SMTP conversation")
+    .hook("preAction", checkSettings)
     .action(actionSendDir);
 
 program
@@ -67,6 +81,7 @@ program
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
     .option("--max <max>", "Send first <max> amount of emails", parseMax)
     .option("--debug", "Show debug output for SMTP conversation")
+    .hook("preAction", checkSettings)
     .action(actionHSendDir);
 
 program

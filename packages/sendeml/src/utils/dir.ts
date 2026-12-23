@@ -1,5 +1,5 @@
-import fs from "node:fs/promises";
 import type { PathLike } from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 import isFile from "@aibulat/isfile";
 
@@ -12,7 +12,8 @@ export async function isDir(dirname: string): Promise<boolean> {
         const stats = await fs.stat(dirname);
         return stats.isDirectory();
     } catch (err: any) {
-        if (err.code === "ENOENT") {
+        // ENOTDIR: a path below something that is a file.
+        if (err.code === "ENOENT" || err.code === "ENOTDIR") {
             return false;
         }
         throw err;
@@ -45,6 +46,54 @@ export async function lsDir(dirname: string, filesOnly: boolean = false) {
     return files;
 }
 
+/** `a.eml` in `dir`, or `a-1.eml` and so on if there is a file of that name. */
+async function freePath(dir: string, name: string): Promise<string> {
+    const { name: stem, ext } = path.parse(name);
+
+    for (let n = 0; ; n++) {
+        const candidate = path.join(dir, n ? `${stem}-${n}${ext}` : name);
+        if (!(await isFile(candidate))) {
+            return candidate;
+        }
+    }
+}
+
+/**
+ * Move a file into `dir`, which may be on another disk, without replacing one of
+ * the same name. Resolves to the new path, or to null if `src` is still there.
+ */
+export async function moveInto(src: string, dir: string): Promise<string | null> {
+    try {
+        const dst = await freePath(dir, path.basename(src));
+
+        try {
+            await fs.rename(src, dst);
+        } catch (err: any) {
+            if (err.code !== "EXDEV") {
+                return null;
+            }
+
+            // Under another name until it is complete.
+            const partial = path.join(dir, `.${path.basename(dst)}.${process.pid}.part`);
+
+            try {
+                await fs.copyFile(src, partial);
+                await fs.rename(partial, dst);
+            } catch {
+                await fs.rm(partial, { force: true });
+                return null;
+            }
+
+            await fs.unlink(src);
+        }
+
+        return dst;
+    } catch {
+        return null;
+    }
+}
+
+/** Rename only. Used by the unfinished code under `mailsend`; see `moveInto`. */
 export async function moveFile(src: PathLike, dst: PathLike): Promise<boolean> {
     try {
         await fs.rename(src, dst);

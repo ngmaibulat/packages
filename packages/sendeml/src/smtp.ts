@@ -13,13 +13,21 @@ import { logger } from "./logger.js";
 
 dotenv.config({ quiet: true });
 
+/** Throws if SMTP_PORT is not a port number. */
 export function getSmtpPort(): number {
-    if (process.env.SMTP_PORT) {
-        const port = parseInt(process.env.SMTP_PORT);
-        return port;
-    } else {
+    const text = process.env.SMTP_PORT?.trim();
+
+    if (!text) {
         return 25;
     }
+
+    const port = Number(text);
+
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error(`SMTP_PORT is not a port number: ${text}`);
+    }
+
+    return port;
 }
 
 export function getSmtpOptions() {

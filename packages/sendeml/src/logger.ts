@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import winston from "winston";
 
@@ -23,19 +24,41 @@ const cliFormat = winston.format.combine(
     })
 );
 
+/** The files, or none if they cannot be written: that must not stop the mail. */
+function fileTransports() {
+    try {
+        fs.mkdirSync(path.resolve(logDir), { recursive: true });
+
+        return [
+            //
+            // - Write all logs with importance level of `error` or less to `error.log`
+            // - Write all logs with importance level of `info` or less to `combined.log`
+            //
+            new winston.transports.File({ filename: pathErr, level: "error" }),
+            new winston.transports.File({ filename: pathAll }),
+        ];
+    } catch (err: any) {
+        console.error(`No logs are written: ${err.message}`);
+        return [new winston.transports.Console({ silent: true })];
+    }
+}
+
 export const logger = winston.createLogger({
     level: logLevel,
     // format: winston.format.json(),
     format: defaultFormat,
     // defaultMeta: { service: "user-service" },
-    transports: [
-        //
-        // - Write all logs with importance level of `error` or less to `error.log`
-        // - Write all logs with importance level of `info` or less to `combined.log`
-        //
-        new winston.transports.File({ filename: pathErr, level: "error" }),
-        new winston.transports.File({ filename: pathAll }),
-    ],
+    transports: fileTransports(),
+});
+
+// A file that cannot be opened is reported here, once for each file.
+let reported = false;
+
+logger.on("error", (err) => {
+    if (!reported) {
+        reported = true;
+        console.error(`No logs are written: ${err.message}`);
+    }
 });
 
 //

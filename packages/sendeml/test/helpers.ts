@@ -7,13 +7,17 @@ const root = path.resolve(import.meta.dirname, "..");
 const register = path.join(root, "test/register.ts");
 const cli = path.join(root, "src/index.ts");
 
-/** Minimal SMTP server. Recipients starting with "bad" are rejected. */
+/**
+ * Minimal SMTP server. Recipients starting with "bad" are
+ * rejected, and for "drop" the connection is cut before the message is accepted.
+ */
 export async function smtpServer(t: TestContext) {
     /** Each message as it arrived, dot-stuffing included. */
     const messages: Buffer[] = [];
 
     const server = net.createServer((socket) => {
         let inData = false;
+        let drop = false;
         let buf = "";
 
         socket.on("error", () => {});
@@ -32,6 +36,10 @@ export async function smtpServer(t: TestContext) {
 
                 if (inData) {
                     inData = false;
+                    if (drop) {
+                        socket.destroy();
+                        return;
+                    }
                     messages.push(Buffer.from(line + "\r\n", "latin1"));
                     socket.write("250 ok\r\n");
                 } else if (/^DATA/i.test(line)) {
@@ -39,6 +47,9 @@ export async function smtpServer(t: TestContext) {
                     socket.write("354 go\r\n");
                 } else if (/^RCPT TO:<bad/i.test(line)) {
                     socket.write("550 no such user\r\n");
+                } else if (/^RCPT TO:<drop/i.test(line)) {
+                    drop = true;
+                    socket.write("250 ok\r\n");
                 } else if (/^QUIT/i.test(line)) {
                     socket.end("221 bye\r\n");
                 } else {
@@ -64,7 +75,7 @@ export async function closedPort(): Promise<number> {
 }
 
 /** Run the real CLI in `cwd` against the server on `port`. */
-export function sendeml(cwd: string, port: number, args: string[]) {
+export function sendeml(cwd: string, port: number | string, args: string[]) {
     const env = {
         ...process.env,
         SMTP_HOST: "127.0.0.1",

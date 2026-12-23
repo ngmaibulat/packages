@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 
+import { moveInto } from "../src/utils/dir.ts";
 import { closedPort, sendeml, smtpServer } from "./helpers.ts";
 
 /** "café" in Latin-1 is not valid UTF-8; the last bytes are plain 8-bit data. */
@@ -102,6 +103,82 @@ test("senddir exits 1 when a message is refused, and keeps it", async (t) => {
     assert.deepEqual(await fs.readdir(path.join(dir, "out")), ["a.eml"]);
 });
 
+test("an earlier message of the same name is kept", async (t) => {
+    const server = await smtpServer(t);
+    const dir = await tmp(t);
+    await fs.writeFile(path.join(dir, "in", "a.eml"), LATIN1);
+    await fs.writeFile(path.join(dir, "out", "a.eml"), "earlier");
+
+    const res = await sendeml(dir, server.port, ["senddir", "-d", "in", "-m", "out", ...TO, "b@example.com"]);
+
+    assert.equal(res.code, 0, res.err);
+    assert.equal(await fs.readFile(path.join(dir, "out", "a.eml"), "utf8"), "earlier");
+    assert.deepEqual(await fs.readFile(path.join(dir, "out", "a-1.eml")), LATIN1);
+});
+
+test("a message can be moved to another disk", async (t) => {
+    const dir = await tmp(t);
+    const src = path.join(dir, "in", "a.eml");
+    const real = fs.rename;
+    t.mock.method(fs, "rename", async (from: string, to: string) => {
+        if (from === src) throw Object.assign(new Error("other disk"), { code: "EXDEV" });
+        return real(from, to);
+    });
+
+    await fs.writeFile(src, LATIN1);
+    assert.equal(await moveInto(src, path.join(dir, "out")), path.join(dir, "out", "a.eml"));
+    assert.deepEqual(await fs.readFile(path.join(dir, "out", "a.eml")), LATIN1);
+    assert.deepEqual(await fs.readdir(path.join(dir, "in")), []);
+
+    await fs.writeFile(src, LATIN1);
+    assert.equal(await moveInto(src, path.join(dir, "missing")), null);
+    assert.deepEqual(await fs.readFile(src), LATIN1);
+});
+
+test("a wrong SMTP_PORT exits 2 before anything is sent", async (t) => {
+    const dir = await tmp(t);
+    for (const port of ["abc", "0", "70000"]) {
+        const res = await sendeml(dir, port, ["ping"]);
+        assert.equal(res.code, 2);
+        assert.match(res.err, /SMTP_PORT is not a port number/);
+    }
+});
+
+test("--debug works for every command that sends", async (t) => {
+    const server = await smtpServer(t);
+    const dir = await tmp(t);
+    await fs.mkdir(path.join(dir, "queue"));
+    await fs.writeFile(path.join(dir, "m.eml"), LATIN1);
+    await fs.writeFile(path.join(dir, "in", "a.eml"), LATIN1);
+    await fs.writeFile(path.join(dir, "queue", "1_1_0_1_u_1_host"), queueFile(["b"], LATIN1));
+
+    for (const args of [
+        ["send", ...TO, "b@example.com", "-f", "m.eml"],
+        ["senddir", ...TO, "b@example.com", "-d", "in", "-m", "out"],
+        ["hsenddir", "-d", "queue", "-m", "out"],
+    ]) {
+        const res = await sendeml(dir, server.port, [...args, "--debug"]);
+        assert.equal(res.code, 0, res.err);
+        assert.match(res.out + res.err, /RCPT TO/, args[0]);
+    }
+});
+
+test("hsenddir has no --moveto", async (t) => {
+    const res = await sendeml(await tmp(t), 1, ["hsenddir", "-d", "in", "-m", "out", "--moveto", "x"]);
+    assert.equal(res.code, 2);
+    assert.match(res.err, /unknown option/);
+});
+
+test("a log directory that cannot be created does not stop anything", async (t) => {
+    const server = await smtpServer(t);
+    const dir = await tmp(t);
+    await fs.writeFile(path.join(dir, "log"), "a file");
+    const res = await sendeml(dir, server.port, ["ping"]);
+    assert.equal(res.code, 0, res.err);
+    assert.match(res.err, /^No logs are written: /);
+    assert.equal(res.err.trim().split("\n").length, 1);
+});
+
 test("--max limits how many are sent, 0 included", async (t) => {
     const server = await smtpServer(t);
     const dir = await tmp(t);
@@ -163,9 +240,16 @@ test("ping exits 1 without a stack trace when the server is down", async (t) => 
     assert.doesNotMatch(res.err, / at /);
 });
 
+test("ping exits 1 when the recipient is refused", async (t) => {
+    const server = await smtpServer(t);
+    const res = await sendeml(await tmp(t), server.port, ["ping", ...TO, "bad@example.com"]);
+    assert.equal(res.code, 1);
+    assert.match(res.err, /no such user/);
+});
+
 test("ls reports a missing directory", async (t) => {
     const res = await sendeml(await tmp(t), 1, ["ls", "-d", "missing"]);
-    assert.equal(res.code, 1);
+    assert.equal(res.code, 2);
     assert.match(res.err, /Directory does not exist: missing/);
 });
 
