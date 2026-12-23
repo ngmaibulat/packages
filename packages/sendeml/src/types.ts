@@ -70,3 +70,16 @@ export type genOptions = {
     query?: string;
     out: string;
 };
+
+export type genTestOptions = {
+    eicar?: boolean;
+    gtube?: boolean;
+    phishtank?: boolean;
+    liveUrls?: boolean;
+    malshare?: boolean;
+    liveSamples?: boolean;
+    count: number;
+    sender: string;
+    rcpt: string;
+    out: string;
+};

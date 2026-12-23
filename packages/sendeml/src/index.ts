@@ -6,6 +6,7 @@ import packageJson from "$/package.json" with { type: "json" };
 
 import { loadSettings } from "./settings.js";
 import { actionGen } from "./actions/gen.js";
+import { actionGenTest } from "./actions/genTest.js";
 import { actionLs } from "./actions/ls.js";
 import { actionHView } from "./actions/hview.js";
 import { actionHSendDir } from "./actions/hsenddir.js";
@@ -121,6 +122,21 @@ program
     .option("--query <sql>", "a single SELECT")
     .requiredOption("-o, --out <dir>", "empty directory for the files")
     .action(actionGen);
+
+program
+    .command("gen-test")
+    .description("Write labelled messages that test your own mail filters. Sends nothing.")
+    .option("--eicar", "the antivirus test file, which is harmless")
+    .option("--gtube", "the spam filter test string")
+    .option("--phishtank", "known phishing URLs, unusable unless --live-urls (needs PHISHTANK_APP_KEY)")
+    .option("--live-urls", "write working phishing URLs")
+    .option("--malshare", "hashes of known malware (needs MALSHARE_API_KEY)")
+    .option("--live-samples", "attach the malware itself, for an isolated lab")
+    .option("--count <n>", "how many messages from each feed", parseMax, 10)
+    .option("-s, --sender <sender>", "From address in the messages", "sender@example.com")
+    .option("-r, --rcpt <rcpt>", "To address in the messages", "recipient@example.com")
+    .requiredOption("-o, --out <dir>", "empty directory for the files")
+    .action((options) => actionGenTest(options));
 
 program
     .command("ls")

@@ -82,6 +82,7 @@ send [options]      Send eml file
 senddir [options]   Send eml files from a dir
 hsenddir [options]  Send eml files from a Haraka Queue dir
 gen [options]       Write one eml file for each row of data, from a template
+gen-test [options]  Write labelled messages that test your own mail filters
 hview [options]     View file from Haraka Queue dir
 ls [options]        List eml files in a dir
 help [command]      display help for command
@@ -183,6 +184,47 @@ directory must exist and be empty. If a name can contain a comma, put quotes aro
 
 `--headerRcpt`, on `send` and `senddir`, takes the recipients of each message from its `To`, `Cc` and `Bcc`
 instead of `-r`, and removes `Bcc` before sending.
+
+## Testing your own mail filters
+
+`gen-test` writes messages that a spam filter, antivirus, URL filter or SIEM rule should catch, so that you
+can check that yours do. Use it only on systems you are authorised to test. Start with the two harmless
+standards:
+
+```bash
+sendeml gen-test --eicar --gtube -o ./out
+sendeml senddir -d ./out --moveDest ./sent -s me@example.com -r test-mailbox@example.com
+```
+
+`gen-test` sends nothing itself. Every message has an `X-Sendeml-Test` header that says what it tests, a
+`[SECURITY TEST]` subject and a banner. None of these can be turned off.
+
+| Option | What the messages have | Needs |
+| --- | --- | --- |
+| `--eicar` | The EICAR antivirus test file, attached | |
+| `--gtube` | The GTUBE spam filter test string | |
+| `--phishtank` | Known phishing URLs, written so that they cannot be opened: `hxxps://evil[.]example` | `PHISHTANK_APP_KEY` |
+| `--malshare` | The SHA-256 and details of known malware, without the malware | `MALSHARE_API_KEY` |
+
+`--count` limits the messages from each feed (10 by default). The list of a feed is downloaded at most once
+an hour and kept in `~/.cache/sendeml`. `-s` and `-r` set the addresses in the messages.
+
+### Live phishing URLs
+
+`--live-urls` writes the real URLs, to test a gateway that rewrites or blocks links. Send these messages
+only to a test mailbox that you monitor.
+
+### Live malware
+
+`--live-samples` attaches **real malware**. It is for an isolated lab that you own. Sending it anywhere
+other than your own monitored test mailbox is likely illegal. It needs all of these:
+
+- the option itself, with `--malshare`
+- `SENDEML_TEST_AUTHORIZED`, a text that says whose lab it is for
+- `yes`, typed at a terminal
+
+The time, that text and the hashes are recorded in `live-samples.log` in `LOG_DIR` before anything is
+attached, and only you can read the files.
 
 ## Examples
 

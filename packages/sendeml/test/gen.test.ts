@@ -48,6 +48,7 @@ test("gen writes one readable message for each row", async (t) => {
     assert.equal(res.code, 0, res.err);
     assert.deepEqual(await ls(dir), ["0001.eml", "0002.eml"]);
 
+    assert.doesNotMatch(await fs.readFile(path.join(dir, "out", "0001.eml"), "latin1"), /[^\r]\n/);
     const [one, two] = await Promise.all(
         ["0001.eml", "0002.eml"].map(async (name) => simpleParser(await fs.readFile(path.join(dir, "out", name))))
     );

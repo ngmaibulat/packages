@@ -28,6 +28,14 @@ export function parseAddresses(value: string): Address[] {
  * add a header.
  */
 export async function compose(message: Message): Promise<Buffer> {
-    // Nothing in a message may make this read a file or a URL.
-    return new MailComposer({ ...message, disableFileAccess: true, disableUrlAccess: true }).compile().build();
+    return new MailComposer({
+        ...message,
+        // The body would otherwise keep the line endings of the template.
+        newline: "windows",
+        // Nothing in a message may make this read a file or a URL.
+        disableFileAccess: true,
+        disableUrlAccess: true,
+    })
+        .compile()
+        .build();
 }

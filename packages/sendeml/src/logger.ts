@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import winston from "winston";
 
-const logDir = process.env.LOG_DIR || "./log";
+export const logDir = process.env.LOG_DIR || "./log";
 const logLevel = process.env.LOG_LEVEL || "info";
 const pathAll = path.resolve(logDir, "all.log");
 const pathErr = path.resolve(logDir, "error.log");

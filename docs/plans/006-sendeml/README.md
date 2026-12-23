@@ -1,6 +1,6 @@
 # 006: `@aibulat/sendeml`, bug fixes and features
 
-**Status:** approved and in progress on `feat/sendeml` (2026-12-23). Tags are local; nothing is published.
+**Status:** all five releases are built on `feat/sendeml` (2026-12-23). Tags are local; nothing is published.
 
 ## Goal
 
@@ -54,7 +54,7 @@ Ticked when built and tagged. Publishing comes later.
 - [x] `0.1.0`
 - [x] `0.2.0`
 - [x] `0.3.0`
-- [ ] `0.4.0`
+- [x] `0.4.0`
 
 Needs a person, for lack of a real server, domain or lab here:
 
