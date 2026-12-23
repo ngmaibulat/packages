@@ -174,21 +174,40 @@
 
 	// --- image upload flow -------------------------------------------------
 
-	function swapImageSrc(tempUrl: string, attrs: Record<string, unknown> | null): void {
-		if (!editor) return;
-		const { state, view } = editor;
-		const tr = state.tr;
-		let found = false;
+	// Uploads that have ended, by their temporary URL: the real one, or null if
+	// the upload failed. Nothing on screen depends on it.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const settledUploads = new Map<string, string | null>();
+
+	/**
+	 * Replace the temporary URLs of uploads that have ended. Returns whether
+	 * there were any.
+	 *
+	 * Not undoable, and attribute by attribute, so that undoing something else
+	 * does not bring a revoked URL back. Undo and redo can still do that, by
+	 * restoring an image that was not in the document when its upload ended;
+	 * that is why this also runs after every change.
+	 */
+	function settleImages(target: Editor): boolean {
+		if (settledUploads.size === 0) return false;
+		const { state, view } = target;
+		const tr = state.tr.setMeta('addToHistory', false);
 		state.doc.descendants((node, pos) => {
-			if (node.type.name === 'image' && node.attrs.src === tempUrl) {
-				found = true;
-				if (attrs) tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
-				else tr.delete(pos, pos + node.nodeSize);
-				return false;
-			}
-			return true;
+			if (node.type.name !== 'image') return;
+			const url = settledUploads.get(node.attrs.src as string);
+			if (url === undefined) return;
+			const at = tr.mapping.map(pos);
+			if (url === null) tr.delete(at, at + node.nodeSize);
+			else tr.setNodeAttribute(at, 'src', url).setNodeAttribute(at, 'uploading', false);
 		});
-		if (found) view.dispatch(tr);
+		if (!tr.docChanged) return false;
+		view.dispatch(tr);
+		return true;
+	}
+
+	function settleUpload(tempUrl: string, url: string | null): void {
+		settledUploads.set(tempUrl, url);
+		if (editor) settleImages(editor);
 	}
 
 	function startImageUpload(file: File): void {
@@ -201,9 +220,9 @@
 			.insertContent({ type: 'image', attrs: { src: tempUrl, uploading: true } })
 			.run();
 		uploadImage(file)
-			.then(({ url }) => swapImageSrc(tempUrl, { src: url, uploading: false }))
+			.then(({ url }) => settleUpload(tempUrl, url))
 			.catch(() => {
-				swapImageSrc(tempUrl, null);
+				settleUpload(tempUrl, null);
 				uploadError = L.imageUploadFailed;
 			})
 			.finally(() => URL.revokeObjectURL(tempUrl));
@@ -289,6 +308,8 @@
 			},
 			onUpdate: ({ editor: current }) => {
 				if (contentError) return;
+				// Changes the document again, which reports the result.
+				if (settleImages(current)) return;
 				lastEmitted = JSON.stringify(current.getJSON());
 				onChange(lastEmitted);
 			},

@@ -71,12 +71,11 @@ export const ResizableImage = Image.extend({
 					editor
 						.chain()
 						.command(({ tr }) => {
-							// The node in the document, not the `node` this view was
-							// built from: an upload that finished since has replaced
-							// `src`, and the old one is a revoked blob: URL.
-							const current = tr.doc.nodeAt(pos);
-							if (current?.type.name !== node.type.name) return false;
-							tr.setNodeMarkup(pos, undefined, { ...current.attrs, width: finalWidth });
+							// Only the width, here and when this is undone: an upload
+							// that finished since has replaced `src`, and the old one is
+							// a revoked blob: URL.
+							if (tr.doc.nodeAt(pos)?.type.name !== node.type.name) return false;
+							tr.setNodeAttribute(pos, 'width', finalWidth);
 							return true;
 						})
 						.run();
