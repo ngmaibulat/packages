@@ -10,9 +10,11 @@ name: live smoke
 # therefore declares no plain `test` script at all - that is what keeps ci.yml
 # hermetic.
 
+# Automatic runs are off: start it by hand from the Actions tab, or uncomment the
+# triggers below.
 on:
-    schedule:
-        - cron: '17 5 * * *'
+    # schedule:
+    #     - cron: '17 5 * * *'
     workflow_dispatch:
 
 permissions:

@@ -61,7 +61,7 @@ ESLint.
 
 `pnpm run test` is hermetic and must stay that way: it is what CI gates on. The two
 members with live suites (`restclients`, `funtest`) expose them as `test:live`, which
-runs nightly in `.github/workflows/live.yml` with `continue-on-error` — an upstream API
+runs by hand from `.github/workflows/live.yml` with `continue-on-error` — an upstream API
 being down is not a bug here.
 
 Scope to one package with `--filter`, or `cd` into it:
@@ -87,11 +87,13 @@ pnpm --filter docs run build     # also runs as part of root `pnpm run build`
 pnpm --filter docs run preview   # serve the built site, verifies the /packages/ base path
 ```
 
-Its `base` is `/packages/` because GitHub Pages serves it under the repository name; the deploy is `.github/workflows/deploy-docs.yml`, which builds on push to `main`.
+Its `base` is `/packages/` because GitHub Pages serves it under the repository name; the deploy is `.github/workflows/deploy-docs.yml`, started by hand (see **Releasing**).
 
 Adding a new CLI or entry point requires editing **both** the `entry[]` array in `tsdown.config.ts` and the `bin` map in `package.json`.
 
 ## Releasing
+
+**Only `publish.yml` runs by itself.** `ci.yml`, `live.yml` and `deploy-docs.yml` have their automatic triggers commented out and start only by hand (`workflow_dispatch`). Nothing checks a push, so run the checks locally before merging, `test:db` and `test:tls` included when `auth` changed, and start `deploy-docs.yml` after a docs change. Where this file says CI runs or enforces something, it means a manual run.
 
 Two root scripts in `scripts/`, run directly by Node's type stripping — they are `.ts` with no build step, which needs **Node ≥ 22.18** (stricter than the `engines.node` the packages declare). Never run either unless explicitly asked.
 

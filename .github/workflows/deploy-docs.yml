@@ -1,8 +1,10 @@
 name: Deploy docs
 
+# Automatic runs are off: start it by hand from the Actions tab, or uncomment the
+# triggers below.
 on:
-    push:
-        branches: [main]
+    # push:
+    #     branches: [main]
     workflow_dispatch:
 
 permissions:

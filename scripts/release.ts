@@ -175,7 +175,7 @@ else if (willPublish && !dryRun) {
     }
 }
 
-// 5. the suite, again. ci.yml runs it on every push, but a release is the one
+// 5. the suite, again. It should have passed before the merge, but a release is the one
 //    place where "it passed on some earlier commit" is not good enough.
 //
 //    `build` comes first, and is not optional. linkWorkspacePackages resolves an
