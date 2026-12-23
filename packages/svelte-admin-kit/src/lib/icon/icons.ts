@@ -21,6 +21,7 @@ export const defaultIcons = {
 	arrowUp: `<path d="M12 19V5M5 12l7-7 7 7" />`,
 	arrowDown: `<path d="M12 5v14M19 12l-7 7-7-7" />`,
 	chevronDown: `<path d="m6 9 6 6 6-6" />`,
+	copy: `<rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />`,
 	cornerDownLeft: `<polyline points="9 10 4 15 9 20" /><path d="M20 4v7a4 4 0 0 1-4 4H4" />`,
 	info: `<circle cx="12" cy="12" r="9" /><path d="M12 16v-4M12 8h.01" />`,
 	eye: `<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />`,

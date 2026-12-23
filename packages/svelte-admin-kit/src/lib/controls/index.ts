@@ -21,3 +21,5 @@ export { default as TextInput } from './TextInput.svelte';
 export { default as Radio } from './Radio.svelte';
 export { default as RadioGroup } from './RadioGroup.svelte';
 export type { RadioOption } from './RadioGroup.svelte';
+export { default as CopyButton } from './CopyButton.svelte';
+export { copyText } from './copyText';

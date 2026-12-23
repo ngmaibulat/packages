@@ -5,6 +5,21 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.17.0
+
+### Added
+
+- `DescriptionList` and `DescriptionItem`: the facts of a record as a real `<dl>`, the value beside its
+  term or stacked in columns.
+- `Pagination`: the range that is shown, with previous and next as links or buttons. `pageRange()` is
+  its arithmetic.
+- `CopyButton`: copies, and says whether it worked. `copyText()` does the same from a menu. Both also
+  work on plain `http://`, inside a modal dialog too.
+- `Disclosure`: a titled part of a page that folds.
+- `ProgressBar` for work on its way to done, and `Meter` for a level such as disk use.
+- `FilterChips`: the filters in force, each with a × to clear it. Focus moves on when one is removed.
+- The icon `copy`.
+
 ## 0.16.0
 
 ### Added

@@ -6,3 +6,6 @@ export type { PasswordRule } from './PasswordPolicy.svelte';
 export type { PasswordChip } from './PasswordPolicy.svelte';
 export { default as Toast } from './Toast.svelte';
 export type { ToastTone, ToastPlacement, ToastCloseReason } from './Toast.svelte';
+export type { BarTone } from './bar';
+export { default as Meter } from './Meter.svelte';
+export { default as ProgressBar } from './ProgressBar.svelte';

@@ -8,7 +8,7 @@ deliberately still outside.
 
 - **`./controls`** — the form and action primitives: `Button`, `ButtonGroup`, `Field`,
   `TextInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `CheckboxDropdown`, `Radio`, `RadioGroup`, `FileDropzone`,
-  `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, plus the helpers `formatBytes`,
+  `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, `CopyButton`, plus the helpers `copyText`, `formatBytes`,
   `fileMatchesAccept` and `toColumnDrafts`. Every string these render is a prop — the package
   carries no translator (see "No i18n" below). `CheckboxGroup` stacks its boxes one per row and
   offers no column count: a horizontal row of checkboxes is what it exists to prevent.
@@ -16,16 +16,18 @@ deliberately still outside.
   arrow keys are the browser's own).
   `ChipList` is multi-value entry as removable chips, which exists because a
   comma-separated text box gives no feedback about what was parsed and no per-value validation.
-- **`./layout`** — `PageHeader` (the `<h1>` + subtitle + actions block a screen opens with) and
-  `Stepper`, a static progress rail for a multi-step form.
-- **`./feedback`** — `Alert`, `EmptyState`, `PasswordPolicy` and `Toast`. `Alert` has four tones (`info`, `success`,
+- **`./layout`** — `PageHeader` (the `<h1>` + subtitle + actions block a screen opens with),
+  `Stepper`, a static progress rail for a multi-step form, and `Disclosure`, a titled part of a page
+  that folds.
+- **`./feedback`** — `Alert`, `EmptyState`, `PasswordPolicy`, `Toast`, `ProgressBar` and `Meter`. `Alert` has four tones (`info`, `success`,
   `warning`, `error`) and two sizes. **`live` defaults to `false`**: an `alert`/`status` role
   on a message that is already on screen at load makes a screen reader announce every standing
   caveat before the user has done anything, which is worse than silence. Set it only where the
   message appears _in response_ to an action. `Toast` is the message whose screen has moved on
   ("Row deleted — Undo"): one optional action, a ✕, and a timer that stops while the pointer or
   focus is on it. It is not in the top layer, so show it after a modal dialog closes.
-- **`./data`** — `DataTable` (+ `Th`, `Td`, `Tr`, `RecordCard`) and `Badge`. `DataTable` owns
+- **`./data`** — `DataTable` (+ `Th`, `Td`, `Tr`, `RecordCard`), `Badge`, and `DescriptionList`,
+  `Pagination` and `FilterChips` (see "Small controls"). `DataTable` owns
   three things and no more: the horizontal-scroll wrapper, the header row declared by
   `columns`, and the "no rows" row — whose `colspan` comes from `columns.length` rather than a
   number someone typed. Body rows stay with the caller via the `row` snippet, because that is
@@ -50,7 +52,7 @@ deliberately still outside.
 - **`./icon`** — `Icon`, a lightweight inline-SVG icon component driven by a caller-supplied
   icon registry (`Record<string, string>` of raw inner-`<svg>` path markup), plus
   `defaultIcons`, a small generic set of UI-chrome icons (menu, close, search, arrows, info,
-  trash, cornerDownLeft, eye, eyeOff).
+  trash, cornerDownLeft, eye, eyeOff, check, copy, chevronDown, alertCircle).
 - **`./editor`** — `MarkdownEditor` and `MjmlSourceEditor`, Monaco-based editor components,
   plus the shared bootstrap (`ensureMonacoConfigured`, `setMentionCandidates`, `monaco`) and
   `formatMarkdownTables`/`buildMarkdownTable`, a dependency-free GFM table pretty-printer used
@@ -301,6 +303,40 @@ what is chosen, because the boxes are hidden while it is closed.
 	<CheckboxGroup>…</CheckboxGroup>
 </CheckboxDropdown>
 ```
+
+### Small controls (0.17.0)
+
+```svelte
+<DescriptionList items={[{ key: 'host', term: 'Host', value: node.host }]}>
+	<DescriptionItem term="State"><Badge tone="success">Running</Badge></DescriptionItem>
+</DescriptionList>
+
+<Pagination
+	{page}
+	pageSize={50}
+	{total}
+	href={(n) => `?page=${n}`}
+	label="Log pages"
+	rangeLabel={(from, to, total) => `${from}–${to} of ${total}`}
+	previousLabel="Previous"
+	nextLabel="Next"
+/>
+
+<CopyButton text={url} label="Copy" copiedLabel="Copied" errorLabel="Could not copy" />
+```
+
+- **`DescriptionList`**: `layout="stacked"` puts values under their terms, in `columns` (2). Below 40rem
+  both layouts are one column. An empty value stays empty; write your own dash if you want one.
+- **`Pagination`** takes `href` for links or `onpage` for buttons, not both. For a page past the end the
+  range is 0–0, and "previous" leads to the last page that has rows.
+- **`CopyButton`**: `text` may be a function, which runs on the click. `html` is copied along with it.
+  With `shape`, only an icon is drawn. `copyText(text, html?)` resolves to whether it worked; call it
+  from a click, because a browser refuses anything else.
+- **`Disclosure`** draws no box; put it in a `Card` for one. `ontoggle` is called only when the reader
+  folds it, not when `open` changes from outside.
+- **`ProgressBar`** without a `value` shows that something is running. `Meter` is for a level. Both take
+  a `tone` and do not pick one: where "full" becomes a warning is for you to say.
+- **`FilterChips`** only reports: change `chips` in `onremove` and `onreset`.
 
 ### The auth layer
 

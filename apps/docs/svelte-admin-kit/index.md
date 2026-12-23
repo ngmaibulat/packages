@@ -22,10 +22,10 @@ dependency-free subpaths, so a bare import never drags Monaco or tiptap into you
 | Subpath | Contents |
 | --- | --- |
 | `.` | Re-exports `./icon`, `./controls`, `./layout`, `./feedback`, `./data`, `./overlay` |
-| `./controls` | `Button`, `ButtonGroup`, `Field`, `TextInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `CheckboxDropdown`, `Radio`, `RadioGroup`, `ChipList`, `FileDropzone`, `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, plus `formatBytes`, `fileMatchesAccept`, `toColumnDrafts`, `tabIds` |
-| `./layout` | `PageHeader`, `Stepper` |
-| `./feedback` | `Alert`, `EmptyState`, `PasswordPolicy`, `Toast` |
-| `./data` | `DataTable`, `Th`, `Td`, `Tr`, `RecordCard`, `Badge`, `Chip`, `ChipSummary` |
+| `./controls` | `Button`, `ButtonGroup`, `Field`, `TextInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `CheckboxDropdown`, `Radio`, `RadioGroup`, `ChipList`, `FileDropzone`, `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, `CopyButton`, plus `copyText`, `formatBytes`, `fileMatchesAccept`, `toColumnDrafts`, `tabIds` |
+| `./layout` | `PageHeader`, `Stepper`, `Disclosure` |
+| `./feedback` | `Alert`, `EmptyState`, `PasswordPolicy`, `Toast`, `ProgressBar`, `Meter` |
+| `./data` | `DataTable`, `Th`, `Td`, `Tr`, `RecordCard`, `Badge`, `Chip`, `ChipSummary`, `FilterChips`, `DescriptionList`, `DescriptionItem`, `Pagination`, `pageRange` |
 | `./overlay` | `Popover`, `Menu`, `ContextMenu`, `Dialog`, `DialogBody`, `DialogPinned`, `DialogFooter`, `ConfirmDialog`, `Drawer`, `MultiSelectDialog`, `multiSelectDefaultFilter` |
 | `./icon` | `Icon`, `defaultIcons` |
 | `./editor` | `MarkdownEditor`, `MjmlSourceEditor`, `ensureMonacoConfigured`, `setMentionCandidates` — **needs `monaco-editor`** |
@@ -96,6 +96,16 @@ function when a server finds them.
 ```
 
 `CheckboxDropdown` folds a set of checkboxes behind a button that says what is chosen.
+
+## Copying
+
+`CopyButton` copies and says whether it worked. `copyText(text, html?)` does the same for a menu item;
+call it from the click itself, because a browser refuses anything else. Both also work on plain
+`http://`, where the browser's clipboard API does not exist.
+
+```svelte
+<CopyButton text={url} label="Copy" copiedLabel="Copied" errorLabel="Could not copy" />
+```
 
 ## Rich-text editor content it cannot load
 

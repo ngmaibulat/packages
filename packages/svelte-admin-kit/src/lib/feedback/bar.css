@@ -1,0 +1,37 @@
+/* The track and the fill of ProgressBar and Meter. */
+.sak-bar {
+	overflow: hidden;
+	height: 0.5rem;
+	border-radius: var(--sak-radius-pill, 9999px);
+	background: var(--sak-border, #e2e8f0);
+}
+
+.sak-bar-fill {
+	height: 100%;
+	border-radius: inherit;
+	background: var(--sak-primary-bg, #0f172a);
+}
+
+.sak-bar-success {
+	background: var(--sak-success-bg, #15803d);
+}
+
+.sak-bar-warning {
+	background: var(--sak-warning-bg, #b45309);
+}
+
+.sak-bar-danger {
+	background: var(--sak-danger-text, #b91c1c);
+}
+
+/* Forced colours drop both backgrounds, and with them the whole bar. */
+@media (forced-colors: active) {
+	.sak-bar {
+		border: 1px solid CanvasText;
+	}
+
+	.sak-bar-fill {
+		background: Highlight;
+		forced-color-adjust: none;
+	}
+}
