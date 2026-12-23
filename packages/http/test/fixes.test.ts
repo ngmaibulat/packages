@@ -178,6 +178,22 @@ test('-o replaces a file only once the download is complete', async () => {
     assert.equal((await stat(path.join(dir, 'empty'))).size, 0);
 });
 
+test('an interrupted download leaves nothing behind', async () => {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+        const target = path.join(dir, `stopped-${signal}`);
+        const child = spawn(process.execPath, [binPath('get'), `${base}/events`, '-o', target], { timeout: 15_000 });
+        const files = async () => (await readdir(dir)).filter((name) => name.includes(`stopped-${signal}`));
+        const closed = once(child, 'close');
+
+        while ((await files()).length === 0 && child.exitCode === null) {
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        child.kill(signal);
+        assert.deepEqual(await closed, [null, signal]);
+        assert.deepEqual(await files(), []);
+    }
+});
+
 test('piped output is exactly what the server sent', async () => {
     assert.equal((await run('get', [`${base}/json`])).stdout.toString(), JSON_BODY);
     assert.deepEqual((await run('get', [`${base}/latin1`])).stdout, LATIN1);
