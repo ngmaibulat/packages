@@ -1,3 +1,5 @@
+import { parseAddresses } from "./template/compose.js";
+
 /** Raw message bytes, taken apart without decoding them. */
 
 export type Field = {
@@ -45,4 +47,32 @@ export function isSignedBy(eml: Buffer, domain: string): boolean {
         const tags = raw.slice(raw.indexOf(":") + 1).replace(/\s+/g, "").split(";");
         return tags.some((tag) => tag.toLowerCase() === `d=${domain.toLowerCase()}`);
     });
+}
+
+/**
+ * The recipients in To, Cc and Bcc, and the message without its Bcc, which the
+ * others must not see. Throws if there is no recipient.
+ */
+export function takeRecipients(eml: Buffer): { eml: Buffer; rcpt: string[] } {
+    const { fields, rest } = splitHeader(eml);
+    const rcpt = new Set<string>();
+
+    for (const { name, raw } of fields) {
+        if (name === "to" || name === "cc" || name === "bcc") {
+            const value = Buffer.from(raw.slice(raw.indexOf(":") + 1), "latin1").toString("utf8");
+
+            for (const { address } of parseAddresses(value.replace(/\r?\n/g, ""))) {
+                if (address) {
+                    rcpt.add(address);
+                }
+            }
+        }
+    }
+
+    if (rcpt.size === 0) {
+        throw new Error("The message has no recipient in To, Cc or Bcc");
+    }
+
+    const kept = fields.filter(({ name }) => name !== "bcc").map(({ raw }) => raw);
+    return { eml: Buffer.concat([Buffer.from(kept.join(""), "latin1"), rest]), rcpt: [...rcpt] };
 }

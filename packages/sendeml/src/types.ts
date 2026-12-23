@@ -33,6 +33,8 @@ export type pingOptions = sendingOptions & {
 export type sendOptions = sendingOptions & {
     sender: string;
     rcpt: string[];
+    /** Take the recipients from the message instead of `rcpt`. */
+    headerRcpt?: boolean;
     /** "-" for standard input. */
     file: string;
 };
@@ -48,6 +50,8 @@ export type hsendDirOptions = sendingOptions & {
 export type sendDirOptions = hsendDirOptions & {
     sender: string;
     rcpt: string[];
+    /** Take the recipients from each message instead of `rcpt`. */
+    headerRcpt?: boolean;
 };
 
 export type lsOptions = {
@@ -56,4 +60,13 @@ export type lsOptions = {
 
 export type viewOptions = {
     file: string;
+};
+
+export type genOptions = {
+    template: string;
+    html?: string;
+    json?: string;
+    sqlite?: string;
+    query?: string;
+    out: string;
 };

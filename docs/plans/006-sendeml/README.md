@@ -53,7 +53,7 @@ Ticked when built and tagged. Publishing comes later.
 - [x] `0.0.13`
 - [x] `0.1.0`
 - [x] `0.2.0`
-- [ ] `0.3.0`
+- [x] `0.3.0`
 - [ ] `0.4.0`
 
 Needs a person, for lack of a real server, domain or lab here:

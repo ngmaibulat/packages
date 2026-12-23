@@ -4,7 +4,7 @@ import { createMailer, type Mailer, type SendResult } from "../smtp.js";
 import { isDir, lsDir, moveInto } from "../utils/dir.js";
 import type { hsendDirOptions } from "../types.js";
 
-/** Throws if the file cannot be read. */
+/** Throws if the file cannot be read or used. */
 export type SendFile = (mailer: Mailer, file: string) => Promise<SendResult>;
 
 /** Name the recipients that did not get a message which others did. */
@@ -90,12 +90,12 @@ export async function drainDir(
 }
 
 async function drainFiles(files: string[], mailer: Mailer, options: hsendDirOptions, send: SendFile) {
-    const count = { sent: 0, temporary: 0, permanent: 0, unreadable: 0 };
+    const count = { sent: 0, temporary: 0, permanent: 0, unusable: 0 };
 
     const summarize = () => {
-        const { sent, temporary, permanent, unreadable } = count;
-        const notTried = files.length - sent - temporary - permanent - unreadable;
-        const extra = (unreadable ? `, ${unreadable} unreadable` : "") + (notTried ? `, ${notTried} not tried` : "");
+        const { sent, temporary, permanent, unusable } = count;
+        const notTried = files.length - sent - temporary - permanent - unusable;
+        const extra = (unusable ? `, ${unusable} unusable` : "") + (notTried ? `, ${notTried} not tried` : "");
         console.log(`${sent} sent, ${temporary} temporary, ${permanent} permanent${extra}`);
     };
 
@@ -105,11 +105,11 @@ async function drainFiles(files: string[], mailer: Mailer, options: hsendDirOpti
         try {
             result = await send(mailer, file);
         } catch (err: any) {
-            // Unreadable, or not a queue file. The others can still go.
+            // Unreadable, not a queue file, or without a recipient. The others can still go.
             console.error(err.message);
-            console.error(`Fail/skip (unreadable): ${file}`);
+            console.error(`Fail/skip (unusable): ${file}`);
             process.exitCode = 1;
-            count.unreadable++;
+            count.unusable++;
             continue;
         }
 

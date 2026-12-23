@@ -1,10 +1,11 @@
 #!/usr/bin/env -S node --no-warnings
 
-import { Command, InvalidArgumentError } from "commander";
+import { Command, InvalidArgumentError, Option } from "commander";
 
 import packageJson from "$/package.json" with { type: "json" };
 
 import { loadSettings } from "./settings.js";
+import { actionGen } from "./actions/gen.js";
 import { actionLs } from "./actions/ls.js";
 import { actionHView } from "./actions/hview.js";
 import { actionHSendDir } from "./actions/hsenddir.js";
@@ -28,6 +29,11 @@ function parseMax(value: string): number {
     }
     return Number(value);
 }
+
+const headerRcpt = new Option(
+    "--headerRcpt",
+    "take the recipients from To, Cc and Bcc of the message, and remove Bcc"
+).conflicts("rcpt");
 
 const DEFAULT_RCPT = ["recipient@example.com"];
 
@@ -65,6 +71,7 @@ program
     .description("Send eml file")
     .requiredOption("-s, --sender <sender>", "sender address", "sender@example.com")
     .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
+    .addOption(headerRcpt)
     .requiredOption("-f, --file <file>", "eml file path, or - for standard input")
     .option("--profile <name>", "use the settings of this profile in ~/.sendeml.json")
     .option("--debug", "Show debug output for SMTP conversation")
@@ -76,6 +83,7 @@ program
     .description("Send eml files from a dir")
     .requiredOption("-s, --sender <sender>", "sender address", "sender@example.com")
     .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
+    .addOption(headerRcpt)
     .requiredOption("-d, --dir <dir>", "directory with eml files")
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
     .option("--failDest <dir>", "directory where to move files that were refused for good")
@@ -102,6 +110,17 @@ program
     .description("View file from Haraka Queue dir")
     .requiredOption("-f, --file <path>", "Haraka Queue item")
     .action(actionHView);
+
+program
+    .command("gen")
+    .description("Write one eml file for each row of data, from a template")
+    .requiredOption("-t, --template <file>", "headers, an empty line, and the text")
+    .option("--html <file>", "template of the HTML part")
+    .option("-j, --json <file>", "data: a JSON array of objects")
+    .option("--sqlite <file>", "data: a SQLite database, read with --query")
+    .option("--query <sql>", "a single SELECT")
+    .requiredOption("-o, --out <dir>", "empty directory for the files")
+    .action(actionGen);
 
 program
     .command("ls")

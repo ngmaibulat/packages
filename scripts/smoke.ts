@@ -56,6 +56,12 @@ const spec = file('api.yaml', 'openapi: 3.0.0\ninfo: {title: Smoke, version: "1"
 const passing = file('passing.test.mjs', "import test from 'node:test';\ntest('ok', () => {});\n");
 const failing = file('failing.test.mjs', "import test from 'node:test';\ntest('no', () => { throw new Error('no'); });\n");
 const missing = join(work, 'missing');
+const emlTemplate = file('mail.txt', 'From: a@example.com\nTo: {{email}}\n\nHello\n');
+const emlRows = file('rows.json', '[{"email": "b@example.com"}]');
+const emlOut = join(work, 'eml');
+const emptyDir = join(work, 'empty');
+mkdirSync(emlOut);
+mkdirSync(emptyDir);
 
 // Port 1 is never listening, so these reach the network code without a network.
 const closedDb = {
@@ -157,6 +163,8 @@ const CASES: Record<string, Case[] | Never> = {
         { args: ['ping'], code: 2, prints: 'SMTP_TLS', env: { SMTP_TLS: 'maybe' } },
         { args: ['send', '-f', '-'], code: 2, prints: 'empty', stdin: '' },
         { args: ['ping', '--profile', 'x'], code: 2, prints: 'Cannot read the profiles' },
+        { args: ['gen', '-t', emlTemplate, '-j', emlRows, '-o', emlOut], code: 0, prints: '1 written' },
+        { args: ['gen', '-t', emlTemplate, '--sqlite', missing, '--query', 'SELECT 1', '-o', emptyDir], code: 2, prints: 'Cannot read the data' },
     ],
 
     // Runs until stopped, so the case that ends by itself is the broken one.

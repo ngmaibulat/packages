@@ -81,6 +81,7 @@ ping [options]      Test SMTP server by sending a generated message
 send [options]      Send eml file
 senddir [options]   Send eml files from a dir
 hsenddir [options]  Send eml files from a Haraka Queue dir
+gen [options]       Write one eml file for each row of data, from a template
 hview [options]     View file from Haraka Queue dir
 ls [options]        List eml files in a dir
 help [command]      display help for command
@@ -144,6 +145,44 @@ has a signature of the same domain is not signed again.
 
 Signing alone proves nothing. The public key must be in DNS, at `<selector>._domainkey.<domain>`, and for
 DMARC the signing domain must match the domain of the `From` address.
+
+## Messages from a template
+
+`gen` writes one `.eml` file for each row of data. Writing and sending are separate steps, so you can look
+before anything leaves:
+
+```bash
+sendeml gen -t welcome.txt --html welcome.html -j people.json -o ./out
+sendeml ls -d ./out
+sendeml senddir -d ./out --moveDest ./sent -s me@example.com --headerRcpt
+```
+
+The text template has headers, an empty line, and the body. `From` is required; `To`, `Cc`, `Reply-To` and
+`Subject` are allowed.
+
+```
+From: me@example.com
+To: {{email}}
+Subject: Welcome, {{name}}
+
+Hello {{name}}
+```
+
+The placeholders are [Handlebars](https://handlebarsjs.com/). Values are escaped in the HTML part only.
+
+The data is one of:
+
+- `-j people.json`: a JSON array of objects
+- `--sqlite app.db --query "SELECT name, email FROM users"`: the result of a single `SELECT`. The database
+  is opened read-only.
+
+Nothing is written unless every row is good. A missing field, an empty value from the database (`NULL`), an
+invalid address, or data that would add a recipient stops the command and names the row. The output
+directory must exist and be empty. If a name can contain a comma, put quotes around it in the template:
+`To: "NAME" <EMAIL>`.
+
+`--headerRcpt`, on `send` and `senddir`, takes the recipients of each message from its `To`, `Cc` and `Bcc`
+instead of `-r`, and removes `Bcc` before sending.
 
 ## Examples
 

@@ -497,6 +497,9 @@ importers:
       dotenv:
         specifier: ^18.0.10
         version: 18.0.10
+      handlebars:
+        specifier: ^4.7.10
+        version: 4.7.10
       mailparser:
         specifier: ^3.15.7
         version: 3.15.7
