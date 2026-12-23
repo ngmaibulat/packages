@@ -41,8 +41,8 @@ There is no mode that encrypts without checking (see decisions).
 - [x] Clear error messages
 - [x] Offline tests
 - [x] TLS database tests on MySQL 8.4 and MariaDB 12.3
-- [ ] Seen passing: CI runs stock MySQL 8.4, without the native-password options. It passes locally;
-      `ci.yml` has to be started by hand.
+- [x] Seen passing on stock MySQL 8.4, without the native-password options: run locally on 2026-12-23,
+      from the sources and against the built commands. CI is not used.
 - [x] README, docs site and `CLAUDE.md`
 - [x] Released as `0.0.13`
 

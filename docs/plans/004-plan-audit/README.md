@@ -1,7 +1,7 @@
 # 004: Audit of plans 001 to 003
 
 **Status:** audit done (2026-12-23) at commit `304280a`. All fixes below are done, tested and
-released (2026-12-23). Two workflows still have to be started by hand (see the checklist).
+released (2026-12-23). Only the docs site still has to be deployed (see the checklist).
 
 ## Result
 
@@ -101,9 +101,10 @@ another disk.
 ## Not checked
 
 - `ctl-ufw` with a real firewall over real SSH, and `i-ubuntu-vim` on a real machine
-- Installing and building scaffolded apps (`create-tsreact`'s `test:live`)
-- The public APIs behind `restclients` and `funtest` (`test:live`)
 - Nexie in real browsers, which plan 01 says was done
+
+Checked later, after the release on 2026-12-23, and passing: `test:live` of `create-tsreact` (installs and
+builds scaffolded apps), `restclients` and `funtest`.
 
 ## Checklist
 
@@ -114,7 +115,9 @@ another disk.
 - [x] Publish `auth@0.0.13` and push its tag. It went out in the same job as `run@0.3.1`.
 - [x] Check the published packages: all 19 installed from npm pass the smoke checks, and `run@0.3.1`
       returned 0 in 400 of 400 runs on two CPUs
-- [ ] Start `ci.yml` by hand, for plan 003's open item
+- [x] Run locally what `ci.yml` would run, instead of starting it (decided 2026-12-23): `auth` on stock
+      MySQL 8.4 and MariaDB 12.3, its TLS suite and `http` against the built commands, `restclients` on
+      Node 20, `indexeddb-impl` on Bun
 - [x] Fix the other three incomplete items
 - [x] Add the missing tests
 - [x] Fix the new bugs
