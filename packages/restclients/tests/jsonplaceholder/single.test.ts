@@ -47,7 +47,7 @@ describe('jsonplaceholder get-one endpoints', () => {
                 suite: 'Apt. 556',
                 city: 'Gwenborough',
                 zipcode: '92998-3874',
-                geo: {lat: -37.3159, lng: 81.1496}
+                geo: {lat: '-37.3159', lng: '81.1496'}
             },
             phone: '1-770-736-8031 x56442',
             website: 'hildegard.org',
@@ -66,7 +66,7 @@ describe('jsonplaceholder get-one endpoints', () => {
 
         assert.equal(data.username, 'Bret');
         assert.equal(data.company.name, 'Romaguera-Crona');
-        assert.equal(data.address.geo.lat, -37.3159);
+        assert.equal(data.address.geo.lat, '-37.3159');
     });
 
 

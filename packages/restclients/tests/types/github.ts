@@ -6,7 +6,7 @@ for why these files exist.
 import type {TypedResponse} from '../../src/core/index.ts';
 
 import {GithubApi, parseLink, rateLimitOf, linksOf} from '../../src/github/index.ts';
-import type {GithubUser, GithubRepo, GithubIssue, GithubCommit} from '../../src/github/index.ts';
+import type {GithubUserRef, GithubUser, GithubRepo, GithubIssue, GithubCommit} from '../../src/github/index.ts';
 import type {GithubContributor, GithubRelease, GithubContent} from '../../src/github/index.ts';
 import type {SearchResult, RateLimitResponse, RateLimit, PageLinks} from '../../src/github/index.ts';
 
@@ -27,6 +27,17 @@ const _searchIsNotBare: Promise<TypedResponse<Array<GithubRepo>>> = gh.searchRep
 
 // @ts-expect-error -- a repo list is not wrapped
 const _reposAreNotWrapped: Promise<TypedResponse<SearchResult<GithubRepo>>> = gh.getUserRepos('octocat');
+
+
+/* These lists hold a short form of a user, without the name or the counts. */
+const _followers: Promise<TypedResponse<Array<GithubUserRef>>> = gh.getUserFollowers('octocat');
+const _userSearch: Promise<TypedResponse<SearchResult<GithubUserRef>>> = gh.searchUsers('octocat');
+
+// @ts-expect-error -- a follower is not a full user
+const _followersAreNotFull: Promise<TypedResponse<Array<GithubUser>>> = gh.getUserFollowers('octocat');
+
+// @ts-expect-error -- nor is a user found by search
+const _foundAreNotFull: Promise<TypedResponse<SearchResult<GithubUser>>> = gh.searchUsers('octocat');
 
 
 //Get-one
