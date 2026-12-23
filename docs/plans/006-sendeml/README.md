@@ -52,7 +52,7 @@ Ticked when built and tagged. Publishing comes later.
 
 - [x] `0.0.13`
 - [x] `0.1.0`
-- [ ] `0.2.0`
+- [x] `0.2.0`
 - [ ] `0.3.0`
 - [ ] `0.4.0`
 

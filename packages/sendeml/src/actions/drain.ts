@@ -1,13 +1,11 @@
 import fs from "node:fs/promises";
 
-import type { Transporter } from "nodemailer";
-
-import { getSmtpTransport, type SendResult } from "../smtp.js";
+import { createMailer, type Mailer, type SendResult } from "../smtp.js";
 import { isDir, lsDir, moveInto } from "../utils/dir.js";
 import type { hsendDirOptions } from "../types.js";
 
 /** Throws if the file cannot be read. */
-export type SendFile = (transport: Transporter, file: string) => Promise<SendResult>;
+export type SendFile = (mailer: Mailer, file: string) => Promise<SendResult>;
 
 /** Name the recipients that did not get a message which others did. */
 export function reportRejected(rejected: string[]) {
@@ -52,7 +50,7 @@ async function findDirProblem({ dir, moveDest, failDest }: hsendDirOptions): Pro
     return null;
 }
 
-async function canConnect(transport: Transporter): Promise<boolean> {
+async function canConnect({ transport }: Mailer): Promise<boolean> {
     try {
         await transport.verify();
         return true;
@@ -81,17 +79,17 @@ export async function drainDir(
     }
 
     const files = (await lsDir(options.dir, true)).filter(isReady).slice(0, options.max);
-    const transport = getSmtpTransport({ debug: options.debug, reuse: true });
+    const mailer = createMailer(options.settings, { debug: options.debug, reuse: true });
 
     try {
-        await drainFiles(files, transport, options, send);
+        await drainFiles(files, mailer, options, send);
     } finally {
         // An open connection would keep the process alive.
-        transport.close();
+        mailer.transport.close();
     }
 }
 
-async function drainFiles(files: string[], transport: Transporter, options: hsendDirOptions, send: SendFile) {
+async function drainFiles(files: string[], mailer: Mailer, options: hsendDirOptions, send: SendFile) {
     const count = { sent: 0, temporary: 0, permanent: 0, unreadable: 0 };
 
     const summarize = () => {
@@ -105,7 +103,7 @@ async function drainFiles(files: string[], transport: Transporter, options: hsen
         let result: SendResult;
 
         try {
-            result = await send(transport, file);
+            result = await send(mailer, file);
         } catch (err: any) {
             // Unreadable, or not a queue file. The others can still go.
             console.error(err.message);
@@ -118,7 +116,7 @@ async function drainFiles(files: string[], transport: Transporter, options: hsen
         if (!result.sent) {
             process.exitCode = 1;
 
-            if (result.kind === "server" || (result.kind === "lost" && !(await canConnect(transport)))) {
+            if (result.kind === "server" || (result.kind === "lost" && !(await canConnect(mailer)))) {
                 console.error("Stopped: the server cannot be used, so the other messages would fail too.");
                 break;
             }

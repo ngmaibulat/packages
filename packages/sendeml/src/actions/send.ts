@@ -3,7 +3,7 @@ import { buffer } from "node:stream/consumers";
 
 import isFile from "@aibulat/isfile";
 
-import { getSmtpTransport, sendEml } from "../smtp.js";
+import { createMailer, sendEml } from "../smtp.js";
 import { reportRejected } from "./drain.js";
 
 import type { sendOptions } from "../types.js";
@@ -42,8 +42,8 @@ export async function actionSend(options: sendOptions) {
     }
 
     const name = options.file === "-" ? "standard input" : options.file;
-    const transport = getSmtpTransport({ debug: options.debug });
-    const result = await sendEml(transport, eml, options.sender, options.rcpt, name);
+    const mailer = createMailer(options.settings, { debug: options.debug });
+    const result = await sendEml(mailer, eml, options.sender, options.rcpt, name);
 
     if (result.sent) {
         console.log(`Sent: ${name}`);

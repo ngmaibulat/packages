@@ -12,9 +12,9 @@ function isComplete(file: string): boolean {
 }
 
 export async function actionHSendDir(options: hsendDirOptions) {
-    const send: SendFile = async (transport, file) => {
+    const send: SendFile = async (mailer, file) => {
         const item = readHQueueFile(file);
-        return sendEml(transport, item.eml, item.sender, item.recipients, file);
+        return sendEml(mailer, item.eml, item.sender, item.recipients, file);
     };
 
     await drainDir(options, send, isComplete);

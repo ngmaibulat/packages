@@ -39,6 +39,7 @@
     "@faker-js/faker": "^10.6.0",
     "@types/node": "^22.13.1",
     "@types/smtp-server": "^3.5.7",
+    "mailauth": "^8.2.3",
     "publint": "^0.3.25",
     "smtp-server": "^3.23.0",
     "tsdown": "^0.23.11",

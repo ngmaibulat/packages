@@ -1,3 +1,5 @@
+import type { Settings } from "./settings.js";
+
 export type smtpAuth = {
     user: string;
     pass: string;
@@ -14,29 +16,33 @@ export type smtpOptions = {
     auth?: smtpAuth;
 };
 
-export type pingOptions = {
+/** Every command that sends. */
+type sendingOptions = {
+    /** Loaded and checked before the command runs. */
+    settings: Settings;
+    debug?: boolean;
+};
+
+export type pingOptions = sendingOptions & {
     sender: string;
     rcpt: string[];
     subject?: string;
     text?: string;
-    debug?: boolean;
 };
 
-export type sendOptions = {
+export type sendOptions = sendingOptions & {
     sender: string;
     rcpt: string[];
     /** "-" for standard input. */
     file: string;
-    debug?: boolean;
 };
 
-export type hsendDirOptions = {
+export type hsendDirOptions = sendingOptions & {
     dir: string;
     max?: number;
     moveDest: string;
     /** Where messages go that were refused for good. Without it they stay. */
     failDest?: string;
-    debug?: boolean;
 };
 
 export type sendDirOptions = hsendDirOptions & {

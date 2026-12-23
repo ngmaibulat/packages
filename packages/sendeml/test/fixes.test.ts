@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 
+import { loadSettings } from "../src/settings.ts";
 import { getSmtpOptions } from "../src/smtp.ts";
 import { authServer, certFile, REMOTE, sendeml, smtpServer } from "./helpers.ts";
 
@@ -108,7 +109,7 @@ test("SMTP_TLS and its defaults", () => {
                 delete process.env[name];
             }
             Object.assign(process.env, settings);
-            const options = getSmtpOptions();
+            const options = getSmtpOptions(loadSettings());
             const label = JSON.stringify(settings);
             assert.equal(options.secure, secure, label);
             assert.equal(options.requireTLS ?? false, requireTLS, label);

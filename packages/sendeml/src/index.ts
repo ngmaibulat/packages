@@ -4,7 +4,7 @@ import { Command, InvalidArgumentError } from "commander";
 
 import packageJson from "$/package.json" with { type: "json" };
 
-import { getSmtpOptions } from "./smtp.js";
+import { loadSettings } from "./settings.js";
 import { actionLs } from "./actions/ls.js";
 import { actionHView } from "./actions/hview.js";
 import { actionHSendDir } from "./actions/hsenddir.js";
@@ -37,9 +37,9 @@ function addRcpt(value: string, previous: string[]): string[] {
 }
 
 /** Before anything is sent, so that a wrong setting does not look like a refusal. */
-function checkSettings() {
+function checkSettings(_this: Command, command: Command) {
     try {
-        getSmtpOptions();
+        command.setOptionValue("settings", loadSettings(command.opts().profile));
     } catch (err: any) {
         console.error(err.message);
         process.exit(2);
@@ -55,6 +55,7 @@ program
     .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
     .option("--subject <subject>", "Subject", "Hallar nisek?")
     .option("--text <text>", "Text", "Test Message")
+    .option("--profile <name>", "use the settings of this profile in ~/.sendeml.json")
     .option("--debug", "Show debug output for SMTP conversation")
     .hook("preAction", checkSettings)
     .action(actionPing);
@@ -65,6 +66,7 @@ program
     .requiredOption("-s, --sender <sender>", "sender address", "sender@example.com")
     .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
     .requiredOption("-f, --file <file>", "eml file path, or - for standard input")
+    .option("--profile <name>", "use the settings of this profile in ~/.sendeml.json")
     .option("--debug", "Show debug output for SMTP conversation")
     .hook("preAction", checkSettings)
     .action(actionSend);
@@ -78,6 +80,7 @@ program
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
     .option("--failDest <dir>", "directory where to move files that were refused for good")
     .option("--max <max>", "Send first <max> amount of emails", parseMax)
+    .option("--profile <name>", "use the settings of this profile in ~/.sendeml.json")
     .option("--debug", "Show debug output for SMTP conversation")
     .hook("preAction", checkSettings)
     .action(actionSendDir);
@@ -89,6 +92,7 @@ program
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
     .option("--failDest <dir>", "directory where to move files that were refused for good")
     .option("--max <max>", "Send first <max> amount of emails", parseMax)
+    .option("--profile <name>", "use the settings of this profile in ~/.sendeml.json")
     .option("--debug", "Show debug output for SMTP conversation")
     .hook("preAction", checkSettings)
     .action(actionHSendDir);

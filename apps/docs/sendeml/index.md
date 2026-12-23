@@ -113,6 +113,38 @@ messages or when the server closes it. They end with a line such as `3 sent, 1 t
 
 There is no waiting and no retry inside a run: run the command again, for example from cron.
 
+## Profiles
+
+Settings for several servers go in `~/.sendeml.json`, and every command that sends takes
+`--profile <name>`:
+
+```json
+{
+    "profiles": {
+        "ses": { "host": "smtp.example.com", "port": 587, "tls": "starttls", "user": "me", "pass": "secret" },
+        "lab": { "host": "localhost", "port": 2525 }
+    }
+}
+```
+
+`host` is required. A profile replaces **all** `SMTP_*` and `DKIM_*` settings; nothing is mixed in, so a
+password from `.env` cannot reach the server of a profile. Without `--profile` the file is not read.
+Protect it with `chmod 600 ~/.sendeml.json`.
+
+## DKIM signing
+
+| Variable | In a profile | Meaning |
+| --- | --- | --- |
+| `DKIM_DOMAIN` | `dkim.domain` | The signing domain |
+| `DKIM_SELECTOR` | `dkim.selector` | The name of the key in DNS |
+| `DKIM_KEY` | `dkim.key` | Path to the RSA private key, a PEM file without a passphrase |
+
+Set all three or none. In a profile, a relative path starts at your home directory. A message that already
+has a signature of the same domain is not signed again.
+
+Signing alone proves nothing. The public key must be in DNS, at `<selector>._domainkey.<domain>`, and for
+DMARC the signing domain must match the domain of the `From` address.
+
 ## Examples
 
 ```bash
