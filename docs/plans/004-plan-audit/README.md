@@ -1,7 +1,7 @@
 # 004: Audit of plans 001 to 003
 
-**Status:** audit done (2026-12-23) at commit `304280a`. All fixes below are done, tested and
-released (2026-12-23). Only the docs site still has to be deployed (see the checklist).
+**Status:** finished. Audit done (2026-12-23) at commit `304280a`. All fixes below are done, tested and
+released (2026-12-23). The docs site is deployed.
 
 ## Result
 
@@ -121,5 +121,5 @@ builds scaffolded apps), `restclients` and `funtest`.
 - [x] Fix the other three incomplete items
 - [x] Add the missing tests
 - [x] Fix the new bugs
-- [ ] Start `deploy-docs.yml` by hand to publish the corrected docs. The package READMEs went to npm
+- [x] Start `deploy-docs.yml` by hand to publish the corrected docs (deployed 2026-12-23). The package READMEs went to npm
       with the releases above, except those of `fs` and `restclients`, which follow with their next release.
