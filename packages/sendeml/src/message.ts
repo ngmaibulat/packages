@@ -51,7 +51,8 @@ export function isSignedBy(eml: Buffer, domain: string): boolean {
 
 /**
  * The recipients in To, Cc and Bcc, and the message without its Bcc, which the
- * others must not see. Throws if there is no recipient.
+ * others must not see. Throws if there is no recipient, or one without an address:
+ * skipping it would look like success.
  */
 export function takeRecipients(eml: Buffer): { eml: Buffer; rcpt: string[] } {
     const { fields, rest } = splitHeader(eml);
@@ -61,10 +62,11 @@ export function takeRecipients(eml: Buffer): { eml: Buffer; rcpt: string[] } {
         if (name === "to" || name === "cc" || name === "bcc") {
             const value = Buffer.from(raw.slice(raw.indexOf(":") + 1), "latin1").toString("utf8");
 
-            for (const { address } of parseAddresses(value.replace(/\r?\n/g, ""))) {
-                if (address) {
-                    rcpt.add(address);
+            for (const { name: label, address } of parseAddresses(value.replace(/\r?\n/g, ""))) {
+                if (!address) {
+                    throw new Error(`A recipient in ${raw.split(":", 1)[0]} has no address: ${label || "<>"}`);
                 }
+                rcpt.add(address);
             }
         }
     }

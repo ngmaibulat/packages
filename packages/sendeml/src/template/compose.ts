@@ -23,6 +23,11 @@ export function parseAddresses(value: string): Address[] {
     }));
 }
 
+/** Whether it is a plain local@domain. */
+export function isAddress(value: string): boolean {
+    return /^[^\s@<>,;]+@[^\s@<>,;]+$/.test(value);
+}
+
 /**
  * The message as bytes. Each value is encoded on its own, so none of them can
  * add a header.

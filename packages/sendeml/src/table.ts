@@ -1,22 +1,11 @@
 import cliTable from "cli-table3";
 import color from "@colors/colors";
-import type { ParsedMail } from "mailparser";
+import type { AddressObject, ParsedMail } from "mailparser";
 
-function getSenderAddress(data: ParsedMail): string {
-    return data.from?.value[0].address || "";
-}
-
-function getRcptAddress(data: ParsedMail): string {
-    if (!data.to) {
-        return "";
-    }
-
-    if (Array.isArray(data.to)) {
-        const val = data.to[0].value[0].address as string;
-        return val;
-    }
-
-    return data.to.value[0].address as string;
+/** The first address of a header, or "" for an empty one or a group such as undisclosed-recipients. */
+function firstAddress(header?: AddressObject | AddressObject[]): string {
+    const first = Array.isArray(header) ? header[0] : header;
+    return first?.value[0]?.address ?? "";
 }
 
 export function tableEmails(data: ParsedMail[]): string {
@@ -33,8 +22,8 @@ export function tableEmails(data: ParsedMail[]): string {
 
     for (const row of data) {
         const attachCount = row.attachments.length;
-        const from = getSenderAddress(row);
-        const to = getRcptAddress(row);
+        const from = firstAddress(row.from);
+        const to = firstAddress(row.to);
 
         const arr = [
             color.green(row.date?.toString() || ""),

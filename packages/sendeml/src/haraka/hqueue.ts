@@ -43,8 +43,14 @@ function readJson(buff: Buffer, len: number): HQueueFile {
     return obj as HQueueFile;
 }
 
+/**
+ * Haraka stores a message as it goes over the wire, with a second dot on each
+ * line that starts with one. nodemailer adds that dot itself.
+ */
 function readEml(buff: Buffer, len: number): Buffer {
-    return buff.subarray(len + 4);
+    // latin1, so that no byte is lost.
+    const stored = buff.toString("latin1", len + 4);
+    return Buffer.from(stored.replace(/(^|\n)\.\./g, "$1."), "latin1");
 }
 
 /** "" for the empty sender of a bounce, and no "@" for a user without a host. */

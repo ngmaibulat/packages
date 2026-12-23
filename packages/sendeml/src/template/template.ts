@@ -1,6 +1,6 @@
 import Handlebars from "handlebars";
 
-import { parseAddresses, type Address, type Message } from "./compose.js";
+import { isAddress, parseAddresses, type Address, type Message } from "./compose.js";
 import { rowError, type Row } from "./rows.js";
 
 /** The headers a template may have, and what each is called in a message. */
@@ -11,16 +11,45 @@ const KNOWN = "From, To, Cc, Reply-To, Subject";
 
 type Render = (row: Row) => string;
 
+/**
+ * Makes `{{log}}` the field of that name. Handlebars would call its helper, which
+ * gives a blank, or an error about arguments for `if` and the like.
+ */
+class FieldsFirst extends Handlebars.Visitor {
+    /** Names from `as |name|`, which come before fields. */
+    private scopes: string[][] = [];
+
+    Program(program: hbs.AST.Program) {
+        this.scopes.push(program.blockParams ?? []);
+        super.Program(program);
+        this.scopes.pop();
+    }
+
+    MustacheStatement(mustache: hbs.AST.MustacheStatement) {
+        const path = mustache.path as hbs.AST.PathExpression;
+        const isCall = mustache.params.length > 0 || mustache.hash?.pairs.length > 0;
+
+        if (!isCall && Object.hasOwn(Handlebars.helpers, path.original) && !this.scopes.flat().includes(path.original)) {
+            path.original = `this.${path.original}`;
+        }
+
+        super.MustacheStatement(mustache);
+    }
+}
+
 /** A missing field is an error, not a blank. */
 function compile(source: string, where: string, options: { noEscape?: boolean } = {}): Render {
+    let template: hbs.AST.Program;
+
     try {
         // `compile` alone would not report a mistake before the first row.
-        Handlebars.parse(source);
+        template = Handlebars.parse(source);
     } catch (err: any) {
         throw new Error(`Mistake in the ${where}: ${err.message}`);
     }
 
-    return Handlebars.compile(source, { strict: true, ...options });
+    new FieldsFirst().accept(template);
+    return Handlebars.compile(template, { strict: true, ...options });
 }
 
 /** Split before anything is filled in, so that data cannot add a header. */
@@ -87,7 +116,7 @@ function renderAddresses(render: Render, row: Row, name: string): Address[] {
         throw new Error(`the data changes the number of addresses in ${name}: ${value}`);
     }
 
-    const bad = addresses.find(({ address }) => !/^[^\s@<>,;]+@[^\s@<>,;]+$/.test(address));
+    const bad = addresses.find(({ address }) => !isAddress(address));
 
     if (bad || addresses.length === 0) {
         throw new Error(`not an address in ${name}: ${value}`);

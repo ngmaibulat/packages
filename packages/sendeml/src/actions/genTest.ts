@@ -7,7 +7,7 @@ import { malshare, malshareHashes, phishtank, type FeedOptions } from "../corpus
 import { testMessage, type TestContent } from "../corpus/message.js";
 import { eicar, gtube } from "../corpus/standards.js";
 import { logDir } from "../logger.js";
-import { compose, parseAddresses } from "../template/compose.js";
+import { compose, isAddress, parseAddresses } from "../template/compose.js";
 import { checkOutDir, writeMessages } from "../utils/outdir.js";
 
 import type { genTestOptions } from "../types.js";
@@ -64,11 +64,17 @@ function checkOptions(options: genTestOptions) {
     if (options.liveSamples && !options.malshare) {
         throw new Error("--live-samples belongs to --malshare");
     }
-    for (const address of [options.sender, options.rcpt]) {
-        if (/[\r\n]/.test(address) || parseAddresses(address).length !== 1) {
-            throw new Error(`Not a single address: ${address}`);
-        }
+}
+
+/** The address in `value`, without a name. */
+function singleAddress(value: string): string {
+    const addresses = /[\r\n]/.test(value) ? [] : parseAddresses(value);
+
+    if (addresses.length !== 1 || !isAddress(addresses[0].address)) {
+        throw new Error(`Not a single address: ${value}`);
     }
+
+    return addresses[0].address;
 }
 
 /** Three separate things have to be there before any malware is downloaded. */
@@ -99,6 +105,8 @@ function record(dir: string, authorization: string, out: string, hashes: string[
 
 async function build(options: genTestOptions, outside: Outside): Promise<Buffer[]> {
     checkOptions(options);
+    const sender = singleAddress(options.sender);
+    const rcpt = singleAddress(options.rcpt);
     await checkOutDir(options.out);
 
     const { count } = options;
@@ -141,7 +149,7 @@ async function build(options: genTestOptions, outside: Outside): Promise<Buffer[
         throw new Error("The feeds had nothing to use, so there is nothing to write");
     }
 
-    return Promise.all(contents.map((content) => compose(testMessage(content, options.sender, options.rcpt))));
+    return Promise.all(contents.map((content) => compose(testMessage(content, sender, rcpt))));
 }
 
 /** Writes messages, never sends them. */

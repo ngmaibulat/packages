@@ -11,13 +11,14 @@ const register = path.join(root, "test/register.ts");
 const cli = path.join(root, "src/index.ts");
 
 /**
- * Minimal SMTP server. Addresses starting with "bad" are refused for good, those
+ * Minimal SMTP server. Addresses starting with "bad", senders too, are refused for good, those
  * starting with "tmp" for now, and for "drop" the connection is cut before the
  * message is accepted. A message with "spam" in it is refused after DATA.
  *
- * `perConnection` is how many messages it takes before it hangs up.
+ * `perConnection` is how many messages it takes before it hangs up, and `delay`
+ * how many milliseconds it takes to accept one.
  */
-export async function smtpServer(t: TestContext, { perConnection = Infinity } = {}) {
+export async function smtpServer(t: TestContext, { perConnection = Infinity, delay = 0 } = {}) {
     /** Each message as it arrived, dot-stuffing included. */
     const messages: Buffer[] = [];
     /** Every command line, in order. */
@@ -58,7 +59,11 @@ export async function smtpServer(t: TestContext, { perConnection = Infinity } = 
                         continue;
                     }
                     messages.push(Buffer.from(line + "\r\n", "latin1"));
-                    socket.write("250 ok\r\n");
+                    if (delay) {
+                        setTimeout(() => socket.write("250 ok\r\n"), delay);
+                    } else {
+                        socket.write("250 ok\r\n");
+                    }
                     if (++taken >= perConnection) {
                         socket.end();
                         return;
@@ -66,6 +71,8 @@ export async function smtpServer(t: TestContext, { perConnection = Infinity } = 
                 } else if (/^DATA/i.test(line)) {
                     inData = true;
                     socket.write("354 go\r\n");
+                } else if (/^MAIL FROM:<bad/i.test(line)) {
+                    socket.write("553 not your address\r\n");
                 } else if (/^MAIL FROM:<auth/i.test(line)) {
                     socket.write("530 log in first\r\n");
                 } else if (/^RCPT TO:<tmp/i.test(line)) {

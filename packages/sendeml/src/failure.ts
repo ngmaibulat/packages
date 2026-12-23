@@ -6,8 +6,9 @@
  *   that is the server or this one message
  * - `temporary`: refused for now
  * - `permanent`: refused for good
+ * - `sender`: the same, but because of the sender and not the message
  */
-export type FailureKind = "server" | "lost" | "temporary" | "permanent";
+export type FailureKind = "server" | "lost" | "temporary" | "permanent" | "sender";
 
 const SERVER = ["EDNS", "ETLS", "EREQUIRETLS", "EAUTH", "ENOAUTH", "ECONFIG", "EPROXY"];
 const LOST = ["ECONNECTION", "ESOCKET", "ETIMEDOUT", "EPROTOCOL"];
@@ -33,6 +34,16 @@ export function classify(err: any): FailureKind {
 
     if (err.code !== "EENVELOPE" && err.code !== "EMESSAGE") {
         return "temporary";
+    }
+
+    // nodemailer itself refuses a sender with <, > or a line break.
+    if (err.command === "API" && /^Invalid sender/.test(err.message)) {
+        return "sender";
+    }
+
+    // 552 answers the size, which is sent along with the sender.
+    if (err.command === "MAIL FROM" && isPermanent(err.responseCode) && err.responseCode !== 552) {
+        return "sender";
     }
 
     // One answer for each recipient if all were refused. Without any answer,

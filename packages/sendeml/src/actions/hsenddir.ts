@@ -17,5 +17,5 @@ export async function actionHSendDir(options: hsendDirOptions) {
         return sendEml(mailer, item.eml, item.sender, item.recipients, file);
     };
 
-    await drainDir(options, send, isComplete);
+    await drainDir(options, send, { isReady: isComplete });
 }

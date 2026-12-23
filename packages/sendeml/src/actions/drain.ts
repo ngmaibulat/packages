@@ -2,10 +2,18 @@ import fs from "node:fs/promises";
 
 import { createMailer, type Mailer, type SendResult } from "../smtp.js";
 import { isDir, lsDir, moveInto } from "../utils/dir.js";
+import { isLockFile, lockDir } from "../utils/lock.js";
 import type { hsendDirOptions } from "../types.js";
 
 /** Throws if the file cannot be read or used. */
 export type SendFile = (mailer: Mailer, file: string) => Promise<SendResult>;
+
+type DrainOptions = {
+    /** A file for which this is false is left alone and does not count. */
+    isReady: (file: string) => boolean;
+    /** All messages have one sender, so refusing it refuses every message. */
+    sameSender?: boolean;
+};
 
 /** Name the recipients that did not get a message which others did. */
 export function reportRejected(rejected: string[]) {
@@ -62,14 +70,10 @@ async function canConnect({ transport }: Mailer): Promise<boolean> {
 /**
  * Send every file in `options.dir` over one connection, moving each one to
  * `options.moveDest` once the server has accepted it. Anything short of complete
- * success sets exit code 1, and a wrong directory sets 2. A file that is not
- * `isReady` is left alone and does not count.
+ * success sets exit code 1. A wrong directory, or one that another run is
+ * using, sets 2.
  */
-export async function drainDir(
-    options: hsendDirOptions,
-    send: SendFile,
-    isReady: (file: string) => boolean = () => true
-) {
+export async function drainDir(options: hsendDirOptions, send: SendFile, drain: DrainOptions) {
     const problem = await findDirProblem(options);
 
     if (problem) {
@@ -78,18 +82,39 @@ export async function drainDir(
         return;
     }
 
-    const files = (await lsDir(options.dir, true)).filter(isReady).slice(0, options.max);
-    const mailer = createMailer(options.settings, { debug: options.debug, reuse: true });
+    let release: () => Promise<void>;
 
     try {
-        await drainFiles(files, mailer, options, send);
+        release = await lockDir(options.dir);
+    } catch (err: any) {
+        console.error(err.message);
+        process.exitCode = 2;
+        return;
+    }
+
+    try {
+        // Listed under the lock, or files that another run has just moved would be in the list.
+        const files = (await lsDir(options.dir, true)).filter((file) => !isLockFile(file) && drain.isReady(file));
+        const mailer = createMailer(options.settings, { debug: options.debug, reuse: true });
+
+        try {
+            await drainFiles(files.slice(0, options.max), mailer, options, send, drain);
+        } finally {
+            // An open connection would keep the process alive.
+            mailer.transport.close();
+        }
     } finally {
-        // An open connection would keep the process alive.
-        mailer.transport.close();
+        await release();
     }
 }
 
-async function drainFiles(files: string[], mailer: Mailer, options: hsendDirOptions, send: SendFile) {
+async function drainFiles(
+    files: string[],
+    mailer: Mailer,
+    options: hsendDirOptions,
+    send: SendFile,
+    { sameSender }: DrainOptions
+) {
     const count = { sent: 0, temporary: 0, permanent: 0, unusable: 0 };
 
     const summarize = () => {
@@ -121,8 +146,13 @@ async function drainFiles(files: string[], mailer: Mailer, options: hsendDirOpti
                 break;
             }
 
+            if (result.kind === "sender" && sameSender) {
+                console.error("Stopped: the sender was refused, so the other messages would fail too.");
+                break;
+            }
+
             // An unsent message must stay, unless the user said where it goes.
-            const kind = result.kind === "permanent" ? "permanent" : "temporary";
+            const kind = result.kind === "permanent" || result.kind === "sender" ? "permanent" : "temporary";
             count[kind]++;
             console.error(`Fail/skip (${kind}): ${file}`);
 

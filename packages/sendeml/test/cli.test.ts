@@ -173,7 +173,8 @@ test("a log directory that cannot be created does not stop anything", async (t) 
     const server = await smtpServer(t);
     const dir = await tmp(t);
     await fs.writeFile(path.join(dir, "log"), "a file");
-    const res = await sendeml(dir, server.port, ["ping"]);
+    await fs.writeFile(path.join(dir, "a.eml"), LATIN1);
+    const res = await sendeml(dir, server.port, ["send", "-f", "a.eml"]);
     assert.equal(res.code, 0, res.err);
     assert.match(res.err, /^No logs are written: /);
     assert.equal(res.err.trim().split("\n").length, 1);

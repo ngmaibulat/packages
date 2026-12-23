@@ -7,6 +7,25 @@ export function rowError(index: number, message: string): Error {
     return new Error(`Row ${index + 1}: ${message}`);
 }
 
+/** Where in `value` the first null is, as "a.0.b". */
+function findNull(value: unknown, at: string[] = []): string | undefined {
+    if (value === null) {
+        return at.join(".");
+    }
+    if (typeof value !== "object") {
+        return undefined;
+    }
+
+    for (const [name, item] of Object.entries(value)) {
+        const found = findNull(item, [...at, name]);
+        if (found !== undefined) {
+            return found;
+        }
+    }
+
+    return undefined;
+}
+
 /** A JSON array of objects. Throws for anything else. */
 export function readJsonRows(file: string): Row[] {
     let data: unknown;
@@ -26,10 +45,11 @@ export function readJsonRows(file: string): Row[] {
             throw rowError(index, "not an object");
         }
 
-        for (const [name, value] of Object.entries(row)) {
-            if (value === null) {
-                throw rowError(index, `${name} is null`);
-            }
+        // Handlebars would show it as a blank.
+        const empty = findNull(row);
+
+        if (empty !== undefined) {
+            throw rowError(index, `${empty} is null`);
         }
     }
 

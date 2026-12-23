@@ -45,35 +45,47 @@ function fileTransports() {
     }
 }
 
-export const logger = winston.createLogger({
-    level: logLevel,
-    // format: winston.format.json(),
-    format: defaultFormat,
-    // defaultMeta: { service: "user-service" },
-    transports: fileTransports(),
-});
-
-// A file that cannot be opened is reported here, once for each file.
-let reported = false;
-
-logger.on("error", (err) => {
-    if (!reported) {
-        reported = true;
-        console.error(`No logs are written: ${err.message}`);
-    }
-});
-
-//
-// If we're not in production then log to the `console` with the format:
-// `${info.level}: ${info.message} JSON.stringify({ ...rest }) `
-//
-if (process.env.LOG_CLI) {
-    const transport = new winston.transports.Console({
-        level: "debug",
-        format: cliJsonFormat,
+function create(): winston.Logger {
+    const logger = winston.createLogger({
+        level: logLevel,
+        // format: winston.format.json(),
+        format: defaultFormat,
+        // defaultMeta: { service: "user-service" },
+        transports: fileTransports(),
     });
 
-    logger.add(transport);
+    // A file that cannot be opened is reported here, once for each file.
+    let reported = false;
+
+    logger.on("error", (err) => {
+        if (!reported) {
+            reported = true;
+            console.error(`No logs are written: ${err.message}`);
+        }
+    });
+
+    //
+    // If we're not in production then log to the `console` with the format:
+    // `${info.level}: ${info.message} JSON.stringify({ ...rest }) `
+    //
+    if (process.env.LOG_CLI) {
+        const transport = new winston.transports.Console({
+            level: "debug",
+            format: cliJsonFormat,
+        });
+
+        logger.add(transport);
+    }
+
+    return logger;
 }
+
+let created: winston.Logger | undefined;
+
+/** Opens the files with the first entry, so that a command that logs nothing leaves no directory behind. */
+export const logger = {
+    info: (entry: any) => void (created ??= create()).info(entry),
+    error: (entry: any) => void (created ??= create()).error(entry),
+};
 
 // winston.add(winston.transports.Console, {'timestamp':true,'colorize':true);

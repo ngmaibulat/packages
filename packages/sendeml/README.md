@@ -85,10 +85,18 @@ messages or when the server closes it. They end with a line such as `3 sent, 1 t
 | Failure | Example | What happens |
 | --- | --- | --- |
 | The server cannot be used | No connection, failed encryption, wrong password | The run stops and nothing else is tried |
+| The sender is refused (`senddir`) | `553` to `-s`, which all messages share | The same |
 | Temporary | An answer such as `451`, or a connection lost partway | The file stays, and the next run tries it again |
 | Permanent | An answer such as `550` | The file stays, or moves to `--failDest <dir>` if that is given |
 
 There is no waiting and no retry inside a run: run the command again, for example from cron.
+
+A second run on the same directory exits with 2 while the first is busy. Each run puts a hidden
+`.sendeml-<host>-<pid>.lock` in the directory for this. One left by a crash is ignored, unless it is from
+another machine: then the error names the file to delete.
+
+`senddir` sends every file in the directory, whatever its name, except hidden ones (`.gitkeep`). An empty
+file is an error and stays.
 
 ### Profiles
 
@@ -152,13 +160,13 @@ The data is one of:
 - `--sqlite app.db --query "SELECT name, email FROM users"`: the result of a single `SELECT`. The database
   is opened read-only.
 
-Nothing is written unless every row is good. A missing field, an empty value from the database (`NULL`), an
-invalid address, or data that would add a recipient stops the command and names the row. The output
-directory must exist and be empty. If a name can contain a comma, put quotes around it in the template:
+Nothing is written unless every row is good. A missing field, an empty value (`null` in JSON, `NULL` in the
+database), an invalid address, or data that would add a recipient stops the command and names the row. The
+output directory must exist and be empty. If a name can contain a comma, put quotes around it in the template:
 `To: "NAME" <EMAIL>`.
 
 `--headerRcpt`, on `send` and `senddir`, takes the recipients of each message from its `To`, `Cc` and `Bcc`
-instead of `-r`, and removes `Bcc` before sending.
+instead of `-r`, and removes `Bcc` before sending. A recipient without an address, as in `To: bob, ann@example.com`, is an error, and the message is not sent.
 
 ### Testing your own mail filters
 
