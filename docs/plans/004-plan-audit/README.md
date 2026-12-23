@@ -121,5 +121,5 @@ builds scaffolded apps), `restclients` and `funtest`.
 - [x] Fix the other three incomplete items
 - [x] Add the missing tests
 - [x] Fix the new bugs
-- [ ] Start `deploy-docs.yml` by hand to publish the corrected docs. Package READMEs reach npm only with
-      each package's next release.
+- [ ] Start `deploy-docs.yml` by hand to publish the corrected docs. The package READMEs went to npm
+      with the releases above.
