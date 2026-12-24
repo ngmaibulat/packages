@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 
 import { DBLog } from "@/logging/dblog";
@@ -162,4 +162,32 @@ test("logview and output say in one line why the log cannot be read", async (t) 
         assert.equal(res.status, 1, name);
         assert.match(res.stderr, /^Cannot read the log database: .*\n$/, name);
     }
+});
+
+test("runs starting together make one complete log, and leave no other files", async (t) => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "run-dblog-"));
+    t.after(() => fs.rm(dir, { recursive: true, force: true }));
+    const root = path.resolve(import.meta.dirname, "..");
+    const code = `
+        const { DBLog } = await import(${JSON.stringify(path.join(root, "src/logging/dblog.ts"))});
+        const db = new DBLog(process.argv[1]);
+        db.insertLog(".", "cmd", [], "a.log", "", 0);
+        db.close();`;
+
+    const codes = await Promise.all(
+        Array.from({ length: 6 }, () => {
+            const child = spawn(
+                process.execPath,
+                ["--no-warnings", "--import", path.join(root, "test/register.ts"), "--input-type=module", "-e", code, dir],
+                { stdio: "inherit" }
+            );
+            return new Promise((resolve) => child.on("close", resolve));
+        })
+    );
+
+    assert.deepEqual(codes, [0, 0, 0, 0, 0, 0]);
+    const db = new DBLog(dir, { create: false });
+    assert.equal(db.getLogs().length, 6);
+    db.close();
+    assert.deepEqual((await fs.readdir(dir)).filter((name) => !/^run\.db(-wal|-shm)?$/.test(name)), []);
 });

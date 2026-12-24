@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { closeSync, existsSync, fsyncSync, linkSync, openSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { LogRecord } from "@/types";
 
@@ -24,6 +25,11 @@ export class DBLog {
     /** Without `create` it is only for reading: nothing is made or changed, and a missing log is empty. */
     constructor(dbdir: string, { create = true } = {}) {
         this.dbpath = `${dbdir}/run.db`;
+
+        if (create && !existsSync(this.dbpath)) {
+            this.createFile();
+        }
+
         this.db = new DatabaseSync(create || existsSync(this.dbpath) ? this.dbpath : ":memory:");
 
         if (create) {
@@ -35,6 +41,44 @@ export class DBLog {
 
         if (create) {
             this.db.exec(this.sql);
+        }
+    }
+
+    /**
+     * Making the database takes several disk writes, with the file locked all the
+     * time. So it is made under another name, and appears only when it is ready.
+     */
+    private createFile() {
+        const temp = `${this.dbpath}.${process.pid}-${randomUUID()}`;
+
+        try {
+            const db = new DatabaseSync(temp);
+
+            try {
+                // One sync at the end does for all of them: nobody uses the file yet.
+                db.exec("PRAGMA synchronous = OFF");
+                db.exec("PRAGMA journal_mode = WAL");
+                db.exec(this.sql);
+            } finally {
+                db.close();
+            }
+
+            const fd = openSync(temp, "r+");
+
+            try {
+                fsyncSync(fd);
+            } finally {
+                closeSync(fd);
+            }
+
+            // Unlike a rename, this never replaces a log that another run has just made.
+            linkSync(temp, this.dbpath);
+        } catch {
+            // Another run was first, or the disk has no links. Opening it makes what is missing.
+        } finally {
+            for (const suffix of ["", "-wal", "-shm", "-journal"]) {
+                rmSync(temp + suffix, { force: true });
+            }
         }
     }
 
@@ -75,6 +119,13 @@ export class DBLog {
     }
 
     close() {
+        try {
+            // Closing does this too, but with the file locked until the disk is done.
+            this.db.exec("PRAGMA wal_checkpoint(PASSIVE)");
+        } catch {
+            // The rows are safe in the -wal file, and a later run moves them.
+        }
+
         this.db.close();
     }
 
