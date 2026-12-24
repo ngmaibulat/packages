@@ -2,6 +2,8 @@ import cliTable from "cli-table3";
 import color from "@colors/colors";
 import type { AddressObject, ParsedMail } from "mailparser";
 
+import { printableLine } from "./utils/printable.js";
+
 /** The first address of a header, or "" for an empty one or a group such as undisclosed-recipients. */
 function firstAddress(header?: AddressObject | AddressObject[]): string {
     const first = Array.isArray(header) ? header[0] : header;
@@ -27,9 +29,9 @@ export function tableEmails(data: ParsedMail[]): string {
 
         const arr = [
             color.green(row.date?.toString() || ""),
-            color.yellow(from),
-            color.yellow(to),
-            color.yellow(row.subject || ""),
+            color.yellow(printableLine(from)),
+            color.yellow(printableLine(to)),
+            color.yellow(printableLine(row.subject || "")),
             color.yellow(attachCount.toString()),
         ];
         table.push(arr);

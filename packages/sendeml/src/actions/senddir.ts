@@ -1,16 +1,11 @@
 import fs from "node:fs/promises";
-import path from "node:path";
 
 import { takeRecipients } from "../message.js";
 import { sendEml } from "../smtp.js";
+import { isHidden } from "../utils/dir.js";
 import { drainDir, type SendFile } from "./drain.js";
 
 import type { sendDirOptions } from "../types.js";
-
-/** .gitkeep, .DS_Store, the swap file of an editor. */
-function isHidden(file: string): boolean {
-    return path.basename(file).startsWith(".");
-}
 
 export async function actionSendDir(options: sendDirOptions) {
     const send: SendFile = async (mailer, file) => {

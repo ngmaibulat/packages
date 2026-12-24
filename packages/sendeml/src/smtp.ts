@@ -7,7 +7,7 @@ import { simpleParser, type ParsedMail } from "mailparser";
 import { isSignedBy } from "./message.js";
 import type { Dkim, Settings } from "./settings.js";
 import type { smtpOptions, pingOptions } from "./types.js";
-import { isDir } from "./utils/dir.js";
+import { isDir, isHidden } from "./utils/dir.js";
 import isFile from "@aibulat/isfile";
 
 import { classify, type FailureKind } from "./failure.js";
@@ -130,6 +130,7 @@ export async function parseEml(filename: string): Promise<ParsedMail> {
     return res;
 }
 
+/** Every message that `senddir` would send, one without a From included. */
 export async function parseEmlDir(dirname: string) {
     if (!dirname) {
         throw new Error(`Invalid dirname argument`);
@@ -150,11 +151,8 @@ export async function parseEmlDir(dirname: string) {
         const realPath = path.resolve(dirname, file);
         const pathIsFile = await isFile(realPath);
 
-        if (pathIsFile) {
-            const data = await parseEml(realPath);
-            if (data.from) {
-                arr.push(data);
-            }
+        if (pathIsFile && !isHidden(realPath)) {
+            arr.push(await parseEml(realPath));
         }
     }
 

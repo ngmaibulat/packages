@@ -30,8 +30,8 @@ async function build(options: genOptions): Promise<Buffer[]> {
 
     const text = await fs.readFile(options.template, "utf8");
     const html = options.html === undefined ? undefined : await fs.readFile(options.html, "utf8");
-    const toMessage = compileTemplate(text, html);
-    const messages = (await readRows(options)).map(toMessage);
+    const rows = await readRows(options);
+    const messages = rows.map(compileTemplate(text, html, rows));
 
     return Promise.all(messages.map(compose));
 }

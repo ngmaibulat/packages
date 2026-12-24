@@ -1,4 +1,4 @@
-import { parseAddresses } from "./template/compose.js";
+import { parseEnvelope } from "./template/compose.js";
 
 /** Raw message bytes, taken apart without decoding them. */
 
@@ -28,7 +28,9 @@ export function splitHeader(eml: Buffer): { fields: Field[]; rest: Buffer } {
         if (last && /^[ \t]/.test(line)) {
             last.raw += line;
         } else {
-            fields.push({ name: line.split(":", 1)[0].trim().toLowerCase(), raw: line });
+            // A byte order mark at the start would hide the first field, which may be Bcc.
+            const text = last ? line : line.replace(/^\xef\xbb\xbf/, "");
+            fields.push({ name: text.split(":", 1)[0].trim().toLowerCase(), raw: line });
         }
 
         at = end;
@@ -62,11 +64,10 @@ export function takeRecipients(eml: Buffer): { eml: Buffer; rcpt: string[] } {
         if (name === "to" || name === "cc" || name === "bcc") {
             const value = Buffer.from(raw.slice(raw.indexOf(":") + 1), "latin1").toString("utf8");
 
-            for (const { name: label, address } of parseAddresses(value.replace(/\r?\n/g, ""))) {
-                if (!address) {
-                    throw new Error(`A recipient in ${raw.split(":", 1)[0]} has no address: ${label || "<>"}`);
-                }
-                rcpt.add(address);
+            try {
+                parseEnvelope(value.replace(/\r?\n/g, "")).forEach((address) => rcpt.add(address));
+            } catch (err: any) {
+                throw new Error(`Bad recipient in ${name[0].toUpperCase()}${name.slice(1)}. ${err.message}`);
             }
         }
     }

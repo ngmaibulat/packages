@@ -20,6 +20,20 @@ export async function isDir(dirname: string): Promise<boolean> {
     }
 }
 
+/** .gitkeep, .DS_Store, the swap file of an editor. */
+export function isHidden(file: string): boolean {
+    return path.basename(file).startsWith(".");
+}
+
+export async function canWrite(dirname: string): Promise<boolean> {
+    try {
+        await fs.access(dirname, fs.constants.W_OK | fs.constants.X_OK);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export async function lsDir(dirname: string, filesOnly: boolean = false) {
     const found = await isDir(dirname);
 

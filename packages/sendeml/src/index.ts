@@ -4,6 +4,7 @@ import { Command, InvalidArgumentError, Option } from "commander";
 
 import packageJson from "$/package.json" with { type: "json" };
 
+import { parseEnvelope } from "./template/compose.js";
 import { loadSettings } from "./settings.js";
 import { actionGen } from "./actions/gen.js";
 import { actionGenTest } from "./actions/genTest.js";
@@ -38,9 +39,34 @@ const headerRcpt = new Option(
 
 const DEFAULT_RCPT = ["recipient@example.com"];
 
+function parseAddressOption(value: string): string[] {
+    try {
+        return parseEnvelope(value);
+    } catch (err: any) {
+        throw new InvalidArgumentError(err.message);
+    }
+}
+
+/** "" is the empty sender of a bounce. */
+function parseSender(value: string): string {
+    const addresses = parseAddressOption(value);
+
+    if (addresses.length > 1 || (addresses.length === 0 && value !== "")) {
+        throw new InvalidArgumentError("Not a single address.");
+    }
+
+    return addresses[0] ?? "";
+}
+
 /** Commander passes the default as `previous` the first time. */
 function addRcpt(value: string, previous: string[]): string[] {
-    return previous === DEFAULT_RCPT ? [value] : [...previous, value];
+    const addresses = parseAddressOption(value);
+
+    if (addresses.length === 0) {
+        throw new InvalidArgumentError("Not an address.");
+    }
+
+    return previous === DEFAULT_RCPT ? addresses : [...previous, ...addresses];
 }
 
 /** Before anything is sent, so that a wrong setting does not look like a refusal. */
@@ -58,7 +84,7 @@ program.name(name).description(description).version(version);
 program
     .command("ping")
     .description("Test SMTP server by sending a generated message")
-    .requiredOption("-s, --sender <sender>", "sender address", "sender@example.com")
+    .requiredOption("-s, --sender <sender>", "sender address", parseSender, "sender@example.com")
     .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
     .option("--subject <subject>", "Subject", "Hallar nisek?")
     .option("--text <text>", "Text", "Test Message")
@@ -70,7 +96,7 @@ program
 program
     .command("send")
     .description("Send eml file")
-    .requiredOption("-s, --sender <sender>", "sender address", "sender@example.com")
+    .requiredOption("-s, --sender <sender>", "sender address", parseSender, "sender@example.com")
     .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
     .addOption(headerRcpt)
     .requiredOption("-f, --file <file>", "eml file path, or - for standard input")
@@ -82,7 +108,7 @@ program
 program
     .command("senddir")
     .description("Send eml files from a dir")
-    .requiredOption("-s, --sender <sender>", "sender address", "sender@example.com")
+    .requiredOption("-s, --sender <sender>", "sender address", parseSender, "sender@example.com")
     .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
     .addOption(headerRcpt)
     .requiredOption("-d, --dir <dir>", "directory with eml files")

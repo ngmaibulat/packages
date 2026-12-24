@@ -13,7 +13,14 @@ import type { sendOptions } from "../types.js";
 async function readMessage(file: string): Promise<Buffer | null> {
     if (file !== "-") {
         if (await isFile(file)) {
-            return fs.readFile(file);
+            const eml = await fs.readFile(file);
+
+            if (eml.length === 0) {
+                console.error(`The file is empty: ${file}`);
+                return null;
+            }
+
+            return eml;
         }
         console.error(`File not found: ${file}`);
         return null;

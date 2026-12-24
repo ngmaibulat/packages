@@ -19,6 +19,34 @@ class FieldsFirst extends Handlebars.Visitor {
     /** Names from `as |name|`, which come before fields. */
     private scopes: string[][] = [];
 
+    /** Receives the fields given to a helper, as in `{{#if name}}`. */
+    private used: Set<string>;
+
+    constructor(used: Set<string>) {
+        super();
+        this.used = used;
+    }
+
+    private addFields({ params, hash }: { params: hbs.AST.Expression[]; hash?: hbs.AST.Hash }) {
+        for (const value of [...params, ...(hash?.pairs ?? []).map((pair) => pair.value)]) {
+            const { type, data, parts } = value as hbs.AST.PathExpression;
+
+            if (type === "PathExpression" && !data && parts.length > 0 && !this.scopes.flat().includes(parts[0])) {
+                this.used.add(parts[0]);
+            }
+        }
+    }
+
+    BlockStatement(block: hbs.AST.BlockStatement) {
+        this.addFields(block);
+        super.BlockStatement(block);
+    }
+
+    SubExpression(call: hbs.AST.SubExpression) {
+        this.addFields(call);
+        super.SubExpression(call);
+    }
+
     Program(program: hbs.AST.Program) {
         this.scopes.push(program.blockParams ?? []);
         super.Program(program);
@@ -33,12 +61,39 @@ class FieldsFirst extends Handlebars.Visitor {
             path.original = `this.${path.original}`;
         }
 
+        this.addFields(mustache);
         super.MustacheStatement(mustache);
     }
 }
 
-/** A missing field is an error, not a blank. */
-function compile(source: string, where: string, options: { noEscape?: boolean } = {}): Render {
+/** The names of all fields in `value`, at any depth. */
+function addNames(value: unknown, names: Set<string>) {
+    if (typeof value === "object" && value !== null) {
+        for (const [name, item] of Object.entries(value)) {
+            names.add(name);
+            addNames(item, names);
+        }
+    }
+}
+
+/**
+ * Handlebars takes a missing field in `{{#if}}` or `{{#each}}` for an empty one.
+ * That is right for one that only some rows have, but one that no row has is a
+ * mistake in the template.
+ */
+function checkUsed(used: Set<string>, rows: Row[]) {
+    // The length of a list is not among its entries.
+    const names = new Set(["length"]);
+    addNames(rows, names);
+    const unknown = [...used].filter((name) => !names.has(name));
+
+    if (unknown.length > 0) {
+        throw new Error(`The template uses a field that no row has: ${unknown.join(", ")}`);
+    }
+}
+
+/** A missing field is an error, not a blank. Fields given to helpers are added to `used`. */
+function compile(source: string, where: string, used: Set<string>, options: { noEscape?: boolean } = {}): Render {
     let template: hbs.AST.Program;
 
     try {
@@ -48,7 +103,7 @@ function compile(source: string, where: string, options: { noEscape?: boolean } 
         throw new Error(`Mistake in the ${where}: ${err.message}`);
     }
 
-    new FieldsFirst().accept(template);
+    new FieldsFirst(used).accept(template);
     return Handlebars.compile(template, { strict: true, ...options });
 }
 
@@ -127,15 +182,25 @@ function renderAddresses(render: Render, row: Row, name: string): Address[] {
 
 /**
  * Prepare a template. The result makes one message of each row, and throws an
- * error that names the row if it cannot.
+ * error that names the row if it cannot. With `rows`, the names in the template
+ * are checked against all of them first.
  */
-export function compileTemplate(source: string, htmlSource?: string): (row: Row, index: number) => Message {
+export function compileTemplate(
+    source: string,
+    htmlSource?: string,
+    rows?: Row[]
+): (row: Row, index: number) => Message {
+    const used = new Set<string>();
     const { headers, body } = splitTemplate(source);
-    const text = compile(body, "text template", { noEscape: true });
-    const html = htmlSource === undefined ? undefined : compile(htmlSource, "HTML template");
+    const text = compile(body, "text template", used, { noEscape: true });
+    const html = htmlSource === undefined ? undefined : compile(htmlSource, "HTML template", used);
     const fields = [...headers].map(
-        ([name, value]) => [name, compile(value, `${name} header`, { noEscape: true })] as const
+        ([name, value]) => [name, compile(value, `${name} header`, used, { noEscape: true })] as const
     );
+
+    if (rows) {
+        checkUsed(used, rows);
+    }
 
     return (row, index) => {
         try {

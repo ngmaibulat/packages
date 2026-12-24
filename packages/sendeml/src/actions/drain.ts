@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 
 import { createMailer, type Mailer, type SendResult } from "../smtp.js";
-import { isDir, lsDir, moveInto } from "../utils/dir.js";
+import { canWrite, isDir, lsDir, moveInto } from "../utils/dir.js";
+import { holdSignals } from "../utils/interrupt.js";
 import { isLockFile, lockDir } from "../utils/lock.js";
 import type { hsendDirOptions } from "../types.js";
 
@@ -35,6 +36,10 @@ async function findDirProblem({ dir, moveDest, failDest }: hsendDirOptions): Pro
         return `Move dir not found: ${moveDest}`;
     }
 
+    if (!(await canWrite(moveDest))) {
+        return `Cannot write to the move dir: ${moveDest}`;
+    }
+
     const source = await fs.realpath(dir);
     const sent = await fs.realpath(moveDest);
 
@@ -46,6 +51,10 @@ async function findDirProblem({ dir, moveDest, failDest }: hsendDirOptions): Pro
     if (failDest !== undefined) {
         if (!(await isDir(failDest))) {
             return `Fail dir not found: ${failDest}`;
+        }
+
+        if (!(await canWrite(failDest))) {
+            return `Cannot write to the fail dir: ${failDest}`;
         }
 
         const failed = await fs.realpath(failDest);
@@ -92,19 +101,22 @@ export async function drainDir(options: hsendDirOptions, send: SendFile, drain: 
         return;
     }
 
+    const signals = holdSignals();
+
     try {
         // Listed under the lock, or files that another run has just moved would be in the list.
         const files = (await lsDir(options.dir, true)).filter((file) => !isLockFile(file) && drain.isReady(file));
         const mailer = createMailer(options.settings, { debug: options.debug, reuse: true });
 
         try {
-            await drainFiles(files.slice(0, options.max), mailer, options, send, drain);
+            await drainFiles(files.slice(0, options.max), mailer, options, send, drain, signals.requested);
         } finally {
             // An open connection would keep the process alive.
             mailer.transport.close();
         }
     } finally {
         await release();
+        signals.restore();
     }
 }
 
@@ -113,7 +125,8 @@ async function drainFiles(
     mailer: Mailer,
     options: hsendDirOptions,
     send: SendFile,
-    { sameSender }: DrainOptions
+    { sameSender }: DrainOptions,
+    stopRequested: () => boolean
 ) {
     const count = { sent: 0, temporary: 0, permanent: 0, unusable: 0 };
 
@@ -125,6 +138,12 @@ async function drainFiles(
     };
 
     for (const file of files) {
+        if (stopRequested()) {
+            console.error("Stopped by a signal.");
+            process.exitCode = 1;
+            break;
+        }
+
         let result: SendResult;
 
         try {

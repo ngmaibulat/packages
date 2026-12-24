@@ -1,6 +1,8 @@
 import addressparser from "nodemailer/lib/addressparser";
 import MailComposer from "nodemailer/lib/mail-composer";
 
+import { printableLine } from "../utils/printable.js";
+
 export type Address = { name: string; address: string };
 
 export type Message = {
@@ -26,6 +28,22 @@ export function parseAddresses(value: string): Address[] {
 /** Whether it is a plain local@domain. */
 export function isAddress(value: string): boolean {
     return /^[^\s@<>,;]+@[^\s@<>,;]+$/.test(value);
+}
+
+/**
+ * The recipients or the sender in `value`, without names. Throws for one that has
+ * no domain, except postmaster, which every server must accept without one.
+ */
+export function parseEnvelope(value: string): string[] {
+    return parseAddresses(value).map(({ name, address }) => {
+        const found = address || name;
+
+        if (!/^[^\x00-\x1f\x7f<>]+@[^\s@<>,;]+$/.test(found) && !/^postmaster$/i.test(found)) {
+            throw new Error(`Not an address: ${printableLine(found) || "<>"}`);
+        }
+
+        return found;
+    });
 }
 
 /**

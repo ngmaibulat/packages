@@ -114,6 +114,9 @@ messages or when the server closes it. They end with a line such as `3 sent, 1 t
 | Temporary | An answer such as `451`, or a connection lost partway | The file stays, and the next run tries it again |
 | Permanent | An answer such as `550` | The file stays, or moves to `--failDest <dir>` if that is given |
 
+Ctrl-C, or `SIGTERM`, stops after the current message, so that it is moved and not sent again. The exit code is
+1 if messages are left. A second one stops at once, and that message may then be sent twice.
+
 There is no waiting and no retry inside a run: run the command again, for example from cron.
 
 A second run on the same directory exits with 2 while the first is busy. Each run puts a hidden
@@ -187,11 +190,13 @@ The data is one of:
 
 Nothing is written unless every row is good. A missing field, an empty value (`null` in JSON, `NULL` in the
 database), an invalid address, or data that would add a recipient stops the command and names the row. The
-output directory must exist and be empty. If a name can contain a comma, put quotes around it in the template:
+output directory must exist and be empty. In <code v-pre>{{#if nick}}</code> or <code v-pre>{{#each items}}</code>, some rows may lack the field, but
+it is an error if no row has it. If a name can contain a comma, put quotes around it in the template:
 `To: "NAME" <EMAIL>`.
 
 `--headerRcpt`, on `send` and `senddir`, takes the recipients of each message from its `To`, `Cc` and `Bcc`
 instead of `-r`, and removes `Bcc` before sending. A recipient without an address, as in `To: bob, ann@example.com`, is an error, and the message is not sent.
+`postmaster` alone is allowed, there and in `-r`.
 
 ## Testing your own mail filters
 
@@ -263,7 +268,7 @@ writing (`__tmp__...`) are left alone.
 | --- | --- |
 | `0` | Every message was accepted |
 | `1` | At least one message, or one recipient of it, was not |
-| `2` | Nothing was tried: a file or directory is missing, or an option is wrong |
+| `2` | Nothing was tried: a file or directory is missing or cannot be written to, a message is empty, or an option is wrong |
 
 `senddir` and `hsenddir` move a message only once the server has accepted it. If a sent message cannot
 be moved they stop, because the next run would send it again. A file of the same name in the target
