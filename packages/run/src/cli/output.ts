@@ -1,7 +1,7 @@
 #!/usr/bin/env -S node --no-warnings
 
 import { existsSync, readFileSync } from "node:fs";
-import { DBLog } from "@/logging/dblog";
+import { readLog } from "./readlog";
 import { getLogDir } from "@/logging/logging";
 
 // Exit codes: 0 shown, 1 there is nothing to show, 2 wrong use.
@@ -15,9 +15,7 @@ if (!/^\d+$/.test(arg)) {
 const id = Number(arg);
 
 const logDir = await getLogDir();
-const db = new DBLog(logDir);
-
-const row = db.getOne(id);
+const row = readLog(logDir, (db) => db.getOne(id));
 
 if (!row) {
     console.error("Log entry not found:", id);

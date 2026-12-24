@@ -3,7 +3,7 @@
 import path from "node:path";
 
 import Table from "cli-table3";
-import { DBLog } from "@/logging/dblog";
+import { readLog } from "./readlog";
 import { getLogDir, pad } from "@/logging/logging";
 
 function formatDate(d: Date) {
@@ -23,8 +23,7 @@ const logDir = await getLogDir();
 console.log("\n");
 console.log("Log Directory:", logDir);
 
-const db = new DBLog(logDir);
-const rows = db.getLogs();
+const rows = readLog(logDir, (db) => db.getLogs());
 
 // Wide enough for the longest ID, plus the padding.
 const idWidth = Math.max(5, String(rows[0]?.id ?? "").length + 2);
