@@ -4,6 +4,7 @@ import { createMailer, type Mailer, type SendResult } from "../smtp.js";
 import { canWrite, isDir, lsDir, moveInto } from "../utils/dir.js";
 import { holdSignals } from "../utils/interrupt.js";
 import { isLockFile, lockDir } from "../utils/lock.js";
+import { oneLine } from "../utils/printable.js";
 import type { hsendDirOptions } from "../types.js";
 
 /** Throws if the file cannot be read or used. */
@@ -24,20 +25,20 @@ export function reportRejected(rejected: string[]) {
     }
 }
 
-/** What is wrong with the directories, checked before anything is sent. */
-async function findDirProblem({ dir, moveDest, failDest }: hsendDirOptions): Promise<string | null> {
+/** Throws if the directories cannot be used, before anything is sent. */
+async function checkDirs({ dir, moveDest, failDest }: hsendDirOptions) {
     if (!(await isDir(dir))) {
-        return `Dir not found: ${dir}`;
+        throw new Error(`Dir not found: ${dir}`);
     }
 
     // A message that is sent but cannot be moved stays where it is, and the next
     // run would send it again.
     if (!(await isDir(moveDest))) {
-        return `Move dir not found: ${moveDest}`;
+        throw new Error(`Move dir not found: ${moveDest}`);
     }
 
     if (!(await canWrite(moveDest))) {
-        return `Cannot write to the move dir: ${moveDest}`;
+        throw new Error(`Cannot write to the move dir: ${moveDest}`);
     }
 
     const source = await fs.realpath(dir);
@@ -45,26 +46,24 @@ async function findDirProblem({ dir, moveDest, failDest }: hsendDirOptions): Pro
 
     // Everything would stay in the queue and be sent again by the next run.
     if (source === sent) {
-        return `Move dir must not be the dir that is sent: ${moveDest}`;
+        throw new Error(`Move dir must not be the dir that is sent: ${moveDest}`);
     }
 
     if (failDest !== undefined) {
         if (!(await isDir(failDest))) {
-            return `Fail dir not found: ${failDest}`;
+            throw new Error(`Fail dir not found: ${failDest}`);
         }
 
         if (!(await canWrite(failDest))) {
-            return `Cannot write to the fail dir: ${failDest}`;
+            throw new Error(`Cannot write to the fail dir: ${failDest}`);
         }
 
         const failed = await fs.realpath(failDest);
 
         if (failed === source || failed === sent) {
-            return `Fail dir must be neither the dir that is sent nor the move dir: ${failDest}`;
+            throw new Error(`Fail dir must be neither the dir that is sent nor the move dir: ${failDest}`);
         }
     }
-
-    return null;
 }
 
 async function canConnect({ transport }: Mailer): Promise<boolean> {
@@ -79,24 +78,17 @@ async function canConnect({ transport }: Mailer): Promise<boolean> {
 /**
  * Send every file in `options.dir` over one connection, moving each one to
  * `options.moveDest` once the server has accepted it. Anything short of complete
- * success sets exit code 1. A wrong directory, or one that another run is
- * using, sets 2.
+ * success sets exit code 1. A directory that is wrong, not accessible or in use
+ * by another run sets 2.
  */
 export async function drainDir(options: hsendDirOptions, send: SendFile, drain: DrainOptions) {
-    const problem = await findDirProblem(options);
-
-    if (problem) {
-        console.error(problem);
-        process.exitCode = 2;
-        return;
-    }
-
     let release: () => Promise<void>;
 
     try {
+        await checkDirs(options);
         release = await lockDir(options.dir);
     } catch (err: any) {
-        console.error(err.message);
+        console.error(oneLine(err.message));
         process.exitCode = 2;
         return;
     }
@@ -104,12 +96,21 @@ export async function drainDir(options: hsendDirOptions, send: SendFile, drain: 
     const signals = holdSignals();
 
     try {
-        // Listed under the lock, or files that another run has just moved would be in the list.
-        const files = (await lsDir(options.dir, true)).filter((file) => !isLockFile(file) && drain.isReady(file));
+        let files: string[];
+
+        try {
+            // Listed under the lock, or files that another run has just moved would be in the list.
+            files = (await lsDir(options.dir, true)).filter((file) => !isLockFile(file) && drain.isReady(file));
+        } catch (err: any) {
+            console.error(oneLine(err.message));
+            process.exitCode = 2;
+            return;
+        }
+
         const mailer = createMailer(options.settings, { debug: options.debug, reuse: true });
 
         try {
-            await drainFiles(files.slice(0, options.max), mailer, options, send, drain, signals.requested);
+            await drainFiles(files, mailer, options, send, drain, signals.requested);
         } finally {
             // An open connection would keep the process alive.
             mailer.transport.close();
@@ -128,16 +129,23 @@ async function drainFiles(
     { sameSender }: DrainOptions,
     stopRequested: () => boolean
 ) {
+    const { max = Infinity } = options;
     const count = { sent: 0, temporary: 0, permanent: 0, unusable: 0 };
 
     const summarize = () => {
         const { sent, temporary, permanent, unusable } = count;
-        const notTried = files.length - sent - temporary - permanent - unusable;
+        // What is left after `max` was left on purpose.
+        const notTried = sent >= max ? 0 : files.length - sent - temporary - permanent - unusable;
         const extra = (unusable ? `, ${unusable} unusable` : "") + (notTried ? `, ${notTried} not tried` : "");
         console.log(`${sent} sent, ${temporary} temporary, ${permanent} permanent${extra}`);
     };
 
     for (const file of files) {
+        // Only those that were sent, or a few files that always fail would block the rest.
+        if (count.sent >= max) {
+            break;
+        }
+
         if (stopRequested()) {
             console.error("Stopped by a signal.");
             process.exitCode = 1;
@@ -150,7 +158,7 @@ async function drainFiles(
             result = await send(mailer, file);
         } catch (err: any) {
             // Unreadable, not a queue file, or without a recipient. The others can still go.
-            console.error(err.message);
+            console.error(oneLine(err.message));
             console.error(`Fail/skip (unusable): ${file}`);
             process.exitCode = 1;
             count.unusable++;

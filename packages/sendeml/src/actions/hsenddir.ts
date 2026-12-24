@@ -14,6 +14,12 @@ function isComplete(file: string): boolean {
 export async function actionHSendDir(options: hsendDirOptions) {
     const send: SendFile = async (mailer, file) => {
         const item = readHQueueFile(file);
+
+        // Haraka never queues one, so the file was cut off.
+        if (item.eml.length === 0) {
+            throw new Error("The message is empty");
+        }
+
         return sendEml(mailer, item.eml, item.sender, item.recipients, file);
     };
 

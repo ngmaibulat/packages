@@ -41,13 +41,13 @@ const HSEND = ["hsenddir", "-d", "in", "-m", "out"];
 
 test("send -f - reads bytes from standard input", async (t) => {
     const server = await smtpServer(t);
-    const res = await sendeml(await tmp(t), server.port, ["send", "-f", "-"], {}, LATIN1);
+    const res = await sendeml(await tmp(t), server.port, ["send", "-f", "-", "-s", "sender@example.com", "-r", "recipient@example.com"], {}, LATIN1);
     assert.equal(res.code, 0, res.err);
     assert.deepEqual(server.messages, [LATIN1]);
 });
 
 test("send -f - exits 2 for empty input", async (t) => {
-    const res = await sendeml(await tmp(t), 1, ["send", "-f", "-"]);
+    const res = await sendeml(await tmp(t), 1, ["send", "-f", "-", "-s", "sender@example.com", "-r", "recipient@example.com"]);
     assert.equal(res.code, 2);
     assert.match(res.err, /standard input/i);
 });
@@ -56,7 +56,7 @@ test("several recipients, one refused", async (t) => {
     const server = await smtpServer(t);
     const dir = await tmp(t);
     const eml = path.join(dir, "in", "a.eml");
-    const to = ["-r", "b@example.com", "--rcpt", "bad@example.com", "-r", "c@example.com"];
+    const to = ["-s", "a@example.com", "-r", "b@example.com", "--rcpt", "bad@example.com", "-r", "c@example.com"];
 
     for (const args of [
         ["ping", ...to],
@@ -79,7 +79,7 @@ test("several recipients, one refused", async (t) => {
     assert.deepEqual(await ls(dir, "out"), ["a.eml"]);
 });
 
-test("without -r the default recipient is still used", async (t) => {
+test("ping without -r uses the default recipient", async (t) => {
     const server = await smtpServer(t);
     await sendeml(await tmp(t), server.port, ["ping"]);
     assert.deepEqual(server.commands.filter((c) => /^RCPT/.test(c)), ["RCPT TO:<recipient@example.com>"]);

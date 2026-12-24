@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import winston from "winston";
 
+import { printableLine } from "./utils/printable.js";
+
 export const logDir = process.env.LOG_DIR || "./log";
 const logLevel = process.env.LOG_LEVEL || "info";
 const pathAll = path.resolve(logDir, "all.log");
@@ -11,10 +13,18 @@ const pathErr = path.resolve(logDir, "error.log");
 
 const defaultFormat = winston.format.combine(winston.format.timestamp(), winston.format.json());
 
+/** JSON leaves the 8-bit control characters as they are, and a terminal may obey them. */
+const forScreen = winston.format((info) => {
+    const message = Symbol.for("message");
+    info[message] = printableLine(String(info[message]));
+    return info;
+});
+
 const cliJsonFormat = winston.format.combine(
     winston.format.prettyPrint({ depth: 4, colorize: true }),
     winston.format.timestamp(),
-    winston.format.json()
+    winston.format.json(),
+    forScreen()
 );
 
 const cliFormat = winston.format.combine(

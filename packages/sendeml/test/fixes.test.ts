@@ -52,7 +52,7 @@ test("senddir sends a file whatever its name", async (t) => {
     const server = await smtpServer(t);
     const dir = await tmp(t);
     await fs.writeFile(path.join(dir, "in", "__tmp__.eml"), EML);
-    const res = await sendeml(dir, server.port, ["senddir", "-d", "in", "-m", "out"]);
+    const res = await sendeml(dir, server.port, ["senddir", "-d", "in", "-m", "out", "-s", "sender@example.com", "-r", "recipient@example.com"]);
     assert.equal(res.code, 0, res.err);
     assert.equal(server.delivered(), 1);
 });

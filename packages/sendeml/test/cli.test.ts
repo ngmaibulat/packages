@@ -83,9 +83,9 @@ test("send exits 1 and says why when the recipient is refused", async (t) => {
 
 test("send exits 2 for a missing file and for a bad option", async (t) => {
     const dir = await tmp(t);
-    assert.equal((await sendeml(dir, 1, ["send", "-f", "missing.eml"])).code, 2);
-    assert.equal((await sendeml(dir, 1, ["send", "--nope"])).code, 2);
-    assert.equal((await sendeml(dir, 1, ["senddir", "-d", "in", "-m", "out", "--max", "x"])).code, 2);
+    assert.equal((await sendeml(dir, 1, ["send", "-f", "missing.eml", ...TO, "b@example.com"])).code, 2);
+    assert.equal((await sendeml(dir, 1, ["send", ...TO, "b@example.com", "--nope"])).code, 2);
+    assert.equal((await sendeml(dir, 1, ["senddir", "-d", "in", "-m", "out", ...TO, "b@example.com", "--max", "x"])).code, 2);
 });
 
 test("senddir exits 1 when a message is refused, and keeps it", async (t) => {
@@ -174,7 +174,7 @@ test("a log directory that cannot be created does not stop anything", async (t) 
     const dir = await tmp(t);
     await fs.writeFile(path.join(dir, "log"), "a file");
     await fs.writeFile(path.join(dir, "a.eml"), LATIN1);
-    const res = await sendeml(dir, server.port, ["send", "-f", "a.eml"]);
+    const res = await sendeml(dir, server.port, ["send", "-f", "a.eml", ...TO, "b@example.com"]);
     assert.equal(res.code, 0, res.err);
     assert.match(res.err, /^No logs are written: /);
     assert.equal(res.err.trim().split("\n").length, 1);

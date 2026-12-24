@@ -5,64 +5,55 @@ import isFile from "@aibulat/isfile";
 
 import { takeRecipients } from "../message.js";
 import { createMailer, sendEml } from "../smtp.js";
+import { oneLine } from "../utils/printable.js";
 import { reportRejected } from "./drain.js";
 
 import type { sendOptions } from "../types.js";
 
-/** The bytes to send, or null after saying why there are none. */
-async function readMessage(file: string): Promise<Buffer | null> {
+/** The bytes to send. Throws if there are none. */
+async function readMessage(file: string): Promise<Buffer> {
     if (file !== "-") {
-        if (await isFile(file)) {
-            const eml = await fs.readFile(file);
-
-            if (eml.length === 0) {
-                console.error(`The file is empty: ${file}`);
-                return null;
-            }
-
-            return eml;
+        if (!(await isFile(file))) {
+            throw new Error(`File not found: ${file}`);
         }
-        console.error(`File not found: ${file}`);
-        return null;
+
+        const eml = await fs.readFile(file);
+
+        if (eml.length === 0) {
+            throw new Error(`The file is empty: ${file}`);
+        }
+
+        return eml;
     }
 
     if (process.stdin.isTTY) {
-        console.error("Standard input is a terminal. Pipe a message in: sendeml send -f - < message.eml");
-        return null;
+        throw new Error("Standard input is a terminal. Pipe a message in: sendeml send -f - < message.eml");
     }
 
     const eml = await buffer(process.stdin);
 
     if (eml.length === 0) {
-        console.error("Standard input is empty.");
-        return null;
+        throw new Error("Standard input is empty.");
     }
 
     return eml;
 }
 
 export async function actionSend(options: sendOptions) {
-    let eml = await readMessage(options.file);
-    let { rcpt } = options;
+    let message: { eml: Buffer; rcpt: string[] };
 
-    if (!eml) {
+    try {
+        const eml = await readMessage(options.file);
+        message = options.headerRcpt ? takeRecipients(eml) : { eml, rcpt: options.rcpt };
+    } catch (err: any) {
+        console.error(oneLine(err.message));
         process.exitCode = 2;
         return;
     }
 
-    if (options.headerRcpt) {
-        try {
-            ({ eml, rcpt } = takeRecipients(eml));
-        } catch (err: any) {
-            console.error(err.message);
-            process.exitCode = 2;
-            return;
-        }
-    }
-
     const name = options.file === "-" ? "standard input" : options.file;
     const mailer = createMailer(options.settings, { debug: options.debug });
-    const result = await sendEml(mailer, eml, options.sender, rcpt, name);
+    const result = await sendEml(mailer, message.eml, options.sender, message.rcpt, name);
 
     if (result.sent) {
         console.log(`Sent: ${name}`);

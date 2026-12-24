@@ -11,7 +11,7 @@ import { isSignedBy, splitHeader } from "../src/message.ts";
 import { authServer, certFile, REMOTE, sendeml, smtpServer } from "./helpers.ts";
 
 const EML = Buffer.from("From: a@example.com\r\nSubject: t\r\n\r\nhi\r\n");
-const SEND = ["send", "-f", "m.eml"];
+const SEND = ["send", "-f", "m.eml", "-s", "sender@example.com", "-r", "recipient@example.com"];
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -184,7 +184,7 @@ test("ping and senddir sign too, and so does a profile, with a key beside its fi
     await fs.mkdir(path.join(elsewhere, "out"));
     await fs.writeFile(path.join(elsewhere, "in", "a.eml"), EML);
 
-    for (const args of [["ping"], ["senddir", "-d", "in", "-m", "out"]]) {
+    for (const args of [["ping"], ["senddir", "-d", "in", "-m", "out", "-s", "sender@example.com", "-r", "recipient@example.com"]]) {
         const res = await sendeml(elsewhere, 1, [...args, "--profile", "p"], { HOME: dir, NODE_EXTRA_CA_CERTS: certFile });
         assert.equal(res.code, 0, res.err);
         assert.deepEqual(await verify(server.messages.at(-1)!), ["pass"]);

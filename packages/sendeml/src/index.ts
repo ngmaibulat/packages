@@ -58,8 +58,8 @@ function parseSender(value: string): string {
     return addresses[0] ?? "";
 }
 
-/** Commander passes the default as `previous` the first time. */
-function addRcpt(value: string, previous: string[]): string[] {
+/** Commander passes the default as `previous` the first time, if there is one. */
+function addRcpt(value: string, previous: string[] = []): string[] {
     const addresses = parseAddressOption(value);
 
     if (addresses.length === 0) {
@@ -67,6 +67,16 @@ function addRcpt(value: string, previous: string[]): string[] {
     }
 
     return previous === DEFAULT_RCPT ? addresses : [...previous, ...addresses];
+}
+
+/** No default: mail for someone else's address would look like success. */
+function checkRcpt(_this: Command, command: Command) {
+    const { rcpt, headerRcpt } = command.opts();
+
+    if (!rcpt && !headerRcpt) {
+        console.error("Give the recipients with -r <rcpt>, or --headerRcpt to take them from the message");
+        process.exit(2);
+    }
 }
 
 /** Before anything is sent, so that a wrong setting does not look like a refusal. */
@@ -96,27 +106,29 @@ program
 program
     .command("send")
     .description("Send eml file")
-    .requiredOption("-s, --sender <sender>", "sender address", parseSender, "sender@example.com")
-    .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
+    .requiredOption("-s, --sender <sender>", "sender address", parseSender)
+    .option("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt)
     .addOption(headerRcpt)
     .requiredOption("-f, --file <file>", "eml file path, or - for standard input")
     .option("--profile <name>", "use the settings of this profile in ~/.sendeml.json")
     .option("--debug", "Show debug output for SMTP conversation")
+    .hook("preAction", checkRcpt)
     .hook("preAction", checkSettings)
     .action(actionSend);
 
 program
     .command("senddir")
     .description("Send eml files from a dir")
-    .requiredOption("-s, --sender <sender>", "sender address", parseSender, "sender@example.com")
-    .requiredOption("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt, DEFAULT_RCPT)
+    .requiredOption("-s, --sender <sender>", "sender address", parseSender)
+    .option("-r, --rcpt <rcpt>", "recipient address, can be repeated", addRcpt)
     .addOption(headerRcpt)
     .requiredOption("-d, --dir <dir>", "directory with eml files")
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
     .option("--failDest <dir>", "directory where to move files that were refused for good")
-    .option("--max <max>", "Send first <max> amount of emails", parseMax)
+    .option("--max <max>", "stop after <max> messages were sent", parseMax)
     .option("--profile <name>", "use the settings of this profile in ~/.sendeml.json")
     .option("--debug", "Show debug output for SMTP conversation")
+    .hook("preAction", checkRcpt)
     .hook("preAction", checkSettings)
     .action(actionSendDir);
 
@@ -126,7 +138,7 @@ program
     .requiredOption("-d, --dir <dir>", "Haraka Queue dir")
     .requiredOption("-m, --moveDest <dir>", "directory where to move sent files")
     .option("--failDest <dir>", "directory where to move files that were refused for good")
-    .option("--max <max>", "Send first <max> amount of emails", parseMax)
+    .option("--max <max>", "stop after <max> messages were sent", parseMax)
     .option("--profile <name>", "use the settings of this profile in ~/.sendeml.json")
     .option("--debug", "Show debug output for SMTP conversation")
     .hook("preAction", checkSettings)

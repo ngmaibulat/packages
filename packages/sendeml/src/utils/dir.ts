@@ -34,6 +34,10 @@ export async function canWrite(dirname: string): Promise<boolean> {
     }
 }
 
+/**
+ * With `filesOnly`, full paths of the files. An entry that cannot be inspected is
+ * among them, so that reading it gives the reason and the others are not lost.
+ */
 export async function lsDir(dirname: string, filesOnly: boolean = false) {
     const found = await isDir(dirname);
 
@@ -48,7 +52,7 @@ export async function lsDir(dirname: string, filesOnly: boolean = false) {
 
         for (const item of files) {
             const rpath = path.resolve(dirname, item);
-            const checked = await isFile(rpath);
+            const checked = await isFile(rpath).catch(() => true);
             if (checked) {
                 res.push(rpath);
             }
@@ -60,15 +64,37 @@ export async function lsDir(dirname: string, filesOnly: boolean = false) {
     return files;
 }
 
-/** `a.eml` in `dir`, or `a-1.eml` and so on if there is a file of that name. */
-async function freePath(dir: string, name: string): Promise<string> {
+/**
+ * Make an empty file `a.eml` in `dir`, or `a-1.eml` and so on if that exists.
+ * Looking for a free name is not enough: another run may take it in the meantime.
+ */
+async function claimPath(dir: string, name: string): Promise<string> {
     const { name: stem, ext } = path.parse(name);
 
     for (let n = 0; ; n++) {
         const candidate = path.join(dir, n ? `${stem}-${n}${ext}` : name);
-        if (!(await isFile(candidate))) {
+
+        try {
+            await fs.writeFile(candidate, "", { flag: "wx" });
             return candidate;
+        } catch (err: any) {
+            if (err.code !== "EEXIST") {
+                throw err;
+            }
         }
+    }
+}
+
+/** Copy under another name until it is complete, then replace `dst`. */
+async function copyOver(src: string, dst: string) {
+    const partial = path.join(path.dirname(dst), `.${path.basename(dst)}.${process.pid}.part`);
+
+    try {
+        await fs.copyFile(src, partial);
+        await fs.rename(partial, dst);
+    } catch (err) {
+        await fs.rm(partial, { force: true });
+        throw err;
     }
 }
 
@@ -78,29 +104,26 @@ async function freePath(dir: string, name: string): Promise<string> {
  */
 export async function moveInto(src: string, dir: string): Promise<string | null> {
     try {
-        const dst = await freePath(dir, path.basename(src));
+        const dst = await claimPath(dir, path.basename(src));
 
         try {
             await fs.rename(src, dst);
+            return dst;
         } catch (err: any) {
             if (err.code !== "EXDEV") {
+                await fs.rm(dst, { force: true });
                 return null;
             }
-
-            // Under another name until it is complete.
-            const partial = path.join(dir, `.${path.basename(dst)}.${process.pid}.part`);
-
-            try {
-                await fs.copyFile(src, partial);
-                await fs.rename(partial, dst);
-            } catch {
-                await fs.rm(partial, { force: true });
-                return null;
-            }
-
-            await fs.unlink(src);
         }
 
+        try {
+            await copyOver(src, dst);
+        } catch {
+            await fs.rm(dst, { force: true });
+            return null;
+        }
+
+        await fs.unlink(src);
         return dst;
     } catch {
         return null;

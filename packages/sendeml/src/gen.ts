@@ -13,7 +13,7 @@ export function genPIIData(count: number, pci: boolean = false) {
     let header = "FirstName, LastName, Email, Phone";
 
     if (pci) {
-        header += "Card, IBAN";
+        header += ", Card, IBAN";
     }
 
     header += "\n";
@@ -55,7 +55,7 @@ export function generateEML(from: string, to: string, subject: string, text: str
 }
 
 export function genPIIEml(from: string, to: string, subject: string, count: number, pci: boolean = false) {
-    const text = genPIIData(count);
+    const text = genPIIData(count, pci);
     const res = generateEML(from, to, subject, text);
     return res;
 }

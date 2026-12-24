@@ -53,21 +53,25 @@ export function isSignedBy(eml: Buffer, domain: string): boolean {
 
 /**
  * The recipients in To, Cc and Bcc, and the message without its Bcc, which the
- * others must not see. Throws if there is no recipient, or one without an address:
+ * others must not see. In a message that was sent on, Resent-To, Resent-Cc and
+ * Resent-Bcc say who it is for now, and are used instead. Throws if there is no recipient, or one without an address:
  * skipping it would look like success.
  */
 export function takeRecipients(eml: Buffer): { eml: Buffer; rcpt: string[] } {
     const { fields, rest } = splitHeader(eml);
     const rcpt = new Set<string>();
+    const resent = fields.some(({ name }) => /^resent-(to|cc|bcc)$/.test(name));
+    const sources = resent ? /^resent-(to|cc|bcc)$/ : /^(to|cc|bcc)$/;
 
     for (const { name, raw } of fields) {
-        if (name === "to" || name === "cc" || name === "bcc") {
+        if (sources.test(name)) {
             const value = Buffer.from(raw.slice(raw.indexOf(":") + 1), "latin1").toString("utf8");
 
             try {
                 parseEnvelope(value.replace(/\r?\n/g, "")).forEach((address) => rcpt.add(address));
             } catch (err: any) {
-                throw new Error(`Bad recipient in ${name[0].toUpperCase()}${name.slice(1)}. ${err.message}`);
+                const label = name.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+                throw new Error(`Bad recipient in ${label}. ${err.message}`);
             }
         }
     }
@@ -76,6 +80,6 @@ export function takeRecipients(eml: Buffer): { eml: Buffer; rcpt: string[] } {
         throw new Error("The message has no recipient in To, Cc or Bcc");
     }
 
-    const kept = fields.filter(({ name }) => name !== "bcc").map(({ raw }) => raw);
+    const kept = fields.filter(({ name }) => name !== "bcc" && name !== "resent-bcc").map(({ raw }) => raw);
     return { eml: Buffer.concat([Buffer.from(kept.join(""), "latin1"), rest]), rcpt: [...rcpt] };
 }

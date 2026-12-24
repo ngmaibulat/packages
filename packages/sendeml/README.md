@@ -71,7 +71,9 @@ still writing (`__tmp__...`) are left alone.
 
 ### Sending
 
-`-r` can be repeated on `ping`, `send` and `senddir`.
+`send` and `senddir` need `-s` and either `-r` or `--headerRcpt`; without them they exit with 2 (since
+`0.6.0`; before, they used addresses at `example.com`). `ping` still has those defaults. `-r` can be repeated.
+An address with a space, a comma or a second `@` before the domain needs quotes: `'"john doe"@example.com'`.
 
 `send -f -` reads the message from standard input, so any tool that can print one can send one:
 
@@ -100,6 +102,9 @@ another machine: then the error names the file to delete.
 
 `senddir` sends every file in the directory, whatever its name, except hidden ones (`.gitkeep`). An empty
 file is an error and stays.
+
+`--max <n>`, on `senddir` and `hsenddir`, stops after `n` messages were sent. Those that fail do not count, so
+a few bad files cannot block the rest, and a run may try more than `n`.
 
 ### Profiles
 
@@ -165,13 +170,16 @@ The data is one of:
 
 Nothing is written unless every row is good. A missing field, an empty value (`null` in JSON, `NULL` in the
 database), an invalid address, or data that would add a recipient stops the command and names the row. The
-output directory must exist and be empty. In `{{#if nick}}` or `{{#each items}}`, some rows may lack the field, but
-it is an error if no row has it. If a name can contain a comma, put quotes around it in the template:
-`To: "NAME" <EMAIL>`.
+output directory must exist and be empty. In `{{#if nick}}` or `{{#each items}}`, some rows may lack the field,
+but it is an error if no row has it. Fields inside a list that is empty in every row are not checked. If a name
+can contain a comma, put quotes around it in the template: `To: "NAME" <EMAIL>`.
 
 `--headerRcpt`, on `send` and `senddir`, takes the recipients of each message from its `To`, `Cc` and `Bcc`
 instead of `-r`, and removes `Bcc` before sending. A recipient without an address, as in `To: bob, ann@example.com`, is an error, and the message is not sent.
 `postmaster` alone is allowed, there and in `-r`.
+
+If the message was sent on by somebody, and so has `Resent-To`, `Resent-Cc` or `Resent-Bcc`, those are the
+recipients instead of `To`, `Cc` and `Bcc`. `Resent-Bcc` is removed as well.
 
 ### Testing your own mail filters
 
@@ -220,7 +228,7 @@ attached, and only you can read the files.
 | --- | --- |
 | `0` | Every message was accepted |
 | `1` | At least one message, or one recipient of it, was not |
-| `2` | Nothing was tried: a file or directory is missing or cannot be written to, a message is empty, or an option is wrong |
+| `2` | Nothing was tried: a file or directory is missing or you have no permission for it, a message is empty, or an option is wrong |
 
 `senddir` and `hsenddir` move a message only once the server has accepted it. If a sent message cannot
 be moved they stop, because the next run would send it again. A file of the same name in the target

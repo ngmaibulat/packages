@@ -31,6 +31,13 @@ export function isAddress(value: string): boolean {
 }
 
 /**
+ * An address without a name. The part before the @ may have spaces, commas and
+ * another @ only in quotes: nodemailer drops the likes of `ann@x.com bob@y.com`
+ * without a word.
+ */
+const ENVELOPE_ADDRESS = /^(?:"(?:[^"\\\x00-\x1f\x7f]|\\[\x20-\x7e])*"|[^\s\x00-\x1f\x7f"@<>,;]+)@[^\s@<>,;]+$/;
+
+/**
  * The recipients or the sender in `value`, without names. Throws for one that has
  * no domain, except postmaster, which every server must accept without one.
  */
@@ -38,7 +45,7 @@ export function parseEnvelope(value: string): string[] {
     return parseAddresses(value).map(({ name, address }) => {
         const found = address || name;
 
-        if (!/^[^\x00-\x1f\x7f<>]+@[^\s@<>,;]+$/.test(found) && !/^postmaster$/i.test(found)) {
+        if (!ENVELOPE_ADDRESS.test(found) && !/^postmaster$/i.test(found)) {
             throw new Error(`Not an address: ${printableLine(found) || "<>"}`);
         }
 

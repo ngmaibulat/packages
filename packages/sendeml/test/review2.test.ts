@@ -10,7 +10,7 @@ import { compileTemplate } from "../src/template/template.ts";
 import { sendeml, smtpServer } from "./helpers.ts";
 
 const EML = "Subject: t\r\n\r\nhi\r\n";
-const SENDDIR = ["senddir", "-d", "in", "-m", "out"];
+const SENDDIR = ["senddir", "-d", "in", "-m", "out", "-s", "sender@example.com", "-r", "recipient@example.com"];
 
 async function tmp(t: TestContext, files: Record<string, string> = {}) {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "sendeml-review2-"));
@@ -102,7 +102,7 @@ test("ls shows every message that senddir would send, without control characters
 test("send refuses an empty file", async (t) => {
     const server = await smtpServer(t);
     const dir = await tmp(t, { "a.eml": "" });
-    const res = await sendeml(dir, server.port, ["send", "-f", "a.eml", "-r", "ann@example.com"]);
+    const res = await sendeml(dir, server.port, ["send", "-f", "a.eml", "-s", "me@example.com", "-r", "ann@example.com"]);
     assert.equal(res.code, 2);
     assert.match(res.err, /empty/);
     assert.equal(server.connections(), 0);
@@ -136,8 +136,8 @@ test("an address without a domain is refused, except postmaster", async (t) => {
     const dir = await tmp(t, { "a.eml": EML });
     const run = (...args: string[]) => sendeml(dir, server.port, ["send", "-f", "a.eml", ...args]);
 
-    const bad = [["-s", "foo"], ["-r", "bob"], ["-r", ""], ["-s", "a@x.com, b@x.com"]];
-    for (const res of await Promise.all(bad.map((args) => run(...args)))) assert.equal(res.code, 2, res.err);
+    const bad = [["foo", "a@x.com"], ["a@x.com", "bob"], ["a@x.com", ""], ["a@x.com, b@x.com", "a@x.com"]];
+    for (const res of await Promise.all(bad.map(([from, to]) => run("-s", from, "-r", to)))) assert.equal(res.code, 2, res.err);
     assert.equal(server.connections(), 0);
 
     const res = await run("-s", "", "-r", "Ann <ann@x.com>, bob@x.com", "-r", "postmaster");

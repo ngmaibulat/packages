@@ -10,7 +10,7 @@ import { compileTemplate } from "../src/template/template.ts";
 import { sendeml, smtpServer } from "./helpers.ts";
 
 const EML = "Subject: t\r\n\r\nhi\r\n";
-const SENDDIR = ["senddir", "-d", "in", "-m", "out"];
+const SENDDIR = ["senddir", "-d", "in", "-m", "out", "-s", "sender@example.com", "-r", "recipient@example.com"];
 const HSEND = ["hsenddir", "-d", "in", "-m", "out"];
 
 async function tmp(t: TestContext, files: Record<string, string | Buffer> = {}) {
@@ -91,7 +91,7 @@ test("--headerRcpt refuses a message with a recipient it cannot read", async (t)
 
     const server = await smtpServer(t);
     const dir = await tmp(t, { "in/1.eml": "To: bob, ok@x.com\r\n\r\nhi\r\n" });
-    const res = await sendeml(dir, server.port, [...SENDDIR, "--headerRcpt"]);
+    const res = await sendeml(dir, server.port, ["senddir", "-d", "in", "-m", "out", "-s", "me@x.com", "--headerRcpt"]);
     assert.equal(res.code, 1);
     assert.equal(server.delivered(), 0);
     assert.deepEqual(await ls(dir, "in"), ["1.eml"]);

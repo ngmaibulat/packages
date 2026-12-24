@@ -1,6 +1,6 @@
 # 007: `@aibulat/sendeml`, fix the review findings
 
-**Status:** approved (2026-12-24), in progress on the branch `sendeml-review-fixes`.
+**Status:** done on the branch `sendeml-review-fixes` (2026-12-24), not released yet.
 
 ## Goal
 
@@ -50,7 +50,7 @@ the message.
 
 ## Work, in order
 
-One commit per step. Write the failing test first.
+Write the failing test first.
 
 ### 1. Mail that is lost or goes astray (1, 2, 3, 4, 6)
 
@@ -128,8 +128,8 @@ in `scripts/smoke.ts` need them too, or they would pass for the wrong reason.
 ## Done when
 
 - [x] Decisions A to E approved
-- [ ] Steps 1 to 5 done, each fix with a test that fails on `0.5.0`
-- [ ] `build`, `typecheck`, `lint`, `test`, `smoke` and `smoke:packed` pass, run locally
+- [x] Steps 1 to 5 done, each fix with a test that fails on `0.5.0`
+- [x] `build`, `typecheck`, `lint`, `test`, `smoke` and `smoke:packed` pass, run locally
 - [ ] Released as `0.6.0` with `pnpm bump minor sendeml`, only when asked
 
 ## Out of scope

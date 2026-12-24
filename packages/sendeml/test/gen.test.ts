@@ -202,7 +202,7 @@ test("gen, then senddir --headerRcpt: each message goes to its own recipient", a
         { name: "Bob", email: "b@example.com", n: 2 },
     ]);
     assert.equal((await sendeml(dir, 1, JSON_ARGS)).code, 0);
-    const res = await sendeml(dir, server.port, ["senddir", "-d", "out", "-m", "sent", "--headerRcpt"]);
+    const res = await sendeml(dir, server.port, ["senddir", "-d", "out", "-m", "sent", "--headerRcpt", "-s", "sender@example.com"]);
 
     assert.equal(res.code, 0, res.err);
     assert.deepEqual(
@@ -229,22 +229,22 @@ test("--headerRcpt sends to Bcc without showing it, and skips a file without a r
     await fs.writeFile(path.join(dir, "out", "1.eml"), "Subject: nobody\r\n\r\nx\r\n");
     await fs.writeFile(path.join(dir, "out", "2.eml"), BCC, "latin1");
 
-    const sent = await sendeml(dir, server.port, ["send", "-f", "out/2.eml", "--headerRcpt"]);
+    const sent = await sendeml(dir, server.port, ["send", "-f", "out/2.eml", "--headerRcpt", "-s", "sender@example.com"]);
     assert.equal(sent.code, 0, sent.err);
     assert.equal(server.commands.filter((c) => /^RCPT/.test(c)).length, 5);
     assert.doesNotMatch(server.messages[0].toString(), /hidden|secret/);
 
-    const none = await sendeml(dir, server.port, ["send", "-f", "out/1.eml", "--headerRcpt"]);
+    const none = await sendeml(dir, server.port, ["send", "-f", "out/1.eml", "--headerRcpt", "-s", "sender@example.com"]);
     assert.equal(none.code, 2);
 
-    const all = await sendeml(dir, server.port, ["senddir", "-d", "out", "-m", "sent", "--headerRcpt"]);
+    const all = await sendeml(dir, server.port, ["senddir", "-d", "out", "-m", "sent", "--headerRcpt", "-s", "sender@example.com"]);
     assert.equal(all.code, 1);
     assert.match(all.out, /1 sent, 0 temporary, 0 permanent, 1 unusable/);
     assert.deepEqual(await ls(dir), ["1.eml"]);
 });
 
 test("--headerRcpt and -r exclude each other", async (t) => {
-    const args = ["send", "-f", "t.txt", "--headerRcpt", "-r", "recipient@example.com"];
+    const args = ["send", "-f", "t.txt", "--headerRcpt", "-s", "sender@example.com", "-r", "recipient@example.com"];
     const res = await sendeml(await tmp(t), 1, args);
     assert.equal(res.code, 2);
     assert.match(res.err, /cannot be used with/);

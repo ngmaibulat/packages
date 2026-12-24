@@ -161,9 +161,10 @@ const CASES: Record<string, Case[] | Never> = {
     'sendeml/sendeml': [
         version,
         { args: ['ls', '-d', missing], code: 'fail' },
-        { args: ['send', '-f', missing], code: 'fail' },
+        { args: ['send', '-f', missing, '-s', 'a@example.com', '-r', 'b@example.com'], code: 2, prints: 'File not found' },
+        { args: ['send', '-f', missing, '-s', 'a@example.com'], code: 2, prints: '--headerRcpt' },
         { args: ['ping'], code: 2, prints: 'SMTP_TLS', env: { SMTP_TLS: 'maybe' } },
-        { args: ['send', '-f', '-'], code: 2, prints: 'empty', stdin: '' },
+        { args: ['send', '-f', '-', '-s', 'a@example.com', '-r', 'b@example.com'], code: 2, prints: 'empty', stdin: '' },
         { args: ['ping', '--profile', 'x'], code: 2, prints: 'Cannot read the profiles' },
         { args: ['gen', '-t', emlTemplate, '-j', emlRows, '-o', emlOut], code: 0, prints: '1 written' },
         { args: ['gen-test', '--eicar', '--gtube', '-o', testOut], code: 0, prints: '2 written' },

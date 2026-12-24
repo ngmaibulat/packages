@@ -102,14 +102,15 @@ test("hsenddir sends nothing when the move dir is missing", async (t) => {
 });
 
 test("hsenddir stops when a sent message cannot be moved", async (t) => {
-    const server = await smtpServer(t);
+    const server = await smtpServer(t, { delay: 1000 });
     const { dir, ls } = await setup(t, ["ann", "cat"]);
 
-    // rename(file -> existing directory) fails, for root too, unlike chmod.
-    const [first] = (await fs.readdir(path.join(dir, "queue"))).sort();
-    await fs.mkdir(path.join(dir, "moved", first));
+    // The move dir disappears while the message is sent. This works for root too, unlike chmod.
+    const running = hsenddir(dir, server.port, "moved");
+    while (!server.commands.includes("DATA")) await new Promise((resolve) => setTimeout(resolve, 10));
+    await fs.rm(path.join(dir, "moved"), { recursive: true });
 
-    const { code, out } = await hsenddir(dir, server.port, "moved");
+    const { code, out } = await running;
 
     assert.equal(code, 1);
     assert.match(out, /could not move/);
