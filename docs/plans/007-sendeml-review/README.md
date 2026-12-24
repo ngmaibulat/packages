@@ -1,6 +1,6 @@
 # 007: `@aibulat/sendeml`, fix the review findings
 
-**Status:** done on the branch `sendeml-review-fixes` (2026-12-24), not released yet.
+**Status:** done (2026-12-24), released as `0.6.0`.
 
 ## Goal
 
@@ -130,7 +130,7 @@ in `scripts/smoke.ts` need them too, or they would pass for the wrong reason.
 - [x] Decisions A to E approved
 - [x] Steps 1 to 5 done, each fix with a test that fails on `0.5.0`
 - [x] `build`, `typecheck`, `lint`, `test`, `smoke` and `smoke:packed` pass, run locally
-- [ ] Released as `0.6.0` with `pnpm bump minor sendeml`, only when asked
+- [x] Released as `0.6.0` with `pnpm bump minor sendeml`, only when asked
 
 ## Out of scope
 
