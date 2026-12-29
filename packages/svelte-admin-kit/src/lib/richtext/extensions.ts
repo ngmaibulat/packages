@@ -1,4 +1,4 @@
-import type { AnyExtension } from '@tiptap/core';
+import type { AnyExtension, Mark } from '@tiptap/core';
 import { mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { CodeBlock } from '@tiptap/extension-code-block';
@@ -304,9 +304,22 @@ function buildMention(options: RichtextKitOptions): AnyExtension {
 		: PillMention.configure({ kinds });
 }
 
+/**
+ * Inline code has no other look of ours. tiptap says "no other mark at all", which also refuses
+ * the marks an app adds: text in code could not carry a comment or a suggestion.
+ */
+const RichtextStarterKit = StarterKit.extend({
+	addExtensions() {
+		const looks = RICHTEXT_MARK_TYPES.join(' ');
+		return (this.parent?.() ?? []).map((extension) =>
+			extension.name === 'code' ? (extension as Mark).extend({ excludes: looks }) : extension
+		);
+	}
+});
+
 export function buildRichtextExtensions(options: RichtextKitOptions = {}): AnyExtension[] {
 	const extensions: AnyExtension[] = [
-		StarterKit.configure({
+		RichtextStarterKit.configure({
 			// The editor never navigates on link click; rendered read-only views
 			// (renderRichTextSafe output) are plain anchors and navigate normally.
 			link: { openOnClick: false, defaultProtocol: 'https' },
