@@ -53,7 +53,7 @@ minimumReleaseAgeExclude:
   - '@oxlint/*'
   - '@types/node@26.2.0'
 
-# packages/svelte-admin-kit pins all eleven of its @tiptap/* dependencies to an exact
+# packages/svelte-admin-kit pins all twelve of its @tiptap/* dependencies to an exact
 # 3.35.3 for a reason: tiptap's extensions are a single unit that registers against one
 # copy of @tiptap/core, and its own peer ranges are exact. But @tiptap/starter-kit
 # depends on the leaf extensions by caret, so a lockfile resolved today can float twenty

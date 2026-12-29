@@ -78,7 +78,7 @@ Not here: tools for rows and columns of a table (Tracker's FR-403), and a dialog
 ## Checklist
 
 - [x] Decisions approved
-- [ ] `0.20.0` built, checked in Tracker from the tarball
+- [x] `0.20.0` built, checked in Tracker from the tarball: type check of Desktop and its tests of rich text and documents. A lab with documents and two editors follows with FR-434
 - [ ] `0.20.0` published (asked first)
 - [ ] `0.21.0` built, checked in Tracker from the tarball
 - [ ] `0.21.0` published (asked first)

@@ -68,7 +68,8 @@ deliberately still outside.
 - **`./richtext`** — the framework-agnostic half of the same kit: `buildRichtextExtensions`
   and the `RICHTEXT_NODE_TYPES`/`RICHTEXT_MARK_TYPES` allowlists, so a **server** can render
   and sanitise the editor's documents against the exact same schema the client wrote them
-  with. Imports no Svelte and is safe to evaluate in Node.
+  with. Imports no Svelte and is safe to evaluate in Node. `normalizeLinkHref` turns what a
+  person typed into an address to store.
 
 Monaco (`./editor`) and tiptap (`./richtext-editor`) must never load together — that is what
 the separate subpaths are for.
@@ -78,6 +79,15 @@ the separate subpaths are for.
 If you render stored rich-text content anywhere, import
 `@aibulat/svelte-admin-kit/richtext/content.css` **once at your app root**. Read-only content
 appears on pages that never load the editor bundle, so its styles cannot ship with the editor.
+
+It styles only what plain HTML has no look for: callouts, task lists, sections. Headings, lists and
+links of rendered text are the app's. The editor brings its own look for them (1.5rem, 1.25rem and
+1.1rem headings, `disc` and `decimal` lists).
+
+- An element that your app draws **inside** the editor, such as a chart, gets `data-rt-plain`. The
+  editor's styles then leave it and everything in it alone.
+- The checkboxes of rendered text are `disabled`. If your app stores a tick, enable them: the
+  n-th `li[data-type="taskItem"]` is the n-th `taskItem` of the document.
 
 ## No i18n
 

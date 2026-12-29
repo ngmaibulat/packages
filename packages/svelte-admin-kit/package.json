@@ -1,6 +1,6 @@
 {
 	"name": "@aibulat/svelte-admin-kit",
-	"version": "0.19.0",
+	"version": "0.20.0",
 	"description": "Reusable Svelte 5 admin-UI primitives — controls, layout, feedback, data display, overlays, icon registry, Monaco and tiptap editors.",
 	"license": "MIT",
 	"author": "Aibulat",
@@ -97,6 +97,7 @@
 	},
 	"dependencies": {
 		"@tiptap/core": "3.35.3",
+		"@tiptap/extension-code-block": "3.35.3",
 		"@tiptap/extension-details": "3.35.3",
 		"@tiptap/extension-emoji": "3.35.3",
 		"@tiptap/extension-highlight": "3.35.3",
@@ -113,6 +114,8 @@
 		"@eslint/js": "^10.0.1",
 		"@sveltejs/package": "^3.0.3",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
+		"@tiptap/extension-collaboration": "3.35.3",
+		"@tiptap/y-tiptap": "3.3.3",
 		"eslint": "^10.17.0",
 		"eslint-config-prettier": "^10.2.0",
 		"eslint-plugin-svelte": "^3.24.1",
@@ -127,7 +130,8 @@
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.77.0",
 		"vite": "^8.4.5",
-		"vitest": "^5.1.2"
+		"vitest": "^5.1.2",
+		"yjs": "13.6.33"
 	},
 	"keywords": [
 		"svelte",

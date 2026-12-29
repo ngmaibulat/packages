@@ -1,6 +1,7 @@
 import type { AnyExtension } from '@tiptap/core';
 import { mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
+import { CodeBlock } from '@tiptap/extension-code-block';
 import { TableKit } from '@tiptap/extension-table';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details';
@@ -9,7 +10,9 @@ import Mention, { type MentionOptions } from '@tiptap/extension-mention';
 import Highlight from '@tiptap/extension-highlight';
 import { Placeholder } from '@tiptap/extensions';
 import type { SuggestionOptions } from '@tiptap/suggestion';
+import { BlockCommands, ListKeysInCells } from './blockCommands.js';
 import { Callout } from './callout.js';
+import { RICHTEXT_LABEL_DEFAULTS } from './labels.js';
 import { ResizableImage } from './resizableImage.js';
 
 // The ONE extension list shared by the client editor (RichTextEditor.svelte)
@@ -240,6 +243,8 @@ export interface RichtextKitOptions {
 	 * one way in the editor and another in the read-only view.
 	 */
 	mentionKinds?: Record<string, MentionKindStyle>;
+	/** Names of the button that opens and closes a collapsible section. */
+	detailsLabels?: { expand: string; collapse: string };
 	/** Client-only :emoji: suggestion wiring (omit on the server). */
 	emojiSuggestion?: Omit<SuggestionOptions, 'editor'>;
 	/**
@@ -249,6 +254,38 @@ export interface RichtextKitOptions {
 	 */
 	undoRedo?: boolean;
 }
+
+// The checkbox of a rendered text is disabled: a box that can be ticked and
+// saves nothing looks as if it worked. An app that stores the tick enables it;
+// the n-th `li[data-type="taskItem"]` is the n-th taskItem of the document. The
+// editor draws its own checkbox (a node view), so it is not affected.
+const SavedTaskItem = TaskItem.extend({
+	renderHTML({ node, HTMLAttributes }) {
+		return [
+			'li',
+			mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, { 'data-type': this.name }),
+			[
+				'label',
+				[
+					'input',
+					{ type: 'checkbox', disabled: 'disabled', checked: node.attrs.checked ? 'checked' : null }
+				],
+				['span']
+			],
+			['div', 0]
+		];
+	}
+});
+
+// Its Tab before that of a list item (100), or code inside an item could not be
+// indented. Below the paragraph (1000): the first node of the schema is what a
+// new block becomes.
+const IndentingCodeBlock = CodeBlock.extend({ priority: 150 });
+
+const DETAILS_LABELS = {
+	expand: RICHTEXT_LABEL_DEFAULTS.detailsExpand,
+	collapse: RICHTEXT_LABEL_DEFAULTS.detailsCollapse
+};
 
 function buildMention(options: RichtextKitOptions): AnyExtension {
 	const kinds = { ...DEFAULT_MENTION_KINDS, ...(options.mentionKinds ?? {}) };
@@ -268,16 +305,26 @@ export function buildRichtextExtensions(options: RichtextKitOptions = {}): AnyEx
 		StarterKit.configure({
 			// The editor never navigates on link click; rendered read-only views
 			// (renderRichTextSafe output) are plain anchors and navigate normally.
-			link: { openOnClick: false },
+			link: { openOnClick: false, defaultProtocol: 'https' },
+			codeBlock: false,
 			...(options.undoRedo === false ? { undoRedo: false as const } : {})
 		}),
+		IndentingCodeBlock.configure({ enableTabIndentation: true, tabSize: 2 }),
 		TableKit.configure({ table: { resizable: false } }),
 		TaskList,
-		TaskItem.configure({ nested: true }),
-		Details,
+		SavedTaskItem.configure({ nested: true }),
+		Details.configure({
+			renderToggleButton: ({ element, isOpen }) => {
+				const { expand, collapse } = options.detailsLabels ?? DETAILS_LABELS;
+				element.setAttribute('aria-label', isOpen ? collapse : expand);
+				element.setAttribute('aria-expanded', String(isOpen));
+			}
+		}),
 		DetailsSummary,
 		DetailsContent,
 		Callout,
+		ListKeysInCells,
+		BlockCommands,
 		ResizableImage,
 		PaletteHighlight,
 		options.emojiSuggestion

@@ -5,6 +5,38 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.20.0
+
+Repairs of `RichTextEditor`. Stored documents do not change: no new node, mark or attribute.
+
+### Fixed
+
+- Headings, lists, links, dividers and quotes have their look in the editor. Under a CSS reset such as Tailwind's a list had
+  no markers and no indent, and a heading looked like normal text.
+- A collapsible section can be opened: its button was 0 × 0 px. A section that was just inserted is open.
+- A normal list inside a task has its markers, and a ticked task no longer strikes out its open subtasks. Also in rendered text.
+- The "/" menu does not open in a code block, in inline code or in the title of a section. The other menus not in inline code.
+- After Ctrl+A a list button removes the list. It used to add an empty item at every press.
+- Tab in the first item of a list and in a code block stays in the editor. In code it indents by two spaces.
+- An address without a scheme gets `https://` (`mailto:` for an e-mail address). It used to be relative to the page.
+- The Link button and `/link` with nothing selected insert the address itself.
+- `- [ ] ` and `- [x] ` make a task.
+
+### Changed
+
+- **The checkboxes of rendered text are `disabled`.** An app that stores a tick enables them itself: the n-th
+  `li[data-type="taskItem"]` is the n-th `taskItem` of the document.
+- Quote and Callout work in a list, on the whole list. Pressed inside a quote or a callout they remove the whole frame, no
+  longer one paragraph or item of it.
+- Tab in a list inside a table cell nests the item when it can, and only then goes to the next cell.
+- Links found while typing get `https://`, no longer `http://`.
+
+### Added
+
+- `data-rt-plain`: put it on an element that the app draws inside a text, and the editor's styles leave it alone.
+- `normalizeLinkHref()` in `./richtext`.
+- Labels `detailsExpand`, `detailsCollapse` and `linkInvalid`. `detailsSummaryPlaceholder` is now shown in an empty title.
+
 ## 0.19.0
 
 ### Added

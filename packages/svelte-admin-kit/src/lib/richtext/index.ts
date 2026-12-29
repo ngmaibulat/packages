@@ -18,4 +18,5 @@ export {
 	type RichtextKitOptions
 } from './extensions.js';
 export { Callout, CALLOUT_KINDS, type CalloutKind } from './callout.js';
+export { normalizeLinkHref } from './linkHref.js';
 export { ResizableImage } from './resizableImage.js';
