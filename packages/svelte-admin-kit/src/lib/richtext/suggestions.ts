@@ -1,8 +1,10 @@
 import { Editor, Extension, type Range } from '@tiptap/core';
+import type { EditorState } from '@tiptap/pm/state';
 import { Suggestion, type SuggestionOptions, type SuggestionProps } from '@tiptap/suggestion';
 import { emojis, type EmojiItem } from '@tiptap/extension-emoji';
 import { FloatingSuggestionMenu, type SuggestionMenuItem } from './suggestionMenu.js';
 import { richtextIcons, type RichtextIconName } from './icons.js';
+import { insertDetails } from './editorActions.js';
 import type { RichtextLabels } from './labels.js';
 
 // The three suggestion popups (@ mention, : emoji, / slash commands), all
@@ -41,6 +43,23 @@ function menuRender<Item>(
 	});
 }
 
+/**
+ * Whether a menu may open here. `node` is what it inserts, when that has to fit
+ * into the block. Supplying `allow` replaces tiptap's own check, so it is
+ * repeated here. Never in code: `/etc` in a code block is a path, and Enter
+ * would replace the block.
+ */
+export function suggestionAllowed(state: EditorState, range: Range, node?: string): boolean {
+	const { parent } = state.doc.resolve(range.from);
+	if (parent.type.spec.code) return false;
+	if (node) {
+		const type = state.schema.nodes[node];
+		if (!type || !parent.type.contentMatch.matchType(type)) return false;
+	}
+	const marks = state.storedMarks ?? state.selection.$from.marks();
+	return !marks.some((mark) => mark.type.spec.code);
+}
+
 export interface MentionCandidate {
 	id: string;
 	name: string;
@@ -63,6 +82,7 @@ export function buildMentionSuggestion(
 	);
 	return {
 		char: '@',
+		allow: ({ state, range }) => suggestionAllowed(state, range, 'mention'),
 		items: ({ query }) => {
 			const q = query.toLowerCase();
 			return getCandidates()
@@ -112,14 +132,10 @@ export function buildEntitySuggestion(
 		// A '#' trigger must not fire at the start of a paragraph, where '#' is
 		// the markdown heading shortcut ("# " → h1). The default '[[' has no
 		// such meaning and works anywhere.
-		// Supplying `allow` replaces tiptap's default one, so its schema check is
-		// repeated here: without it '[[' opens the search inside a code block
-		// (bash's `[[ -f x ]]`) and tries to insert a mention node there.
+		// Nor inside a code block, where '[[' is bash's `[[ -f x ]]`.
 		allow: ({ state, range }) => {
-			const $from = state.doc.resolve(range.from);
-			const mention = state.schema.nodes.mention;
-			if (!mention || !$from.parent.type.contentMatch.matchType(mention)) return false;
-			return (options.char ?? '[[') !== '#' || range.from > $from.start();
+			if (!suggestionAllowed(state, range, 'mention')) return false;
+			return (options.char ?? '[[') !== '#' || range.from > state.doc.resolve(range.from).start();
 		},
 		items: async ({ query }) => {
 			const mine = ++seq;
@@ -159,6 +175,7 @@ export function buildEmojiSuggestion(
 	);
 	return {
 		char: ':',
+		allow: ({ state, range }) => suggestionAllowed(state, range, 'emoji'),
 		items: ({ query }) => {
 			const q = query.toLowerCase();
 			if (q.length < 2) return [];
@@ -188,8 +205,8 @@ export interface SlashCommandItem {
 }
 
 export interface SlashActions {
-	/** Ask the user for a link URL (the component owns the prompt UI). */
-	promptLink: () => string | null;
+	/** Ask for an address and insert the link (the component owns the prompt UI). */
+	addLink: () => void;
 	/** Open the image file picker (no-op when uploads are disabled). */
 	pickImage: () => void;
 }
@@ -245,9 +262,8 @@ export function buildSlashItems(labels: RichtextLabels, actions: SlashActions): 
 			label: labels.link,
 			icon: 'link',
 			run: (editor, range) => {
-				const url = actions.promptLink();
 				editor.chain().focus().deleteRange(range).run();
-				if (url) editor.chain().focus().setLink({ href: url }).run();
+				actions.addLink();
 			}
 		},
 		{
@@ -267,7 +283,10 @@ export function buildSlashItems(labels: RichtextLabels, actions: SlashActions): 
 			key: 'details',
 			label: labels.details,
 			icon: 'details',
-			run: (editor, range) => editor.chain().focus().deleteRange(range).setDetails().run()
+			run: (editor, range) => {
+				editor.chain().focus().deleteRange(range).run();
+				insertDetails(editor);
+			}
 		},
 		{
 			key: 'image',
@@ -293,6 +312,10 @@ export function buildSlashExtension(labels: RichtextLabels, actions: SlashAction
 				Suggestion<SlashCommandItem>({
 					editor: this.editor,
 					char: '/',
+					// The title of a section takes no blocks: they would land outside it.
+					allow: ({ state, range }) =>
+						suggestionAllowed(state, range) &&
+						state.doc.resolve(range.from).parent.type.name !== 'detailsSummary',
 					items: ({ query }) => {
 						const q = query.toLowerCase();
 						return allItems.filter(

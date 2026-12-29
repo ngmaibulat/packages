@@ -18,6 +18,7 @@
 		type MentionCandidate
 	} from './suggestions.js';
 	import { resolveRichtextLabels, type RichtextLabels } from './labels.js';
+	import { insertDetails, insertLink } from './editorActions.js';
 	import { richtextIcons, type RichtextIconName } from './icons.js';
 	import Icon from '../icon/Icon.svelte';
 	import Button from '../controls/Button.svelte';
@@ -127,7 +128,8 @@
 			if (editor) tick += 1;
 		});
 	}
-	let uploadError = $state<string | null>(null);
+	// What went wrong with the last picture or link, under the text.
+	let notice = $state<string | null>(null);
 	let contentError = $state(false);
 	const canEdit = $derived(editable && !contentError);
 	// Deliberately the initial value only — this is the echo guard the value
@@ -212,7 +214,7 @@
 
 	function startImageUpload(file: File): void {
 		if (!editor || !uploadImage) return;
-		uploadError = null;
+		notice = null;
 		const tempUrl = URL.createObjectURL(file);
 		editor
 			.chain()
@@ -223,7 +225,7 @@
 			.then(({ url }) => settleUpload(tempUrl, url))
 			.catch(() => {
 				settleUpload(tempUrl, null);
-				uploadError = L.imageUploadFailed;
+				notice = L.imageUploadFailed;
 			})
 			.finally(() => URL.revokeObjectURL(tempUrl));
 	}
@@ -236,7 +238,7 @@
 		const images = takeImageFiles(event.clipboardData?.files);
 		if (images.length === 0) return false;
 		if (!uploadImage) {
-			uploadError = L.imageUploadDisabled;
+			notice = L.imageUploadDisabled;
 			return true; // swallow: never paste a data-URL/file into the doc
 		}
 		event.preventDefault();
@@ -254,7 +256,7 @@
 		const images = takeImageFiles(event.dataTransfer?.files);
 		if (images.length === 0) return false;
 		if (!uploadImage) {
-			uploadError = L.imageUploadDisabled;
+			notice = L.imageUploadDisabled;
 			return true;
 		}
 		event.preventDefault();
@@ -289,13 +291,14 @@
 						: [],
 					mentionKinds,
 					emojiSuggestion: buildEmojiSuggestion(L),
+					detailsLabels: { expand: L.detailsExpand, collapse: L.detailsCollapse },
 					undoRedo: !collaboration
 				}),
 				buildSlashExtension(L, {
-					promptLink: () => window.prompt(L.linkPrompt),
+					addLink,
 					pickImage: () => {
 						if (uploadImage) fileInput?.click();
-						else uploadError = L.imageUploadDisabled;
+						else notice = L.imageUploadDisabled;
 					}
 				}),
 				...extensions
@@ -354,6 +357,12 @@
 
 	export function focus(): void {
 		editor?.commands.focus();
+	}
+
+	function addLink(): void {
+		const typed = window.prompt(L.linkPrompt);
+		if (!editor || !typed?.trim()) return;
+		notice = insertLink(editor, typed) ? null : L.linkInvalid;
 	}
 
 	// --- toolbar -----------------------------------------------------------
@@ -495,12 +504,8 @@
 					tone: 'insert',
 					isActive: () => e.isActive('link'),
 					run: () => {
-						if (e.isActive('link')) {
-							chain().unsetLink().run();
-							return;
-						}
-						const url = window.prompt(L.linkPrompt);
-						if (url) chain().setLink({ href: url }).run();
+						if (e.isActive('link')) chain().unsetLink().run();
+						else addLink();
 					}
 				},
 				{
@@ -528,8 +533,7 @@
 					icon: 'details',
 					tone: 'block',
 					isActive: () => e.isActive('details'),
-					run: () =>
-						e.isActive('details') ? chain().unsetDetails().run() : chain().setDetails().run()
+					run: () => (e.isActive('details') ? chain().unsetDetails().run() : insertDetails(e))
 				},
 				{
 					key: 'hr',
@@ -602,12 +606,16 @@
 			</div>
 		{/if}
 	{/if}
-	<div class="rt-content" bind:this={container}></div>
+	<div
+		class="rt-content"
+		style:--rt-summary-placeholder={JSON.stringify(L.detailsSummaryPlaceholder)}
+		bind:this={container}
+	></div>
 	{#if contentError}
 		<div class="rt-upload-error" role="alert">{L.contentError}</div>
 	{/if}
-	{#if uploadError}
-		<div class="rt-upload-error" role="alert">{uploadError}</div>
+	{#if notice}
+		<div class="rt-upload-error" role="alert">{notice}</div>
 	{/if}
 	<input
 		type="file"

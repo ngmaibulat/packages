@@ -152,24 +152,138 @@
 	outline: none;
 	flex: 1 0 auto;
 }
-.rt-content .ProseMirror p {
-	margin: 0.3rem 0;
+/* --- the text ------------------------------------------------------------
+ *
+ * How headings, lists, links and quotes look WHILE they are written. A CSS reset
+ * (Tailwind's, most often) takes their browser look away, and an app usually puts
+ * it back only for its rendered text. The values are the common ones of such a
+ * text, so that nothing moves when the text is saved.
+ *
+ * Here and not in content.css: that file is loaded after the app's own styles and
+ * would override them on every page.
+ *
+ * Two rules for this block. The weight stays at one class and one element, so
+ * that content.css (callouts, task lists) still wins. And every selector ends
+ * with the `data-rt-plain` exemption, which adds no weight: a part of the text
+ * that the app draws itself, such as a chart, keeps the app's look. */
+.rt-content p:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	margin: 0.5em 0;
 }
-.rt-content .ProseMirror pre {
-	background: rgba(100, 116, 139, 0.12);
-	border-radius: 0.375rem;
-	padding: 0.5rem 0.65rem;
-	font-size: 0.8rem;
+.rt-content :is(h1, h2, h3, h4, h5, h6):not(:where([data-rt-plain], [data-rt-plain] *)) {
+	margin: 0.6em 0 0.4em;
+	font-weight: 600;
+}
+.rt-content h1:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	font-size: 1.5rem;
+	font-weight: 700;
+}
+.rt-content h2:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	font-size: 1.25rem;
+	font-weight: 700;
+}
+.rt-content h3:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	font-size: 1.1rem;
+}
+.rt-content
+	:is(ul, ol):not(:where([data-type='taskList'])):not(:where([data-rt-plain], [data-rt-plain] *)) {
+	margin: 0.5em 0;
+	padding-left: 1.5em;
+}
+.rt-content ul:not(:where([data-type='taskList'])):not(:where([data-rt-plain], [data-rt-plain] *)) {
+	list-style: disc;
+}
+.rt-content ol:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	list-style: decimal;
+}
+/* A mention is a link too, with a look of its own. */
+.rt-content a:not(:where([data-type='mention'])):not(:where([data-rt-plain], [data-rt-plain] *)) {
+	color: var(--sak-link-text, #2563eb);
+	text-decoration: underline;
+}
+.rt-content hr:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	margin: 1em 0;
+	border: 0;
+	border-top: 1px solid var(--sak-border, #e2e8f0);
+}
+.rt-content code:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	font-size: 0.875em;
+}
+.rt-content pre:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	background: var(--sak-surface-muted, #f8fafc);
+	border-radius: 0.5rem;
+	padding: 0.75rem;
 	overflow-x: auto;
 }
-.rt-dark .rt-content .ProseMirror pre {
+.rt-dark .rt-content pre:not(:where([data-rt-plain], [data-rt-plain] *)) {
 	background: rgba(15, 23, 42, 0.8);
 }
-.rt-content .ProseMirror blockquote {
-	border-left: 3px solid rgba(100, 116, 139, 0.4);
-	margin: 0.5rem 0;
-	padding-left: 0.75rem;
-	color: rgba(100, 116, 139, 1);
+.rt-content blockquote:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	border-left: 3px solid var(--sak-border, #e2e8f0);
+	padding-left: 1em;
+	color: var(--sak-text-muted, #475569);
+}
+
+.rt-content table:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	font-size: 0.9em;
+}
+
+/* --- collapsible sections --------------------------------------------------
+ * tiptap draws a <div> with an empty <button> beside the title and the text; the
+ * triangle is made here. Without a size of its own the button is 0 x 0, and a
+ * closed section can never be opened. */
+.rt-content [data-type='details'] {
+	display: grid;
+	grid-template-columns: 1.5rem minmax(0, 1fr);
+	column-gap: 0.25rem;
+	align-items: start;
+	padding-left: 0.4rem;
+}
+.rt-content [data-type='details'] > button {
+	display: grid;
+	place-items: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0;
+	border: 0;
+	border-radius: 0.25rem;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+.rt-content [data-type='details'] > button::before {
+	content: '';
+	border-block: 0.3rem solid transparent;
+	border-left: 0.45rem solid currentColor;
+	transition: transform 120ms;
+}
+.rt-content [data-type='details'].is-open > button::before {
+	transform: rotate(90deg);
+}
+.rt-content [data-type='details'] > button:hover {
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.rt-content [data-type='details'] > button:focus-visible {
+	outline: 2px solid var(--sak-focus-ring, #6366f1);
+}
+.rt-content [data-type='details'] summary {
+	display: block;
+	min-height: 1.5rem;
+	line-height: 1.5rem;
+	cursor: text;
+}
+/* The words come from the component, as a CSS string. */
+.rt-content summary:has(> br.ProseMirror-trailingBreak:only-child)::before {
+	content: var(--rt-summary-placeholder, '');
+	float: left;
+	height: 0;
+	pointer-events: none;
+	font-weight: 400;
+	color: rgba(100, 116, 139, 0.8);
+}
+@media (prefers-reduced-motion: reduce) {
+	.rt-content [data-type='details'] > button::before {
+		transition: none;
+	}
 }
 /* Placeholder (from @tiptap/extensions Placeholder) */
 .rt-content .ProseMirror p.is-editor-empty:first-child::before {

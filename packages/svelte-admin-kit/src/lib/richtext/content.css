@@ -90,25 +90,30 @@
 
 /* --- task lists -------------------------------------------------------- */
 ul[data-type='taskList'] {
+	margin: 0.5em 0;
 	list-style: none;
 	padding-left: 0.25rem;
 }
-ul[data-type='taskList'] li {
+/* Children only: a task may hold a normal list, whose items keep their markers. */
+ul[data-type='taskList'] > li {
 	display: flex;
 	gap: 0.5rem;
 	align-items: flex-start;
 }
-ul[data-type='taskList'] li > label {
+ul[data-type='taskList'] > li > label {
 	margin-top: 0.2rem;
 	user-select: none;
 }
-ul[data-type='taskList'] li > div {
+ul[data-type='taskList'] > li > div {
 	flex: 1;
+	min-width: 0;
 }
-ul[data-type='taskList'] li > div > p {
+ul[data-type='taskList'] > li > div > p {
 	margin: 0.15rem 0;
 }
-ul[data-type='taskList'] li[data-checked='true'] > div {
+/* On the task's own paragraphs, not on the item: a line through a parent cannot
+   be switched off in a child, and an open subtask is not done. */
+ul[data-type='taskList'] > li[data-checked='true'] > div > p {
 	text-decoration: line-through;
 	opacity: 0.65;
 }
