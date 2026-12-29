@@ -20,3 +20,5 @@ export {
 export { Callout, CALLOUT_KINDS, type CalloutKind } from './callout.js';
 export { normalizeLinkHref } from './linkHref.js';
 export { ResizableImage } from './resizableImage.js';
+export { columnShares } from './tableWidths.js';
+export { withoutDefaults, type TextAlign } from './textAlign.js';

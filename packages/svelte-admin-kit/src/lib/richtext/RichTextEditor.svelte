@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { Editor, type AnyExtension } from '@tiptap/core';
 	import { Node as ProseMirrorNode, type Schema } from '@tiptap/pm/model';
 	import type { EditorView } from '@tiptap/pm/view';
@@ -22,6 +22,11 @@
 	import { richtextIcons, type RichtextIconName } from './icons.js';
 	import Icon from '../icon/Icon.svelte';
 	import Button from '../controls/Button.svelte';
+	import { pastedTables } from './tables.js';
+	import { currentAlign, withoutDefaults, type TextAlign } from './textAlign.js';
+	import type { DisabledTools } from './tableActions.js';
+	import TableSize from './TableSize.svelte';
+	import TableTools from './TableTools.svelte';
 	import './richtext.css';
 
 	let {
@@ -39,7 +44,9 @@
 		collaboration = false,
 		editable = true,
 		ariaLabel,
-		onContentError
+		onContentError,
+		disabledTools = {},
+		tableNote
 	}: {
 		/**
 		 * Stringified tiptap JSON ('' ⇒ empty document). Ignored when
@@ -88,11 +95,24 @@
 		 * over the content it could not load.
 		 */
 		onContentError?: (error: Error) => void;
+		/**
+		 * Tools that are off for the moment, each with the reason. The app decides: a
+		 * reviewer who may only suggest cannot change the structure of a table.
+		 */
+		disabledTools?: DisabledTools;
+		/** Stands at the end of the table's tools, e.g. a button that switches them on. */
+		tableNote?: Snippet;
 	} = $props();
 
 	const L = $derived(resolveRichtextLabels(labels));
 
 	let container: HTMLDivElement;
+	let box: HTMLDivElement | undefined = $state();
+	let sizeOpen = $state(false);
+	function insertTable(rows: number, cols: number) {
+		sizeOpen = false;
+		editor?.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+	}
 	let fileInput: HTMLInputElement | undefined = $state();
 	// The highlight palette row under the toolbar; open while choosing a colour.
 	let highlightOpen = $state(false);
@@ -237,6 +257,8 @@
 	function handlePaste(_view: EditorView, event: ClipboardEvent): boolean {
 		const images = takeImageFiles(event.clipboardData?.files);
 		if (images.length === 0) return false;
+		// Excel copies its cells as a picture too.
+		if (/<table/i.test(event.clipboardData?.getData('text/html') ?? '')) return false;
 		if (!uploadImage) {
 			notice = L.imageUploadDisabled;
 			return true; // swallow: never paste a data-URL/file into the doc
@@ -292,10 +314,12 @@
 					mentionKinds,
 					emojiSuggestion: buildEmojiSuggestion(L),
 					detailsLabels: { expand: L.detailsExpand, collapse: L.detailsCollapse },
-					undoRedo: !collaboration
+					undoRedo: !collaboration,
+					textAlignAllowed: () => !disabledTools.textAlign
 				}),
 				buildSlashExtension(L, {
 					addLink,
+					addTable: () => (sizeOpen = true),
 					pickImage: () => {
 						if (uploadImage) fileInput?.click();
 						else notice = L.imageUploadDisabled;
@@ -307,13 +331,14 @@
 			editorProps: {
 				handlePaste,
 				handleDrop,
+				transformPastedHTML: pastedTables,
 				attributes: () => ({ 'aria-label': ariaLabel ?? L.editor })
 			},
 			onUpdate: ({ editor: current }) => {
 				if (contentError) return;
 				// Changes the document again, which reports the result.
 				if (settleImages(current)) return;
-				lastEmitted = JSON.stringify(current.getJSON());
+				lastEmitted = JSON.stringify(withoutDefaults(current.getJSON()));
 				onChange(lastEmitted);
 			},
 			onTransaction: queueTick
@@ -380,6 +405,8 @@
 		title: string;
 		icon: RichtextIconName;
 		tone: ToolbarTone;
+		/** Said instead of the title's own words, with them: why it is off. */
+		reason?: string;
 		isActive?: () => boolean;
 		isDisabled?: () => boolean;
 		run: () => void;
@@ -390,6 +417,8 @@
 		const e = editor;
 		if (!e) return [];
 		const chain = () => e.chain().focus();
+		// Undefined: nothing here can be aligned (a code block, a picture).
+		const align = e.can().setTextAlign('left') ? currentAlign(e.state) : undefined;
 		return [
 			[
 				{
@@ -470,6 +499,22 @@
 					run: () => chain().toggleTaskList().run()
 				}
 			],
+			(
+				[
+					['left', 'alignLeft'],
+					['center', 'alignCenter'],
+					['right', 'alignRight']
+				] as [TextAlign, 'alignLeft' | 'alignCenter' | 'alignRight'][]
+			).map(([value, name]) => ({
+				key: name,
+				title: L[name],
+				icon: name,
+				tone: 'block' as const,
+				reason: disabledTools.textAlign,
+				isActive: () => align === value,
+				isDisabled: () => align === undefined || Boolean(disabledTools.textAlign),
+				run: () => chain().setTextAlign(value).run()
+			})),
 			[
 				{
 					key: 'blockquote',
@@ -493,7 +538,7 @@
 					icon: 'table',
 					tone: 'block',
 					isActive: () => e.isActive('table'),
-					run: () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+					run: () => (sizeOpen = !sizeOpen)
 				}
 			],
 			[
@@ -565,7 +610,7 @@
 	});
 </script>
 
-<div class={['rt-editor', dark && 'rt-dark', !canEdit && 'rt-readonly']}>
+<div class={['rt-editor', dark && 'rt-dark', !canEdit && 'rt-readonly']} bind:this={box}>
 	{#if canEdit}
 		<div class="rt-toolbar" role="toolbar" aria-label={L.toolbar}>
 			{#each toolbarGroups as group, gi (gi)}
@@ -578,7 +623,7 @@
 						shape="square"
 						class="rt-tb-tone-{button.tone}{active ? ' rt-tb-active' : ''}"
 						disabled={button.isDisabled?.() ?? false}
-						title={button.title}
+						title={button.reason ? `${button.title}: ${button.reason}` : button.title}
 						ariaLabel={button.title}
 						ariaPressed={button.isActive ? active : undefined}
 						onclick={button.run}
@@ -587,6 +632,16 @@
 					</Button>
 				{/each}
 			{/each}
+			{#if sizeOpen}
+				<TableSize
+					{L}
+					oninsert={insertTable}
+					onclose={(refocus) => {
+						sizeOpen = false;
+						if (refocus) editor?.commands.focus();
+					}}
+				/>
+			{/if}
 		</div>
 		{#if highlightOpen}
 			<div class="rt-hl-palette" role="group" aria-label={L.highlight}>
@@ -604,6 +659,9 @@
 					{L.highlightRemove}
 				</button>
 			</div>
+		{/if}
+		{#if editor && box}
+			<TableTools {editor} {box} {tick} {L} disabled={disabledTools} note={tableNote} />
 		{/if}
 	{/if}
 	<div

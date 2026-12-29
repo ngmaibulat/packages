@@ -3,6 +3,8 @@ import { mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { CodeBlock } from '@tiptap/extension-code-block';
 import { TableKit } from '@tiptap/extension-table';
+import { SizedTable } from './tables.js';
+import { TextAlignment } from './textAlign.js';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details';
 import { Emoji, shortcodeToEmoji } from '@tiptap/extension-emoji';
@@ -253,6 +255,8 @@ export interface RichtextKitOptions {
 	 * Default `true`.
 	 */
 	undoRedo?: boolean;
+	/** Client only: `false` switches the shortcuts of the alignment off for the moment. */
+	textAlignAllowed?: () => boolean;
 }
 
 // The checkbox of a rendered text is disabled: a box that can be ticked and
@@ -310,7 +314,9 @@ export function buildRichtextExtensions(options: RichtextKitOptions = {}): AnyEx
 			...(options.undoRedo === false ? { undoRedo: false as const } : {})
 		}),
 		IndentingCodeBlock.configure({ enableTabIndentation: true, tabSize: 2 }),
-		TableKit.configure({ table: { resizable: false } }),
+		SizedTable.configure({ resizable: false }),
+		TableKit.configure({ table: false }),
+		TextAlignment.configure({ allowed: options.textAlignAllowed }),
 		TaskList,
 		SavedTaskItem.configure({ nested: true }),
 		Details.configure({
