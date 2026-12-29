@@ -5,6 +5,13 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.21.1
+
+### Fixed
+
+- Inline code refuses only the marks of the kit, no longer every mark. An app that adds a mark of its own (a suggestion, a
+  comment) can put it on code too. Nothing changes in a stored document.
+
 ## 0.21.0
 
 Tables in `RichTextEditor`, and alignment. **The schema has one new attribute**, `textAlign` on `paragraph` and `heading`:
