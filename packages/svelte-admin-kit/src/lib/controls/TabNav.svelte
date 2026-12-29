@@ -130,9 +130,13 @@
 	// The strip scrolls (see the CSS note below) but shows no scrollbar: a strip
 	// of 9-11 tabs overflows a narrow content width in a wordier locale, and a
 	// scrollbar sitting under the tabs reads as page furniture rather than as
-	// part of the control. What replaces it is a fade on whichever edge has
-	// content beyond it — painted only when there IS something beyond it, so a
+	// part of the control. What replaces it is a fade and an arrow on whichever
+	// edge has content beyond it — only when there IS something beyond it, so a
 	// strip that fits looks untouched.
+	//
+	// The arrows are for a mouse, which cannot scroll sideways otherwise. A finger
+	// drags the strip, and a tab that takes the focus comes into view by itself,
+	// so they are neither tab stops nor announced and need no translated name.
 	let strip = $state<HTMLElement>();
 	let fadeStart = $state(false);
 	let fadeEnd = $state(false);
@@ -162,15 +166,17 @@
 		// unconditionally would scroll the first tabs off the left of a strip that
 		// was showing the active one perfectly well. Assigning `scrollLeft` rather
 		// than calling `scrollIntoView`, which would also scroll the PAGE to reach
-		// it. `PEEK` leaves a sliver of the neighbouring tab visible, so the tab
-		// that was scrolled to does not look like the end of the strip.
-		const PEEK = 24;
+		// it. `PEEK` clears the arrow and leaves a sliver of the neighbouring tab
+		// visible, so the tab that was scrolled to does not look like the end of
+		// the strip.
+		const PEEK = 64;
 		const active = el.querySelector<HTMLElement>('.sak-tab-active');
 		if (active) {
 			const start = active.offsetLeft;
 			const end = start + active.offsetWidth;
-			if (start < el.scrollLeft) el.scrollLeft = start - PEEK;
-			else if (end > el.scrollLeft + el.clientWidth) el.scrollLeft = end - el.clientWidth + PEEK;
+			if (start < el.scrollLeft + PEEK) el.scrollLeft = start - PEEK;
+			else if (end > el.scrollLeft + el.clientWidth - PEEK)
+				el.scrollLeft = end - el.clientWidth + PEEK;
 		}
 		measure();
 
@@ -182,78 +188,96 @@
 		for (const child of Array.from(el.children)) observer.observe(child);
 		return () => observer.disconnect();
 	});
+
+	/** Three quarters of the width: the last tab in view stays there as a guide. */
+	function move(side: 1 | -1) {
+		if (!strip) return;
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		strip.scrollBy({
+			left: side * strip.clientWidth * 0.75,
+			behavior: still ? 'auto' : 'smooth'
+		});
+	}
 </script>
 
-{#if mode === 'tabs'}
-	<div
-		bind:this={strip}
-		onscroll={measure}
-		role="tablist"
+{#snippet arrow(side: 1 | -1)}
+	<button
+		type="button"
+		class={['sak-tabs-arrow', side < 0 ? 'sak-tabs-arrow-start' : 'sak-tabs-arrow-end']}
 		tabindex="-1"
-		aria-label={ariaLabel}
-		aria-orientation="horizontal"
-		class={[
-			'sak-tabs',
-			className,
-			fadeStart && 'sak-tabs-fade-start',
-			fadeEnd && 'sak-tabs-fade-end'
-		]}
-		onkeydown={onTabKeydown}
+		aria-hidden="true"
+		onmousedown={(event) => event.preventDefault()}
+		onclick={() => move(side)}
 	>
-		{#each tabs as tab (tab.key)}
-			{@const ids = tabIds(prefix, tab.key)}
-			{@const selected = tab.key === value}
-			<button
-				type="button"
-				role="tab"
-				id={ids.tab}
-				aria-controls={ids.panel}
-				aria-selected={selected}
-				tabindex={tab.key === tabStop ? 0 : -1}
-				title={tab.title}
-				disabled={tab.disabled}
-				class={['sak-tab sak-tab-button', selected && 'sak-tab-active']}
-				onclick={() => select(tab.key)}
-			>
-				{tab.label}
-				{#if tab.count}<span class="sak-tab-count">{tab.count}</span>{/if}
-			</button>
-		{/each}
-	</div>
-{:else}
-	<nav
-		bind:this={strip}
-		onscroll={measure}
-		class={[
-			'sak-tabs',
-			className,
-			fadeStart && 'sak-tabs-fade-start',
-			fadeEnd && 'sak-tabs-fade-end'
-		]}
-		aria-label={ariaLabel}
-	>
-		{#each items as item (item.href)}
-			<a
-				href={item.href}
-				title={item.title}
-				class={['sak-tab', item.active && 'sak-tab-active']}
-				aria-current={item.active ? 'page' : undefined}
-			>
-				{item.label}
-				{#if item.count}<span class="sak-tab-count">{item.count}</span>{/if}
-			</a>
-		{/each}
-	</nav>
-{/if}
+		<svg viewBox="0 0 24 24" width="18" height="18">
+			<path d={side < 0 ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6'} />
+		</svg>
+	</button>
+{/snippet}
+
+<div class={['sak-tabs-box', className]}>
+	{#if mode === 'tabs'}
+		<div
+			bind:this={strip}
+			onscroll={measure}
+			role="tablist"
+			tabindex="-1"
+			aria-label={ariaLabel}
+			aria-orientation="horizontal"
+			class={['sak-tabs', fadeStart && 'sak-tabs-fade-start', fadeEnd && 'sak-tabs-fade-end']}
+			onkeydown={onTabKeydown}
+		>
+			{#each tabs as tab (tab.key)}
+				{@const ids = tabIds(prefix, tab.key)}
+				{@const selected = tab.key === value}
+				<button
+					type="button"
+					role="tab"
+					id={ids.tab}
+					aria-controls={ids.panel}
+					aria-selected={selected}
+					tabindex={tab.key === tabStop ? 0 : -1}
+					title={tab.title}
+					disabled={tab.disabled}
+					class={['sak-tab sak-tab-button', selected && 'sak-tab-active']}
+					onclick={() => select(tab.key)}
+				>
+					{tab.label}
+					{#if tab.count}<span class="sak-tab-count">{tab.count}</span>{/if}
+				</button>
+			{/each}
+		</div>
+	{:else}
+		<nav
+			bind:this={strip}
+			onscroll={measure}
+			class={['sak-tabs', fadeStart && 'sak-tabs-fade-start', fadeEnd && 'sak-tabs-fade-end']}
+			aria-label={ariaLabel}
+		>
+			{#each items as item (item.href)}
+				<a
+					href={item.href}
+					title={item.title}
+					class={['sak-tab', item.active && 'sak-tab-active']}
+					aria-current={item.active ? 'page' : undefined}
+				>
+					{item.label}
+					{#if item.count}<span class="sak-tab-count">{item.count}</span>{/if}
+				</a>
+			{/each}
+		</nav>
+	{/if}
+	{#if fadeStart}{@render arrow(-1)}{/if}
+	{#if fadeEnd}{@render arrow(1)}{/if}
+</div>
 
 <style>
-	.sak-tabs {
-		display: flex;
-		align-items: stretch;
-		gap: 0.25rem;
+	.sak-tabs-box {
+		position: relative;
+		min-width: 0;
 		/* The separator under the strip, as an INSET SHADOW rather than a
 		   border-bottom. A shadow is painted in this element's own padding box,
-		   below every child, so the active tab's 2px underline overpaints it
+		   below everything inside, so the active tab's 2px underline overpaints it
 		   without the tabs having to pull themselves down onto it.
 		   That pull is what this replaces: `margin-bottom: -1px` on .sak-tab made
 		   each tab's margin box 1px shorter than its border box, so in an
@@ -262,11 +286,17 @@
 		   other axis from `visible` to a computed `auto`, that 1px grew a phantom
 		   VERTICAL scrollbar on the tab strip. Do not reintroduce it. */
 		box-shadow: inset 0 -1px 0 var(--sak-border, #e2e8f0);
+	}
+
+	.sak-tabs {
+		display: flex;
+		align-items: stretch;
+		gap: 0.25rem;
 		/* A narrow viewport scrolls the strip rather than wrapping it: a tab strip
 		   on two lines stops reading as one control. */
 		overflow-x: auto;
-		/* No scrollbar chrome — the `sak-tabs-fade-*` mask below is the overflow
-		   affordance instead. The strip still scrolls by wheel/trackpad, by
+		/* No scrollbar chrome — the `sak-tabs-fade-*` mask below and the arrows are
+		   the overflow affordance instead. The strip still scrolls by wheel/trackpad, by
 		   dragging on touch, and by tabbing to an off-screen tab. */
 		scrollbar-width: none;
 	}
@@ -278,32 +308,83 @@
 	/* A MASK rather than a colour gradient on purpose: the strip sits directly on
 	   the page background, which the kit has no token for (`--sak-surface` is the
 	   card colour, not this), and a mask needs no colour at all — so it is
-	   correct in a light and a dark theme alike. */
+	   correct in a light and a dark theme alike. The first 2.5rem are empty: the
+	   arrow stands there, with nothing behind it. */
 	.sak-tabs-fade-end {
-		-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
-		mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+		-webkit-mask-image: linear-gradient(
+			to right,
+			#000 calc(100% - 4rem),
+			transparent calc(100% - 2.5rem)
+		);
+		mask-image: linear-gradient(to right, #000 calc(100% - 4rem), transparent calc(100% - 2.5rem));
 	}
 
 	.sak-tabs-fade-start {
-		-webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
-		mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+		-webkit-mask-image: linear-gradient(
+			to left,
+			#000 calc(100% - 4rem),
+			transparent calc(100% - 2.5rem)
+		);
+		mask-image: linear-gradient(to left, #000 calc(100% - 4rem), transparent calc(100% - 2.5rem));
 	}
 
 	.sak-tabs-fade-start.sak-tabs-fade-end {
 		-webkit-mask-image: linear-gradient(
 			to right,
-			transparent,
-			#000 2rem,
-			#000 calc(100% - 2rem),
-			transparent
+			transparent 2.5rem,
+			#000 4rem,
+			#000 calc(100% - 4rem),
+			transparent calc(100% - 2.5rem)
 		);
 		mask-image: linear-gradient(
 			to right,
-			transparent,
-			#000 2rem,
-			#000 calc(100% - 2rem),
-			transparent
+			transparent 2.5rem,
+			#000 4rem,
+			#000 calc(100% - 4rem),
+			transparent calc(100% - 2.5rem)
 		);
+	}
+
+	.sak-tabs-arrow {
+		position: absolute;
+		inset-block: 0 1px;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: min(2.25rem, calc(100% - 1px));
+		margin: auto 0;
+		padding: 0;
+		border: 1px solid var(--sak-border-strong, #cbd5e1);
+		border-radius: var(--sak-radius-sm, 0.5rem);
+		background: var(--sak-secondary-bg, #ffffff);
+		color: var(--sak-secondary-text, #0f172a);
+		cursor: pointer;
+	}
+
+	.sak-tabs-arrow:hover {
+		background: var(--sak-secondary-bg-hover, #f1f5f9);
+	}
+
+	.sak-tabs-arrow-start {
+		left: 0;
+	}
+
+	.sak-tabs-arrow-end {
+		right: 0;
+	}
+
+	.sak-tabs-arrow svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	@media print {
+		.sak-tabs-arrow {
+			display: none;
+		}
 	}
 
 	.sak-tab {
