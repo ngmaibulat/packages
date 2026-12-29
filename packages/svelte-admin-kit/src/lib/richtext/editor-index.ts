@@ -11,3 +11,4 @@ export {
 	type RichtextLabels
 } from './labels.js';
 export type { MentionCandidate } from './suggestions.js';
+export type { DisabledTools, RichtextTool, TableAction } from './tableActions.js';

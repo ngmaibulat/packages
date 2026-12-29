@@ -5,6 +5,30 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.21.0
+
+Tables in `RichTextEditor`, and alignment. **The schema has one new attribute**, `textAlign` on `paragraph` and `heading`:
+an older version of the kit drops it from a text that it saves. A text without alignment or widths is stored as before.
+
+### Added
+
+- Tools of a table in a line below the toolbar, while the cursor is in one: rows, columns, merge and split, header row and
+  column, width, delete. The line keeps its place while the text has a table, so the text does not move. The same tools are
+  in the menu of a cell (right-click, the menu key, Shift+F10) and in the menus of the handles at the current row and column.
+- Widths of columns: drag an edge, or write the percentage. They are shares of the width of the text, stored in `colwidth`.
+  Rendered HTML has them in a `<colgroup>`, with the class `rt-table-sized` on the table (`content.css`).
+- `columnShares()` in `./richtext`: the same widths for a PDF or a Word file.
+- The size of a new table: squares up to 6 × 8, or two numbers. Also behind `/table`.
+- Alignment left, centre and right: three buttons and Ctrl+Shift+L, E, R. In a table it acts on every selected cell.
+- `disabledTools`: switches single tools off, each with the reason that is shown. `tableNote`: a snippet at the end of the line.
+- `withoutDefaults()` in `./richtext`: a document without the attributes that only say "default".
+
+### Changed
+
+- A table pasted from Excel or a web page keeps its widths and the alignment in its cells, also behind merged cells. Excel's
+  picture of the same cells is no longer inserted instead of the table.
+- `/table` and the Table button ask for the size; they inserted 3 × 3 at once.
+
 ## 0.20.0
 
 Repairs of `RichTextEditor`. Stored documents do not change: no new node, mark or attribute.

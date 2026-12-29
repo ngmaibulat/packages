@@ -207,6 +207,8 @@ export interface SlashCommandItem {
 export interface SlashActions {
 	/** Ask for an address and insert the link (the component owns the prompt UI). */
 	addLink: () => void;
+	/** Ask for the size and insert a table. */
+	addTable: () => void;
 	/** Open the image file picker (no-op when uploads are disabled). */
 	pickImage: () => void;
 }
@@ -219,13 +221,10 @@ export function buildSlashItems(labels: RichtextLabels, actions: SlashActions): 
 			key: 'table',
 			label: labels.table,
 			icon: 'table',
-			run: (editor, range) =>
-				editor
-					.chain()
-					.focus()
-					.deleteRange(range)
-					.insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-					.run()
+			run: (editor, range) => {
+				editor.chain().focus().deleteRange(range).run();
+				actions.addTable();
+			}
 		},
 		{
 			key: 'code',

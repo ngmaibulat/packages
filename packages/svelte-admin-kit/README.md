@@ -64,12 +64,14 @@ deliberately still outside.
   `ariaLabel` names the text box for screen readers. If `value` holds content the editor has no
   extension for, it shows an error, stays read-only and calls `onContentError(error)`.
   The kit does not depend on Yjs: the app brings `yjs` and `@tiptap/extension-collaboration`
-  at the same tiptap version as the kit.
+  at the same tiptap version as the kit. `disabledTools` switches single tools off, each with a
+  reason to show; `tableNote` stands at the end of a table's tools.
 - **`./richtext`** — the framework-agnostic half of the same kit: `buildRichtextExtensions`
   and the `RICHTEXT_NODE_TYPES`/`RICHTEXT_MARK_TYPES` allowlists, so a **server** can render
   and sanitise the editor's documents against the exact same schema the client wrote them
   with. Imports no Svelte and is safe to evaluate in Node. `normalizeLinkHref` turns what a
-  person typed into an address to store.
+  person typed into an address to store. `columnShares` gives the widths of a table's columns
+  in per cent, for a file that is not HTML.
 
 Monaco (`./editor`) and tiptap (`./richtext-editor`) must never load together — that is what
 the separate subpaths are for.

@@ -88,6 +88,19 @@
 	font-weight: 600;
 }
 
+/* Its columns have widths: as wide as the text, and each column its share. */
+.md-preview table.rt-table-sized,
+.rt-content table.rt-table-sized {
+	display: table;
+	width: 100%;
+	table-layout: fixed;
+}
+.md-preview table.rt-table-sized :is(td, th),
+.rt-content table.rt-table-sized :is(td, th) {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
 /* --- task lists -------------------------------------------------------- */
 ul[data-type='taskList'] {
 	margin: 0.5em 0;

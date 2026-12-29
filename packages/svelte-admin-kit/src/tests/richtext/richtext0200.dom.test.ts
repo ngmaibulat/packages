@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import content from '../../lib/richtext/content.css?raw';
 import styles from '../../lib/richtext/richtext.css?raw';
 import { buildRichtextExtensions } from '../../lib/richtext/extensions.js';
+import { withoutDefaults } from '../../lib/richtext/textAlign.js';
 import RichTextEditor from '../../lib/richtext/RichTextEditor.svelte';
 
 const extensions = buildRichtextExtensions();
@@ -47,7 +48,7 @@ describe('the checkboxes of a saved text', () => {
 	});
 
 	it('survive copy and paste', () => {
-		expect(generateJSON(saved().innerHTML, extensions)).toEqual(DOC);
+		expect(withoutDefaults(generateJSON(saved().innerHTML, extensions))).toEqual(DOC);
 	});
 
 	it('work in the editor', async () => {
