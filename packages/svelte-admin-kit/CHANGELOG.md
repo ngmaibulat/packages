@@ -5,6 +5,17 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.19.0
+
+### Added
+
+- `TabNav`: arrow buttons at the ends of a strip that does not fit, in both modes. Each one is there only
+  while tabs are hidden on its side. Nothing to pass: they are for a mouse only, so they have no name.
+
+### Changed
+
+- `TabNav`'s `class` lands on a new box around the strip, no longer on the strip itself.
+
 ## 0.18.0
 
 ### Changed (breaking)

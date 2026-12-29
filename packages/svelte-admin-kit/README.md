@@ -378,6 +378,7 @@ to `app`.
   automatic activation. The panels are yours: give each `id`, `role="tabpanel"` and
   `aria-labelledby` from `tabIds(idPrefix, key)`, with the strip's own `idPrefix`. The default
   `mode="links"` is unchanged and is still the right one when each tab is its own page.
+- A strip that does not fit gets arrow buttons at its ends (0.19.0), in both modes.
 - `DataTable`: a column with `sortable: true` gets a header button when the table has `onsort`;
   `sort: { key, dir }` puts `aria-sort` and an arrow on that column. The table never sorts rows
   itself. `header` (a snippet) replaces a column's label, for a select-all checkbox; such a
