@@ -5,6 +5,15 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.28.0
+
+### Added
+
+- `SelectionBar` (`./data`): the actions for the chosen rows, in the place of the search row, or at the bottom of a phone.
+- `SidePanel` (`./layout`): a panel beside the content, with a width that is changed at its edge; a drawer in a narrow window.
+- `Skeleton` and `Spinner` (`./feedback`).
+- Icon `sidePanel`.
+
 ## 0.27.0
 
 ### Added

@@ -478,6 +478,66 @@ and answers `true`, `false`, or a promise of one:
 
 `Dialog` has two sizes for a work area: `xl` (72rem) and `full` (84rem, with a fixed height). Below 40rem they fill the screen.
 
+### Chosen rows (0.28.0)
+
+```svelte
+<SelectionBar
+	count={chosen.size}
+	countLabel={(n) => `Chosen: ${n}`}
+	label="Actions with the chosen rows"
+	more={[{ key: 'archive', label: 'Archive' }]}
+	moreLabel="More"
+	onmore={run}
+	clearLabel="Clear the choice"
+	onclear={() => chosen.clear()}
+>
+	{#snippet idle()}<!-- search and filters -->{/snippet}
+	<Button size="sm" variant="primary" onclick={edit}>Edit</Button>
+</SelectionBar>
+```
+
+- Leave it mounted with `count={0}`: then the number is read by a screen reader when it changes.
+- `idle` keeps its height while the bar covers it, so the rows do not move. On a phone `idle` stays, and the bar is at the
+  bottom; the page gets the same space under its content.
+- `more` are buttons while there is room, and a menu otherwise. The `children` are never in the menu: one or two.
+- `--sak-selection-top` is where it sticks, below a header of your own.
+
+### A panel at the side (0.28.0)
+
+```svelte
+<div style="display: flex; gap: 1rem">
+	<SidePanel
+		bind:this={panel}
+		title="Folders"
+		bind:width
+		onresize={store}
+		bind:collapsed
+		bind:drawerOpen
+		drawerBelow="64rem"
+		hideLabel="Hide the folders"
+		closeLabel="Close"
+		resizeLabel="Width of the panel"
+	>
+		<Tree onchoose={() => (drawerOpen = false)} />
+	</SidePanel>
+	<main>…</main>
+</div>
+```
+
+- `panel.toggle()` shows or hides whichever form it has now: for your button and your shortcut.
+- The style decides at first whether the panel is drawn, so it is right before the script starts. Show your "Show folders"
+  button the same way: always below `drawerBelow`, and above it only while `collapsed`.
+- What opens a menu inside the panel must be inside it too: in a drawer the page behind is not reachable.
+- The edge is a `separator`: arrows change it by 16 px (48 with Shift), Home and End go to the limits, a double click gives
+  `defaultWidth`. `--sak-side-top` and `--sak-side-height` place it below a header.
+
+### Waiting (0.28.0)
+
+- **`Skeleton`**: the first load of a list or a chart. `kind` is `text`, `table`, `cards` or `chart`; `height`
+  is that of a row, a card or the chart. It appears after 300 ms.
+- **`Spinner`**: an action that runs. Without motion the ring is replaced by the words of `label`.
+- **A list that loads again** needs neither: keep the old rows, paler, and say that they are being refreshed.
+
 ### Panels tied to something (0.26.0)
 
 `FloatingPanel` is a panel of any content beside something that is not its own button: a word of a text, a mark of a chart,

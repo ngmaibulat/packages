@@ -23,3 +23,4 @@ export { default as Countdown } from './Countdown.svelte';
 export { formatCountdown } from './countdown';
 export { default as PersonRow, initials } from './PersonRow.svelte';
 export type { Person } from './PersonRow.svelte';
+export { default as SelectionBar } from './SelectionBar.svelte';
