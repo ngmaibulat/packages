@@ -39,7 +39,7 @@ deliberately still outside.
   of these draw: a label, an optional × (`onremove` + `removeLabel`, which is required with it),
   Badge's tones, and two sizes (`sm`, the entry chip; `md`, the bordered read-out chip).
 - **`./overlay`** — `Popover`, `Menu` and `ContextMenu` (see "Popovers and menus"), and
-  `Dialog`, `DialogBody`, `DialogPinned`, `DialogFooter`, `ConfirmDialog`, `Drawer`, over the native
+  `Dialog`, `DialogBody`, `DialogPinned`, `DialogFooter`, `ConfirmDialog`, `Drawer`, `FilePreview` (see "Showing files"), over the native
   `<dialog>` element (which already gives focus trapping, page inertness, Escape-to-close and
   top-layer stacking). `Drawer` takes `side="end"` and a `width` to be a record side sheet
   instead of the navigation drawer. The body and footer are separate components rather than snippets so a
@@ -380,6 +380,26 @@ what is chosen, because the boxes are hidden while it is closed.
 - `threshold: 0` for an edge, `scroll: false` where nothing may scroll at the sides, `picture: false` when the element
   itself moves, `cursor` for another cursor.
 - A press in a field does not drag, and the innermost `dragItem` takes the press.
+
+### Showing files (0.23.0)
+
+```svelte
+<FilePreview
+	items={[{ key: '1', name: 'plan.pdf', kind: 'pdf', src: '/files/1', downloadHref: '/files/1' }]}
+	bind:index
+	{loadPdf}
+	{labels}
+/>
+```
+
+- `index` opens and closes it: a number shows that file, `null` closes. ← and → change the file, except in the video
+  player and in a picture at its full size.
+- A picture is fitted to the window; a click shows its full size. A video stops when the window closes.
+- **The kit has no PDF library.** `loadPdf(src)` returns `ready` (a `PreviewPdf`: the number of pages, their sizes, and a
+  way to draw one on a canvas) and `close`, which must also work while the file loads. Pages are drawn when they come into
+  sight. Without `loadPdf` a PDF can only be downloaded.
+- A file of kind `other`, and one that does not open, shows its name, the reason and the download link. Check rights
+  where `src` is served.
 
 ### Boards and touch (0.24.0)
 

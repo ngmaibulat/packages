@@ -5,6 +5,8 @@ export { default as DialogBody } from './DialogBody.svelte';
 export { default as DialogFooter } from './DialogFooter.svelte';
 export { default as DialogPinned } from './DialogPinned.svelte';
 export { default as Drawer } from './Drawer.svelte';
+export { default as FilePreview } from './FilePreview.svelte';
+export type { FilePreviewItem, FilePreviewLabels, LoadPdf, PreviewPdf } from './filePreview';
 export { default as Menu } from './Menu.svelte';
 export type { MenuItem } from './menu';
 export { default as MultiSelectDialog } from './MultiSelectDialog.svelte';
