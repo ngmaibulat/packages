@@ -305,6 +305,13 @@
 	/* How tall the surface may grow before its body starts scrolling. */
 	--sak-dialog-max-height: 90dvh;
 
+	/* SelectionBar: its surface, and where it sticks below a header. */
+	--sak-selection-surface: #ffffff;
+	--sak-selection-top: 0.25rem;
+	/* SidePanel: where it sticks, and its height. */
+	--sak-side-top: 0.5rem;
+	--sak-side-height: calc(100dvh - 1rem);
+
 	/* ConfirmDialog's `alert` layout: the disc beside the question, per
 	   confirm tone. */
 	--sak-confirm-mark-bg: #eef2ff;
