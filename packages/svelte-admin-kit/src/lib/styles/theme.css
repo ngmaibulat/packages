@@ -297,6 +297,8 @@
 	--sak-dialog-width-sm: min(92vw, 28rem);
 	--sak-dialog-width-md: min(92vw, 36rem);
 	--sak-dialog-width-lg: min(92vw, 40rem);
+	--sak-dialog-width-xl: min(92vw, 72rem);
+	--sak-dialog-width-full: min(96vw, 84rem);
 	/* FilePreview: one size, whatever the file is. */
 	--sak-preview-width: min(96vw, 80rem);
 	--sak-preview-height: 92dvh;

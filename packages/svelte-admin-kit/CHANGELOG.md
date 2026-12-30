@@ -5,6 +5,19 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.25.0
+
+### Added
+
+- `onbeforeclose` on `Dialog`, `Drawer`, `Sheet` and `MultiSelectDialog`: asked before a person closes the window, for ✕ and
+  Escape alike. Until now nothing could stop ✕. See "Asking before a window closes" in the README.
+- `Dialog`: sizes `xl` and `full`, with the tokens `--sak-dialog-width-xl` and `--sak-dialog-width-full`.
+- Types `BeforeClose` and `DialogCloseReason`.
+
+### Fixed
+
+- `Dialog`: `oncancel` is no longer called when a file field inside the dialog sends its own `cancel`.
+
 ## 0.24.0
 
 ### Added

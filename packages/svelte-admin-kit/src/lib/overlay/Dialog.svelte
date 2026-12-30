@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Button from '../controls/Button.svelte';
+	import { closeGuard, type BeforeClose } from './closeGuard';
 	import './dialog.css';
 
 	// A native <dialog> with the title bar and close button every modal needs.
@@ -43,16 +44,23 @@
 		class: className = '',
 		onclose,
 		oncancel,
+		onbeforeclose,
 		children
 	}: {
 		dialog?: HTMLDialogElement;
 		/** Two-way open state, as an alternative to driving `dialog` yourself. */
 		open?: boolean;
 		title: string;
-		size?: 'sm' | 'md' | 'lg';
+		/** `xl` and `full` are for a work area in a window; on a phone they fill the screen. */
+		size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
 		class?: string;
 		onclose?: () => void;
 		oncancel?: (event: Event) => void;
+		/**
+		 * Asked before a person closes the window by ✕ or Escape. `false`, or a
+		 * promise of it, keeps it open. Closing by the program is never asked.
+		 */
+		onbeforeclose?: BeforeClose<'close' | 'escape'>;
 		children: Snippet;
 	} & (
 		| {
@@ -73,7 +81,14 @@
 		else if (!open && dialog.open) dialog.close();
 	});
 
+	const guard = closeGuard(
+		() => dialog,
+		() => ({ onbeforeclose: onbeforeclose as BeforeClose | undefined, oncancel })
+	);
+	$effect(guard.watch);
+
 	function handleClose() {
+		guard.closed();
 		if (open !== undefined) open = false;
 		onclose?.();
 	}
@@ -84,7 +99,7 @@
 	class="sak-dialog sak-dialog-{size} {className}"
 	aria-labelledby={titleId}
 	onclose={handleClose}
-	{oncancel}
+	oncancel={guard.oncancel}
 >
 	<div class="sak-dialog-head">
 		<h2 id={titleId} class="sak-dialog-title">{title}</h2>
@@ -94,7 +109,7 @@
 				size="sm"
 				shape="square"
 				ariaLabel={closeLabel}
-				onclick={() => dialog?.close()}
+				onclick={() => guard.request('close')}
 			>
 				✕
 			</Button>

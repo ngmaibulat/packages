@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../icon/Icon.svelte';
+	import { closeGuard, type BeforeClose } from './closeGuard';
 
 	// An edge-anchored panel, on the same bet Dialog makes and for the same
 	// reasons: a native <dialog> opened with showModal() brings focus trapping,
@@ -35,6 +36,7 @@
 		width = '20rem',
 		class: className = '',
 		onclose,
+		onbeforeclose,
 		children
 	}: {
 		open?: boolean;
@@ -48,6 +50,11 @@
 		width?: string;
 		class?: string;
 		onclose?: () => void;
+		/**
+		 * Asked before a person closes the window by ✕ or Escape, or by a press outside. `false`, or a
+		 * promise of it, keeps it open. Closing by the program is never asked.
+		 */
+		onbeforeclose?: BeforeClose;
 		children: Snippet;
 	} = $props();
 
@@ -59,15 +66,16 @@
 		else if (!open && el.open) el.close();
 	});
 
+	const guard = closeGuard(
+		() => el,
+		() => ({ onbeforeclose })
+	);
+	$effect(guard.watch);
+
 	function handleClose() {
+		guard.closed();
 		open = false;
 		onclose?.();
-	}
-
-	// Every way out goes through the element, so `close` fires once and
-	// `onclose` with it.
-	function close() {
-		el?.close();
 	}
 
 	// ::backdrop is not a child element, so a click on the scrim reports the
@@ -77,7 +85,7 @@
 	let pressedScrim = false;
 
 	function handleClick(event: MouseEvent) {
-		if (event.target === el && pressedScrim) close();
+		if (event.target === el && pressedScrim) guard.request('outside');
 		pressedScrim = false;
 	}
 </script>
@@ -86,6 +94,7 @@
 	bind:this={el}
 	class="sak-drawer sak-drawer-{side} {className}"
 	onclose={handleClose}
+	oncancel={guard.oncancel}
 	onpointerdown={(event) => (pressedScrim = event.target === el)}
 	onclick={handleClick}
 	aria-label={title}
@@ -93,7 +102,12 @@
 	<div class="sak-drawer-panel" style:width="min({width}, 84vw)">
 		<div class="sak-drawer-head">
 			{#if title}<h2>{title}</h2>{/if}
-			<button type="button" class="sak-drawer-x" aria-label={closeLabel} onclick={close}>
+			<button
+				type="button"
+				class="sak-drawer-x"
+				aria-label={closeLabel}
+				onclick={() => guard.request('close')}
+			>
 				<Icon name="close" size="1rem" />
 			</button>
 		</div>
