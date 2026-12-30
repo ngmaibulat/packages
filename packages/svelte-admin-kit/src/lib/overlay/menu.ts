@@ -8,8 +8,10 @@ export type MenuItem = {
 	icon?: Snippet;
 	tone?: 'default' | 'danger';
 	disabled?: boolean;
-	/** Shown under the label, and read with it: why the item is disabled. */
+	/** Shown under the label, and read with it. */
 	hint?: string;
+	/** Why the item cannot be used now. Disables it, and is shown in place of `hint`. */
+	disabledReason?: string;
 	/** Set (true or false) on items that are choices: the current view, the current sort. */
 	checked?: boolean;
 	/** A line above this item. */

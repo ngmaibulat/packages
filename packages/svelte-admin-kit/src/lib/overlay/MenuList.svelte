@@ -82,8 +82,12 @@
 		}
 	}
 
+	const isOff = (item: MenuItem) => Boolean(item.disabled || item.disabledReason);
+
+	const hintOf = (item: MenuItem) => item.disabledReason || item.hint;
+
 	function choose(event: MouseEvent, item: MenuItem) {
-		if (item.disabled) event.preventDefault();
+		if (isOff(item)) event.preventDefault();
 		else onchoose(item);
 	}
 
@@ -99,17 +103,17 @@
 	<svelte:element
 		this={item.href !== undefined ? 'a' : 'button'}
 		type={item.href !== undefined ? undefined : 'button'}
-		href={item.disabled ? undefined : item.href}
+		href={isOff(item) ? undefined : item.href}
 		role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
 		tabindex={-1}
 		aria-checked={item.checked}
-		aria-disabled={item.disabled ? 'true' : undefined}
-		aria-describedby={item.hint ? `${id}-${item.key}-hint` : undefined}
+		aria-disabled={isOff(item) ? 'true' : undefined}
+		aria-describedby={hintOf(item) ? `${id}-${item.key}-hint` : undefined}
 		class={[
 			'sak-menu-item',
 			item.tone === 'danger' && 'sak-menu-item-danger',
 			item.checked && 'sak-menu-item-checked',
-			item.disabled && 'sak-menu-item-disabled'
+			isOff(item) && 'sak-menu-item-disabled'
 		]}
 		onclick={(event: MouseEvent) => choose(event, item)}
 		{onpointermove}
@@ -125,8 +129,8 @@
 		{/if}
 		<span class="sak-menu-text">
 			<span class="sak-menu-label">{item.label}</span>
-			{#if item.hint}
-				<span class="sak-menu-hint" id="{id}-{item.key}-hint">{item.hint}</span>
+			{#if hintOf(item)}
+				<span class="sak-menu-hint" id="{id}-{item.key}-hint">{hintOf(item)}</span>
 			{/if}
 		</span>
 		{#if item.icon && item.checked}

@@ -34,6 +34,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import ReasonTip from '../overlay/ReasonTip.svelte';
 
 	// The kit's single button. Everything that used to be a hand-written class
 	// string lives here as a (variant, appearance, size) triple.
@@ -66,6 +67,7 @@
 		shape,
 		loading = false,
 		disabled = false,
+		disabledReason,
 		iconOnly = false,
 		type = 'button',
 		href,
@@ -114,7 +116,14 @@
 		/** Square or round icon button. `iconOnly` is the older spelling of `square`. */
 		shape?: ButtonShape;
 		loading?: boolean;
+		/** For a short state such as "saving". Where the person can do something about it, say why. */
 		disabled?: boolean;
+		/**
+		 * Why the button cannot be used now, as what to do about it. With a text the button keeps
+		 * the focus, shows and speaks the reason, runs nothing and never sends a form. An empty
+		 * text is no reason.
+		 */
+		disabledReason?: string;
 		/** @deprecated Use `shape="square"`. */
 		iconOnly?: boolean;
 		type?: 'button' | 'submit' | 'reset';
@@ -136,6 +145,15 @@
 	// same request twice, which several of the converted call sites guarded
 	// against individually with their own `busy` checks.
 	const isDisabled = $derived(disabled || loading);
+	const reason = $derived(loading ? '' : (disabledReason ?? ''));
+	let el = $state<HTMLButtonElement>();
+
+	function onpress(event: MouseEvent) {
+		if (!reason) return onclick?.(event);
+		// Also what Enter in a field of the form comes to: the form is not sent.
+		event.preventDefault();
+		event.stopPropagation();
+	}
 
 	// `ghost`/`link` get NO fill class at all, rather than a defaulted one: the
 	// fill rules also carry the disabled treatment, and a box-less button flattened
@@ -151,7 +169,7 @@
 	// in the markup.
 </script>
 
-{#if href}
+{#if href && !reason}
 	<!-- A disabled link has no href: that is what takes it out of the Tab order and
 	     stops Enter and the click, where aria-disabled only says so. -->
 	<a
@@ -184,11 +202,13 @@
 	</a>
 {:else}
 	<button
+		bind:this={el}
 		{type}
 		{form}
 		{title}
-		{onclick}
-		disabled={isDisabled}
+		onclick={onclick || reason ? onpress : undefined}
+		disabled={isDisabled && !reason}
+		aria-disabled={reason ? 'true' : undefined}
 		aria-label={ariaLabel}
 		aria-pressed={ariaPressed}
 		aria-busy={loading ? 'true' : undefined}
@@ -203,7 +223,8 @@
 			variant === 'link' && underline === 'always' && 'sak-btn-underline',
 			block && 'sak-btn-block',
 			iconShape === 'square' && 'sak-btn-square',
-			iconShape === 'circle' && 'sak-btn-circle'
+			iconShape === 'circle' && 'sak-btn-circle',
+			reason && 'sak-btn-disabled sak-btn-reason'
 		]}
 		{...rest}
 	>
@@ -213,7 +234,11 @@
 			</svg>
 		{/if}
 		{@render children?.()}
-	</button>
+	</button><!-- no space: it would be a gap between two buttons in a line
+	-->{#if reason}<ReasonTip
+			anchor={el}
+			text={reason}
+		/>{/if}
 {/if}
 
 <style>
@@ -270,6 +295,11 @@
 	.sak-btn-disabled {
 		cursor: not-allowed;
 		pointer-events: none;
+	}
+
+	/* It takes the pointer: that is how the reason is shown. */
+	.sak-btn-reason {
+		pointer-events: auto;
 	}
 
 	/* Press feedback. Without it a button is indistinguishable from a label on a
