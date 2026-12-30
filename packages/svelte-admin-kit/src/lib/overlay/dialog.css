@@ -68,6 +68,30 @@
 	width: var(--sak-dialog-width-lg, min(92vw, 40rem));
 }
 
+.sak-dialog-xl {
+	width: var(--sak-dialog-width-xl, min(92vw, 72rem));
+}
+
+/* A fixed height: the content of a work area changes, and the window must not
+   jump with it. */
+.sak-dialog-full {
+	width: var(--sak-dialog-width-full, min(96vw, 84rem));
+	height: var(--sak-dialog-max-height, 90dvh);
+}
+
+@media (max-width: 39.99rem) {
+	/* `max-width` too: the browser's own limit leaves a strip at both sides. */
+	.sak-dialog-xl,
+	.sak-dialog-full {
+		width: 100%;
+		max-width: 100%;
+		height: 100dvh;
+		max-height: 100dvh;
+		border: 0;
+		border-radius: 0;
+	}
+}
+
 .sak-dialog::backdrop {
 	background: var(--sak-dialog-backdrop, rgb(15 23 42 / 0.5));
 	backdrop-filter: blur(2px);

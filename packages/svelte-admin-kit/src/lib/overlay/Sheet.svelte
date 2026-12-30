@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../icon/Icon.svelte';
+	import { closeGuard, type BeforeClose } from './closeGuard';
 
 	// A panel from the bottom edge, for a short task on a phone. The same bet as
 	// Drawer: a native <dialog> gives the focus trap, the inert page, Escape and
@@ -13,6 +14,7 @@
 		closeLabel,
 		class: className = '',
 		onclose,
+		onbeforeclose,
 		footer,
 		children
 	}: {
@@ -22,6 +24,11 @@
 		closeLabel: string;
 		class?: string;
 		onclose?: () => void;
+		/**
+		 * Asked before a person closes the window by ✕ or Escape, or by a press outside. `false`, or a
+		 * promise of it, keeps it open. Closing by the program is never asked.
+		 */
+		onbeforeclose?: BeforeClose;
 		/** Stays in view under content that scrolls: the main action. */
 		footer?: Snippet;
 		children: Snippet;
@@ -36,6 +43,12 @@
 		else if (!open && el.open) el.close();
 	});
 
+	const guard = closeGuard(
+		() => el,
+		() => ({ onbeforeclose })
+	);
+	$effect(guard.watch);
+
 	// A press that began inside, such as selecting text, does not close.
 	let pressedScrim = false;
 </script>
@@ -44,20 +57,22 @@
 	bind:this={el}
 	class={['sak-sheet', className]}
 	aria-labelledby="{uid}-title"
+	oncancel={guard.oncancel}
 	onclose={() => {
+		guard.closed();
 		open = false;
 		onclose?.();
 	}}
 	onpointerdown={(event) => (pressedScrim = event.target === el)}
 	onclick={(event) => {
-		if (event.target === el && pressedScrim) el?.close();
+		if (event.target === el && pressedScrim) guard.request('outside');
 		pressedScrim = false;
 	}}
 >
 	<div class="sak-sheet-panel">
 		<div class="sak-sheet-head">
 			<h2 id="{uid}-title">{title}</h2>
-			<button type="button" aria-label={closeLabel} onclick={() => el?.close()}>
+			<button type="button" aria-label={closeLabel} onclick={() => guard.request('close')}>
 				<Icon name="close" size="1.125rem" />
 			</button>
 		</div>

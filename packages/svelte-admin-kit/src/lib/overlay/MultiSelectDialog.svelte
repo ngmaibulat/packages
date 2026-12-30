@@ -5,6 +5,7 @@
 	import DialogFooter from './DialogFooter.svelte';
 	import Button from '../controls/Button.svelte';
 	import TextInput from '../controls/TextInput.svelte';
+	import type { BeforeClose } from './closeGuard';
 	import Checkbox from '../controls/Checkbox.svelte';
 	import {
 		addAll,
@@ -51,7 +52,8 @@
 		selectedItem: selectedSnippet,
 		note,
 		onapply,
-		oncancel
+		oncancel,
+		onbeforeclose
 	}: {
 		open?: boolean;
 		items: MultiSelectItem[];
@@ -84,6 +86,11 @@
 		note?: Snippet;
 		onapply: (ids: string[]) => void;
 		oncancel?: () => void;
+		/**
+		 * Asked before ✕, Escape or Cancel throws a changed choice away. Not asked
+		 * when the choice is the same as at the start.
+		 */
+		onbeforeclose?: BeforeClose<'close' | 'escape'>;
 	} = $props();
 
 	let draft = $state<string[]>([]);
@@ -114,8 +121,23 @@
 		open = false;
 	}
 
-	function cancel() {
-		open = false;
+	const changed = $derived(
+		draft.length !== selected.length || selected.some((id) => !draftSet.has(id))
+	);
+	const mayClose = (reason: 'close' | 'escape') =>
+		changed && onbeforeclose ? onbeforeclose(reason) : true;
+
+	let asking = false;
+	async function cancel() {
+		if (asking) return;
+		asking = true;
+		try {
+			if (await mayClose('close')) open = false;
+		} catch {
+			// As for ✕: no answer is not a yes.
+		} finally {
+			asking = false;
+		}
 	}
 
 	function onclose() {
@@ -124,7 +146,14 @@
 	}
 </script>
 
-<Dialog bind:open {title} {closeLabel} size="lg" {onclose}>
+<Dialog
+	bind:open
+	{title}
+	{closeLabel}
+	size="lg"
+	{onclose}
+	onbeforeclose={onbeforeclose && mayClose}
+>
 	<DialogBody>
 		<div class="sak-ms-tabs" role="tablist">
 			<button

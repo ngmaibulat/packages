@@ -1,3 +1,4 @@
+export type { BeforeClose, DialogCloseReason } from './closeGuard';
 export { default as ConfirmDialog } from './ConfirmDialog.svelte';
 export { default as ContextMenu } from './ContextMenu.svelte';
 export { default as Dialog } from './Dialog.svelte';

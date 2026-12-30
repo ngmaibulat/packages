@@ -431,6 +431,25 @@ what is chosen, because the boxes are hidden while it is closed.
 - **`PersonRow`**: put everything a colour or a `mark` says into `title` too.
 - **`Countdown`**: `until` is a moment, not a length. Give `offset` when the moment comes from a server.
 
+### Asking before a window closes (0.25.0)
+
+`Dialog`, `Drawer`, `Sheet` and `MultiSelectDialog` take `onbeforeclose`. It is asked when a **person** closes the window
+and answers `true`, `false`, or a promise of one:
+
+```svelte
+<Dialog bind:open title="Row" closeLabel="Close" onbeforeclose={() => !changed || askToDiscard()}>
+	…
+</Dialog>
+```
+
+- The reason is `'close'` (✕) or `'escape'` (also the "back" gesture of a phone); `Drawer` and `Sheet` add `'outside'`.
+- One question at a time. A promise that is rejected keeps the window open.
+- `open = false` and `dialog.close()` are never asked: that is your own decision, for example after saving. So a "Cancel"
+  button of your own has to ask by itself. The one of `MultiSelectDialog` does.
+- `oncancel` works as before. With both, `onbeforeclose` is first, and `oncancel` hears only of an Escape that was agreed to.
+
+`Dialog` has two sizes for a work area: `xl` (72rem) and `full` (84rem, with a fixed height). Below 40rem they fill the screen.
+
 ### The auth layer
 
 `Stepper` and `PasswordPolicy` take `variant="auth"`, which switches them onto the
