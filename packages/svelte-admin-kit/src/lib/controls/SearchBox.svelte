@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '../styles/touch.css';
 	import Icon from '../icon/Icon.svelte';
 
 	// The field over a list that is searched as one types. Internal: not exported.

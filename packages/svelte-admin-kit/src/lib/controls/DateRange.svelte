@@ -2,6 +2,7 @@
 	import Button from './Button.svelte';
 	import { rangeState, type DateRangePreset } from './dateRange';
 	import './inputSurface.css';
+	import '../styles/touch.css';
 
 	// Two date fields that answer one question. Each side may be empty. Values are
 	// `YYYY-MM-DD`, without a time and a zone: whoever knows the zone works out `presets`.

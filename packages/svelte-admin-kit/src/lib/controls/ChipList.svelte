@@ -3,6 +3,7 @@
 	import Button from './Button.svelte';
 	import Chip from '../data/Chip.svelte';
 	import './inputSurface.css';
+	import '../styles/touch.css';
 
 	// Multi-value entry as removable chips.
 	//

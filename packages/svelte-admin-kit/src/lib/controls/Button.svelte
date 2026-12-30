@@ -33,6 +33,7 @@
 </script>
 
 <script lang="ts">
+	import '../styles/touch.css';
 	import type { Snippet } from 'svelte';
 	import ReasonTip from '../overlay/ReasonTip.svelte';
 

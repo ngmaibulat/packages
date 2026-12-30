@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import Field from './Field.svelte';
 	import './inputSurface.css';
+	import '../styles/touch.css';
 
 	// A labelled select. Options arrive either as an `options` array (the
 	// tidier form) or as a `children` snippet of raw <option>s — the app has

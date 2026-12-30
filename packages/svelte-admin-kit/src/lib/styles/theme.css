@@ -57,6 +57,9 @@
 	--sak-height-md: 2.375rem;
 	--sak-height-lg: 2.75rem;
 
+	/* Smallest height of a control under a finger (`touch.css`). 0px switches it off. */
+	--sak-touch-size: 44px;
+
 	--sak-gap: 0.5rem;
 
 	/* Weight and headings. */

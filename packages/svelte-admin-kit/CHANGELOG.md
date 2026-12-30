@@ -5,6 +5,15 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.30.0
+
+### Added
+
+- Sizes for a finger (`pointer: coarse`): buttons, fields, button groups and tabs are at least `--sak-touch-size` high
+  (44px), text in fields is 16px so that an iPhone does not zoom the page, small buttons and checkboxes have a larger
+  area to press. Not in a table and not in a `Toolbar`. `--sak-touch-size: 0px` switches it off, for the page or a part of it.
+  With a mouse nothing changes, however narrow the window is.
+
 ## 0.29.1
 
 - `Combobox`: a caller with one value gets the types of `onchange` again without naming them. Since 0.27.0 its
