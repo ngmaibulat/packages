@@ -158,6 +158,12 @@
 		min-width: 0;
 	}
 
+	/* A checkbox stands in the middle of the fields beside it, not at their foot. */
+	.sak-fbar-quick > :global(.sak-check-row) {
+		align-content: center;
+		min-height: var(--sak-height-md, 2.375rem);
+	}
+
 	.sak-fbar-actions {
 		display: flex;
 		gap: var(--sak-gap, 0.5rem);
@@ -226,8 +232,9 @@
 			display: none;
 		}
 
+		/* Wide enough to read what was typed: a button that has no room goes to the next line. */
 		.sak-fbar-search {
-			flex: 1 1 0;
+			flex: 1 1 10rem;
 		}
 
 		.sak-fbar-more {
