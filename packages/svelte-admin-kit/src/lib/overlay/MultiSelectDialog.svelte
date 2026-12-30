@@ -6,11 +6,12 @@
 	import Button from '../controls/Button.svelte';
 	import TextInput from '../controls/TextInput.svelte';
 	import type { BeforeClose } from './closeGuard';
+	import { serverSearch, type SearchItems } from './serverSearch.svelte';
 	import Checkbox from '../controls/Checkbox.svelte';
 	import {
 		addAll,
 		defaultFilter,
-		selectedItems,
+		selectedItems as inOrder,
 		toggleId,
 		visibleResults,
 		type MultiSelectFilter,
@@ -31,6 +32,11 @@
 	let {
 		open = $bindable(false),
 		items,
+		search,
+		selectedItems = [],
+		loadingLabel,
+		errorLabel,
+		retryLabel,
 		selected,
 		filter = defaultFilter,
 		cap = 100,
@@ -56,7 +62,6 @@
 		onbeforeclose
 	}: {
 		open?: boolean;
-		items: MultiSelectItem[];
 		/** The caller's selection; read when the dialog opens. */
 		selected: string[];
 		filter?: MultiSelectFilter;
@@ -71,7 +76,7 @@
 		emptySelected: string;
 		/** Receives how many matches were not drawn. */
 		moreResults: (hidden: number) => string;
-		/** Shown only when given. */
+		/** Shown only when given, and never with `search`: it would choose only the rows on the screen. */
 		selectAllLabel?: string;
 		clearLabel?: string;
 		removeLabel: (label: string) => string;
@@ -91,7 +96,26 @@
 		 * when the choice is the same as at the start.
 		 */
 		onbeforeclose?: BeforeClose<'close' | 'escape'>;
-	} = $props();
+	} & (
+		| {
+				items: MultiSelectItem[];
+				search?: undefined;
+				selectedItems?: undefined;
+				loadingLabel?: undefined;
+				errorLabel?: undefined;
+				retryLabel?: undefined;
+		  }
+		| {
+				/** Finds the items on a server. Called on opening and 250 ms after typing; it must throw when it fails. */
+				search: SearchItems;
+				/** The items of `selected`, for their names: they may match no search. */
+				selectedItems: readonly MultiSelectItem[];
+				loadingLabel: string;
+				errorLabel: string;
+				retryLabel: string;
+				items?: undefined;
+		  }
+	) = $props();
 
 	let draft = $state<string[]>([]);
 	let query = $state('');
@@ -110,8 +134,21 @@
 		wasOpen = open;
 	});
 
-	const results = $derived(visibleResults(items, query, filter, cap));
-	const chosen = $derived(selectedItems(items, draft));
+	const remote = serverSearch(() => ({ search, active: open, query }));
+	/** Chosen here, with the names from a search that is gone. */
+	let picked = $state.raw<MultiSelectItem[]>([]);
+	const results = $derived(
+		items
+			? visibleResults(items, query, filter, cap)
+			: visibleResults(remote.found, query, () => true, cap)
+	);
+	const chosen = $derived(inOrder(items ?? [...selectedItems, ...picked, ...remote.found], draft));
+	const waiting = $derived(search && remote.status !== 'ready' ? remote.status : null);
+
+	function toggle(item: MultiSelectItem) {
+		draft = toggleId(draft, item);
+		picked = [...picked.filter((one) => one.id !== item.id), item];
+	}
 	const draftSet = $derived(new Set(draft));
 	const uid = $props.id();
 
@@ -192,24 +229,32 @@
 					autocomplete="off"
 				/>
 				{@render note?.()}
-				{#if selectAllLabel && results.shown.length > 0}
+				{#if selectAllLabel && !search && results.shown.length > 0}
 					<div class="sak-ms-actions">
 						<Button variant="link" size="xs" onclick={() => (draft = addAll(draft, results.shown))}>
 							{selectAllLabel}
 						</Button>
 					</div>
 				{/if}
-				{#if results.shown.length === 0}
-					<p class="sak-ms-empty">{emptyResults}</p>
+				{#if waiting === 'failed'}
+					<p class="sak-ms-empty" role="status">
+						{errorLabel}
+						<Button variant="link" size="sm" onclick={remote.retry}>{retryLabel}</Button>
+					</p>
+				{:else if results.shown.length === 0}
+					<p class="sak-ms-empty" role="status">{waiting ? loadingLabel : emptyResults}</p>
 				{:else}
-					<ul class="sak-ms-list">
+					<ul
+						class={['sak-ms-list', waiting && 'sak-ms-stale']}
+						aria-busy={waiting ? 'true' : undefined}
+					>
 						{#each results.shown as it (it.id)}
 							<li>
 								<label class={['sak-ms-row', it.disabled && 'sak-ms-row-disabled']}>
 									<Checkbox
 										checked={draftSet.has(it.id)}
 										disabled={it.disabled}
-										onchange={() => (draft = toggleId(draft, it))}
+										onchange={() => toggle(it)}
 									/>
 									<span class="sak-ms-row-body">
 										{#if itemSnippet}
@@ -341,6 +386,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.125rem;
+	}
+	.sak-ms-stale {
+		opacity: 0.6;
 	}
 	.sak-ms-row {
 		display: flex;

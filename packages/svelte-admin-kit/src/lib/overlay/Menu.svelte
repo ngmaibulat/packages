@@ -21,6 +21,7 @@
 		size = 'md',
 		shape,
 		disabled = false,
+		disabledReason,
 		class: className = '',
 		...rest
 	}: {
@@ -36,6 +37,8 @@
 		size?: ButtonSize;
 		shape?: ButtonShape;
 		disabled?: boolean;
+		/** Why the menu cannot be opened now: see Button. */
+		disabledReason?: string;
 		/** Lands on the button, as does any other attribute. */
 		class?: string;
 		[key: string]: unknown;
@@ -61,7 +64,13 @@
 	}
 
 	function onkeydown(event: KeyboardEvent) {
-		if (open || disabled || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
+		if (
+			open ||
+			disabled ||
+			disabledReason ||
+			(event.key !== 'ArrowDown' && event.key !== 'ArrowUp')
+		)
+			return;
 		event.preventDefault();
 		show(event.key === 'ArrowUp' ? 'last' : 'first');
 	}
@@ -81,6 +90,7 @@
 		{size}
 		{shape}
 		{disabled}
+		{disabledReason}
 		class={className}
 		ariaLabel={trigger ? label : undefined}
 		title={trigger ? label : undefined}
