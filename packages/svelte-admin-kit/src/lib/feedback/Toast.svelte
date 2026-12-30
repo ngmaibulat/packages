@@ -265,10 +265,6 @@
 			flex-basis: calc(100% - 4.5rem);
 		}
 
-		.sak-toast-two .sak-toast-text:not(:has(~ .sak-toast-x)) {
-			margin-inline-end: 0.5rem;
-		}
-
 		.sak-toast-two .sak-toast-x {
 			position: absolute;
 			inset-block-start: 0.375rem;

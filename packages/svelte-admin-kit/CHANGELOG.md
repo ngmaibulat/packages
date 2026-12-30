@@ -5,6 +5,14 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.23.0
+
+### Added
+
+- `FilePreview` in `./overlay`: a window for pictures, PDF and video with arrows to the other files of the list. The app
+  gives the PDF library through `loadPdf`. See "Showing files" in the README.
+- Tokens `--sak-preview-width` and `--sak-preview-height`.
+
 ## 0.22.0
 
 ### Added
