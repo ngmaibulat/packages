@@ -452,6 +452,10 @@ what is chosen, because the boxes are hidden while it is closed.
   A disabled tool keeps its place and can take the focus. `keyboard` in `onselect` says that there is no pointer position.
 - **`TilePalette`**: draw the picture in the `tile` snippet; the name comes from `label`. `keywords` are searched and
   not shown. Set `repeats` on a group of recently used items, or a search finds them twice.
+- **`ColorPicker`**: colours are CSS values, so `var(--mine)` follows the theme. Arrows only move; Enter or a click calls
+  `onselect`. With `clearLabel` there is a choice without a colour, reported as `''`.
+- **`Switch`** works **at once**; a `Checkbox` waits for "Save". `onchange` may return a promise: the switch is busy until it
+  ends, and goes back when it is rejected or gives `false`. Say why beside it. `disabledReason` keeps the focus.
 - **`EntryList`** only reports: change `entries` in answer. Return `false` from `onadd` to keep a refused text in the field.
 - **`Gallery`**: cards are radios. What is chosen stays chosen when a search hides it. `picture` stands on white in both themes.
 - **`Sheet`** is for a short task on a phone; `Drawer` is the panel at a side. Put the main action in `footer`.

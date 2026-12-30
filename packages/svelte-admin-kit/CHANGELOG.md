@@ -5,6 +5,13 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.31.0
+
+### Added
+
+- `ColorPicker` (`./controls`): one of a few fixed colours, given with their names. Type `ColorOption`.
+- `Switch` (`./controls`): on or off at once; busy while the change is saved, and back again when that fails.
+
 ## 0.30.2
 
 - With a finger, a `ButtonGroup` of size `xs` is 44 px high like the other sizes: it cuts off what leaves it, so the area that
