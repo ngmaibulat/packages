@@ -13,3 +13,6 @@ export { default as MultiSelectDialog } from './MultiSelectDialog.svelte';
 export { defaultFilter as multiSelectDefaultFilter } from './multiSelect';
 export type { MultiSelectFilter, MultiSelectItem } from './multiSelect';
 export { default as Popover } from './Popover.svelte';
+export { default as Sheet } from './Sheet.svelte';
+export { longPress } from './longPress';
+export type { LongPressOptions } from './longPress';

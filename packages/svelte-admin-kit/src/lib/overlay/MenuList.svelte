@@ -188,6 +188,14 @@
 		cursor: pointer;
 	}
 
+	/* A finger needs more room than a mouse. */
+	@media (pointer: coarse) {
+		.sak-menu-item {
+			align-items: center;
+			min-height: var(--sak-height-lg, 2.75rem);
+		}
+	}
+
 	.sak-menu-item:focus {
 		background: var(--sak-surface-strong, #f1f5f9);
 		/* Invisible, except in forced colours, where the background is dropped. */

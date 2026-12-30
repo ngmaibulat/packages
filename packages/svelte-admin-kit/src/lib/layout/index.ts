@@ -2,3 +2,5 @@ export { default as PageHeader } from './PageHeader.svelte';
 export { default as Stepper } from './Stepper.svelte';
 export type { StepperStep } from './Stepper.svelte';
 export { default as Disclosure } from './Disclosure.svelte';
+export { default as Gallery } from './Gallery.svelte';
+export type { GalleryCategory, GalleryItem } from './Gallery.svelte';

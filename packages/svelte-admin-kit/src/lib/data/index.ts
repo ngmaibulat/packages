@@ -19,3 +19,7 @@ export type { FilterChip } from './FilterChips.svelte';
 export { default as Pagination } from './Pagination.svelte';
 export { pageRange } from './pagination';
 export type { PageRange } from './pagination';
+export { default as Countdown } from './Countdown.svelte';
+export { formatCountdown } from './countdown';
+export { default as PersonRow, initials } from './PersonRow.svelte';
+export type { Person } from './PersonRow.svelte';
