@@ -5,6 +5,11 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.30.1
+
+- `FilterBar`: on a phone the search keeps at least 10rem, and `actions` go to the next line. A checkbox in `quick` stands in
+  the middle of the fields beside it.
+
 ## 0.30.0
 
 ### Added
