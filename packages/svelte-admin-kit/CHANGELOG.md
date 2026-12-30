@@ -5,6 +5,11 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.29.1
+
+- `Combobox`: a caller with one value gets the types of `onchange` again without naming them. Since 0.27.0 its
+  parameters were implicitly `any`, which is an error under `strict`. The component is now generic over `multiple`.
+
 ## 0.29.0
 
 ### Added
