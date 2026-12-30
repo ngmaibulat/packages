@@ -5,6 +5,20 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.27.0
+
+### Added
+
+- `Combobox` with `multiple`: several values as chips in the field. Without it nothing changes. New props for it:
+  `selectedItems`, `max`, `maxNote`, `removeLabel` and `retryLabel`.
+- `MultiSelectDialog` with `search`: the items come from a server.
+- `disabledReason` is a named prop of `Menu` and `Popover`. Type `ComboboxChosen`. Icon `lock`.
+
+### Fixed
+
+- `Menu` with a `disabledReason` no longer opens with the arrow keys.
+- `Button` with a `disabledReason` does not show its `title` over the reason.
+
 ## 0.26.0
 
 ### Added

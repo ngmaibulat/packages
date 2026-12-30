@@ -205,7 +205,7 @@
 		bind:this={el}
 		{type}
 		{form}
-		{title}
+		title={reason ? undefined : title}
 		onclick={onclick || reason ? onpress : undefined}
 		disabled={isDisabled && !reason}
 		aria-disabled={reason ? 'true' : undefined}

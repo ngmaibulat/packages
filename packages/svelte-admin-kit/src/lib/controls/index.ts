@@ -10,6 +10,7 @@ export { default as ColumnListEditor, toColumnDrafts } from './ColumnListEditor.
 export type { ColumnDraft } from './ColumnListEditor.svelte';
 export { default as Combobox } from './Combobox.svelte';
 export type { ComboboxFilter, ComboboxItem } from './combobox';
+export type { ComboboxChosen } from './comboboxTypes';
 export { default as Field } from './Field.svelte';
 export { default as FileDropzone, formatBytes, fileMatchesAccept } from './FileDropzone.svelte';
 export { default as ReorderControls } from './ReorderControls.svelte';

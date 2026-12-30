@@ -22,6 +22,7 @@
 		size = 'md',
 		shape,
 		disabled = false,
+		disabledReason,
 		align = 'start',
 		width = '16rem',
 		class: className = '',
@@ -40,6 +41,8 @@
 		size?: ButtonSize;
 		shape?: ButtonShape;
 		disabled?: boolean;
+		/** Why the panel cannot be opened now: see Button. */
+		disabledReason?: string;
 		align?: 'start' | 'end';
 		/** Any CSS length. Never wider than the screen. */
 		width?: string;
@@ -85,6 +88,7 @@
 		{size}
 		{shape}
 		{disabled}
+		{disabledReason}
 		class={className}
 		ariaLabel={name}
 		title={name}

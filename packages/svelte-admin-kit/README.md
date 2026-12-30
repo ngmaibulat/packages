@@ -282,7 +282,8 @@ with a list of actions, and choosing one closes it. `ContextMenu` is that list a
 ### Choosing from a long list (0.16.0)
 
 `Combobox` chooses one item: a field like `Select`, whose panel has a search box. `Select` stays the
-right control for a short list, and `MultiSelectDialog` for several items.
+right control for a short list, and `MultiSelectDialog` for
+many items at once.
 
 ```svelte
 <Combobox
@@ -308,6 +309,33 @@ right control for a short list, and `MultiSelectDialog` for several items.
   what a row and the button show.
 - An empty `required` field shows the browser's own message as its `error`.
 - `variant="bare"` draws only the layout and the arrow; `class` then supplies the look of the button.
+
+**Several values (0.27.0):** with `multiple`, `value` is an array of ids, shown as chips with the search box after them.
+
+```svelte
+<Combobox
+	multiple
+	label="Machines"
+	bind:value={ids}
+	selectedItems={chosen}
+	search={findMachines}
+	removeLabel={(name) => `Remove ${name}`}
+	searchLabel="Search"
+	emptyLabel="No matches"
+	loadingLabel="Searching…"
+	errorLabel="The search failed"
+	retryLabel="Repeat"
+/>
+```
+
+- The list stays open while choosing. A chosen row keeps its place and has a check mark; choosing it again removes it.
+- Backspace in the empty search box goes to the last chip and the next one removes it. The arrows move between chips.
+- `selectedItems` names ids that are not among the present results. With `locked` such a chip has no ✕: say why in `help`.
+- `max` ends the choice and `maxNote` says so. With `name` the form gets one field for each value.
+- A search that fails never removes what was chosen.
+
+`MultiSelectDialog` takes `search` too, with `selectedItems`, `loadingLabel`, `errorLabel` and `retryLabel`. "Select all" is not
+shown then, because it would choose only the rows on the screen.
 
 `CheckboxDropdown` folds a `CheckboxGroup` behind a button. `summary` is the button's text and must say
 what is chosen, because the boxes are hidden while it is closed.
