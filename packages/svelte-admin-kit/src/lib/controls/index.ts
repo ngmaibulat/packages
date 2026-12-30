@@ -30,3 +30,5 @@ export { default as TilePalette } from './TilePalette.svelte';
 export type { PaletteGroup, PaletteItem } from './palette';
 export { default as Toolbar } from './Toolbar.svelte';
 export type { ToolbarItem } from './Toolbar.svelte';
+export { default as DateRange } from './DateRange.svelte';
+export type { DateRangePreset } from './dateRange';

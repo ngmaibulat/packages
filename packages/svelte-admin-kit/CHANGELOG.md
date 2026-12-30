@@ -5,6 +5,14 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.29.0
+
+### Added
+
+- `FilterBar` (`./layout`): the search, the filters and what is active, over a list. On a phone the filters are in a `Sheet`.
+- `DateRange` (`./controls`): two date fields with one name. Type `DateRangePreset`.
+- Icon `filter`.
+
 ## 0.28.0
 
 ### Added

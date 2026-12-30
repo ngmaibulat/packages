@@ -478,6 +478,32 @@ and answers `true`, `false`, or a promise of one:
 
 `Dialog` has two sizes for a work area: `xl` (72rem) and `full` (84rem, with a fixed height). Below 40rem they fill the screen.
 
+### Filters over a list (0.29.0)
+
+```svelte
+<FilterBar {count} {chips} onremove={clearOne} onreset={clearAll} result="4 of 26" {labels}>
+	{#snippet search()}<TextInput type="search" label="Name" bind:value={text} />{/snippet}
+	{#snippet quick()}<Select label="Status" … />{/snippet}
+	<Select label="Component" … />
+	<DateRange
+		label="Created"
+		{from}
+		{to}
+		onchange={setDates}
+		fromLabel="from"
+		toLabel="to"
+		orderError="…"
+	/>
+</FilterBar>
+```
+
+- It arranges and nothing else: the values and the address of the page are yours. A field works at once; "Show 4" only closes
+  the sheet.
+- Give `quick` one to three fields that nearly everybody uses. Without `children` the button is drawn on a phone only.
+- The fields are in the page once, and stay there while they are folded away, so a form that is sent has them all.
+- `DateRange` has days, `YYYY-MM-DD`, without a zone. It does not call `onchange` while the end is before the start, or while
+  a year is still being typed. Work out `presets` in the reader's own time zone.
+
 ### Chosen rows (0.28.0)
 
 ```svelte
