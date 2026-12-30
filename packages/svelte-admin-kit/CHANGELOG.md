@@ -5,6 +5,14 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.22.0
+
+### Added
+
+- `dragItem` in the new `./drag`: an attachment that moves something with the pointer. It tells a click from a drag,
+  scrolls at the edges, and Escape cancels it. See "Dragging" in the README.
+- `Toast`: `secondaryLabel` and `onsecondary`, a second action. A toast with one action looks as before.
+
 ## 0.21.1
 
 ### Fixed

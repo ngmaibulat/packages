@@ -1,7 +1,7 @@
 <script module lang="ts">
 	export type ToastTone = 'neutral' | 'success' | 'error';
 	export type ToastPlacement = 'bottom' | 'bottom-end';
-	/** Why the toast went away: its timer ran out, the reader closed it, or they pressed its action. */
+	/** Why the toast went away: its timer ran out, the reader closed it, or they pressed one of its actions. */
 	export type ToastCloseReason = 'timeout' | 'dismiss' | 'action';
 </script>
 
@@ -41,6 +41,8 @@
 		duration = 6000,
 		actionLabel,
 		onaction,
+		secondaryLabel,
+		onsecondary,
 		closeLabel,
 		onclose,
 		class: className = '',
@@ -53,9 +55,12 @@
 		placement?: ToastPlacement;
 		/** Milliseconds before it closes by itself; 0 keeps it open. A new `message` restarts it. */
 		duration?: number;
-		/** The one action, e.g. "Undo". Shown only together with `onaction`. */
+		/** The action, e.g. "Undo". Shown only together with `onaction`. */
 		actionLabel?: string;
 		onaction?: () => void;
+		/** A second action after the first, e.g. "Open". Shown only together with `onsecondary`. */
+		secondaryLabel?: string;
+		onsecondary?: () => void;
 		/** Accessible name of the ✕. Without it the toast has no ✕. */
 		closeLabel?: string;
 		onclose?: (reason: ToastCloseReason) => void;
@@ -90,8 +95,11 @@
 		return () => clearTimeout(timer);
 	});
 
-	function act() {
-		onaction?.();
+	const hasFirst = $derived(!!actionLabel && !!onaction);
+	const hasSecond = $derived(!!secondaryLabel && !!onsecondary);
+
+	function act(run: (() => void) | undefined) {
+		run?.();
 		close('action');
 	}
 
@@ -117,7 +125,7 @@
 	{#if open}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
-			class="sak-toast sak-toast-{tone}"
+			class={['sak-toast', `sak-toast-${tone}`, hasFirst && hasSecond && 'sak-toast-two']}
 			onpointerenter={() => (hovered = true)}
 			onpointerleave={() => (hovered = false)}
 			onfocusin={() => (focused = true)}
@@ -132,8 +140,15 @@
 			<span class="sak-toast-text">
 				{#if children}{@render children()}{:else}{message}{/if}
 			</span>
-			{#if actionLabel && onaction}
-				<button type="button" class="sak-toast-action" onclick={act}>{actionLabel}</button>
+			{#if hasFirst}
+				<button type="button" class="sak-toast-action" onclick={() => act(onaction)}>
+					{actionLabel}
+				</button>
+			{/if}
+			{#if hasSecond}
+				<button type="button" class="sak-toast-action" onclick={() => act(onsecondary)}>
+					{secondaryLabel}
+				</button>
 			{/if}
 			{#if closeLabel}
 				<button
@@ -235,6 +250,34 @@
 	.sak-toast-x:focus-visible {
 		outline: var(--sak-focus-ring-width, 2px) solid currentColor;
 		outline-offset: 1px;
+	}
+
+	/* Two buttons beside the text leave it one word per line on a phone. The text
+	   takes its own line, up to the ✕. */
+	@media (max-width: 40rem) {
+		.sak-toast-two {
+			position: relative;
+			flex-wrap: wrap;
+			row-gap: 0.25rem;
+		}
+
+		.sak-toast-two .sak-toast-text {
+			flex-basis: calc(100% - 4.5rem);
+		}
+
+		.sak-toast-two .sak-toast-text:not(:has(~ .sak-toast-x)) {
+			margin-inline-end: 0.5rem;
+		}
+
+		.sak-toast-two .sak-toast-x {
+			position: absolute;
+			inset-block-start: 0.375rem;
+			inset-inline-end: 0.5rem;
+		}
+
+		.sak-toast-two:has(.sak-toast-x) .sak-toast-text {
+			margin-inline-end: 2.25rem;
+		}
 	}
 
 	.sak-toast {
