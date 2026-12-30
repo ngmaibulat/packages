@@ -5,6 +5,11 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.30.2
+
+- With a finger, a `ButtonGroup` of size `xs` is 44 px high like the other sizes: it cuts off what leaves it, so the area that
+  can be pressed could not grow alone. In a `Toolbar` a group keeps its height.
+
 ## 0.30.1
 
 - `FilterBar`: on a phone the search keeps at least 10rem, and `actions` go to the next line. A checkbox in `quick` stands in

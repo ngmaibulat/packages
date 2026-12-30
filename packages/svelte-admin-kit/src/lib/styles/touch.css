@@ -9,9 +9,10 @@
  * Not in a table and not in a Toolbar: there a row must keep its height.
  */
 @media (pointer: coarse) {
-	/* Icon buttons too, so that one beside a button with text has its height. */
+	/* Icon buttons too, so that one beside a button with text has its height. A group
+	   in every size: it cuts off what leaves it, so its area cannot grow alone. */
 	.sak-btn:is(.sak-btn-sm, .sak-btn-md, .sak-btn-lg):not(.sak-btn-link, table *, .sak-toolbar *),
-	.sak-group:not(.sak-group-xs, table *) .sak-group-item,
+	.sak-group:not(table *, .sak-toolbar *) .sak-group-item,
 	.sak-tab:not(table *),
 	.sak-search:not(table *) {
 		box-sizing: border-box;
