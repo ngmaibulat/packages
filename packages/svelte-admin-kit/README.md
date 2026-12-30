@@ -381,6 +381,36 @@ what is chosen, because the boxes are hidden while it is closed.
   itself moves, `cursor` for another cursor.
 - A press in a field does not drag, and the innermost `dragItem` takes the press.
 
+### Boards and touch (0.24.0)
+
+```svelte
+<Toolbar
+	label="Tools"
+	orientation="vertical"
+	floating
+	items={[{ key: 'note', label: 'Note', pressed: tool === 'note' }]}
+	onselect={(key, keyboard) => choose(key, keyboard)}
+>
+	{#snippet icon(item)}<Icon name={item.key} {registry} />{/snippet}
+</Toolbar>
+
+<div
+	{@attach longPress(() => ({ onpress: ({ x, y }) => (menuAt = { x, y }) }))}
+	oncontextmenu={openMenu}
+>
+```
+
+- **`Toolbar`**: `words="below"` with `size="touch"` is the bar at the foot of a phone. It does not place itself.
+  A disabled tool keeps its place and can take the focus. `keyboard` in `onselect` says that there is no pointer position.
+- **`TilePalette`**: draw the picture in the `tile` snippet; the name comes from `label`. `keywords` are searched and
+  not shown. Set `repeats` on a group of recently used items, or a search finds them twice.
+- **`EntryList`** only reports: change `entries` in answer. Return `false` from `onadd` to keep a refused text in the field.
+- **`Gallery`**: cards are radios. What is chosen stays chosen when a search hides it. `picture` stands on white in both themes.
+- **`Sheet`** is for a short task on a phone; `Drawer` is the panel at a side. Put the main action in `footer`.
+- **`longPress`** ignores a mouse. Handle `contextmenu` too: a mouse and the keyboard send it. The options are a function.
+- **`PersonRow`**: put everything a colour or a `mark` says into `title` too.
+- **`Countdown`**: `until` is a moment, not a length. Give `offset` when the moment comes from a server.
+
 ### The auth layer
 
 `Stepper` and `PasswordPolicy` take `variant="auth"`, which switches them onto the

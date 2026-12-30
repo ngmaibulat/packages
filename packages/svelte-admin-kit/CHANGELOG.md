@@ -5,6 +5,24 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.24.0
+
+### Added
+
+- `Toolbar`: tools as data, one stop for Tab with arrows between them; also the bar at the foot of a phone.
+- `TilePalette`: many small pictures in groups that fold, with a search.
+- `EntryList`: many short texts one after another; Enter adds.
+- `Gallery`: choosing one of many by its picture, with categories, a search and a place for details.
+- `Sheet`: a dialog from the bottom edge, as high as its content.
+- `longPress`: an attachment, the way of a finger to what the right mouse button opens.
+- `PersonRow` (with `initials`) and `Countdown` (with `formatCountdown`).
+
+See "Boards and touch" in the README. No new tokens.
+
+### Changed
+
+- `Menu` and `ContextMenu`: items are at least 44px high where the pointer is a finger. Nothing changes for a mouse.
+
 ## 0.22.0
 
 ### Added
