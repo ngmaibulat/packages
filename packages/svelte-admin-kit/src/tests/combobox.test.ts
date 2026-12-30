@@ -1,3 +1,4 @@
+import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import CheckboxDropdown from '../lib/controls/CheckboxDropdown.svelte';
@@ -52,9 +53,12 @@ describe('combobox rows', () => {
 	});
 });
 
+// A generic component handed over as a value takes its widest type.
+const One = Combobox as unknown as Component<Record<string, unknown>>;
+
 describe('server markup', () => {
 	it('Combobox names its button by label and value', () => {
-		const { body } = render(Combobox, {
+		const { body } = render(One, {
 			props: {
 				label: 'Owner',
 				value: '9',
@@ -70,7 +74,7 @@ describe('server markup', () => {
 	});
 
 	it('Combobox inside another Field takes its description and error', () => {
-		const { body } = render(Combobox, {
+		const { body } = render(One, {
 			props: {
 				items: people,
 				searchLabel: 'Search',
