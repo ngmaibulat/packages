@@ -478,6 +478,18 @@ and answers `true`, `false`, or a promise of one:
 
 `Dialog` has two sizes for a work area: `xl` (72rem) and `full` (84rem, with a fixed height). Below 40rem they fill the screen.
 
+### Sizes for a finger (0.30.0)
+
+Under a finger (`pointer: coarse`) buttons, fields, button groups and tabs are at least `--sak-touch-size` high, 44px by
+default, and text in fields is 16px, so that an iPhone does not zoom the page. The kind of pointer decides, not the width of
+the window. Tables and a `Toolbar` keep their sizes. Give a dense part of the page its own value to switch it off there:
+
+```css
+.editor-grid {
+	--sak-touch-size: 0px;
+}
+```
+
 ### Filters over a list (0.29.0)
 
 ```svelte

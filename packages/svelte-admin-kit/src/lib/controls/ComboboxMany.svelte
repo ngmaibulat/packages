@@ -8,6 +8,7 @@
 	import Button from './Button.svelte';
 	import Field from './Field.svelte';
 	import './inputSurface.css';
+	import '../styles/touch.css';
 	import './combobox.css';
 
 	// Combobox for SEVERAL items: what is chosen stands as chips in the field, and the search box

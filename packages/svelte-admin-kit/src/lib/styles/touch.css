@@ -1,0 +1,76 @@
+/*
+ * Sizes for a finger. The kind of pointer decides, not the width of the window:
+ * a narrow window on a computer stays as it is, and so does a laptop that has a
+ * touch screen and a mouse.
+ *
+ * `--sak-touch-size` is the smallest height, 44px by default. `0px` switches all
+ * of this off, for the whole page or for one part of it, such as a dense grid.
+ *
+ * Not in a table and not in a Toolbar: there a row must keep its height.
+ */
+@media (pointer: coarse) {
+	/* Icon buttons too, so that one beside a button with text has its height. */
+	.sak-btn:is(.sak-btn-sm, .sak-btn-md, .sak-btn-lg):not(.sak-btn-link, table *, .sak-toolbar *),
+	.sak-group:not(.sak-group-xs, table *) .sak-group-item,
+	.sak-tab:not(table *),
+	.sak-search:not(table *) {
+		box-sizing: border-box;
+		min-height: var(--sak-touch-size, 44px);
+	}
+
+	.sak-btn:is(.sak-btn-square, .sak-btn-circle):is(.sak-btn-sm, .sak-btn-md, .sak-btn-lg):not(
+			table *,
+			.sak-toolbar *
+		) {
+		min-width: var(--sak-touch-size, 44px);
+	}
+
+	/* `max`: with 0px a field keeps its own height. */
+	.sak-input.sak-input:not(table *) {
+		min-height: max(var(--sak-height-md, 2.375rem), var(--sak-touch-size, 44px));
+	}
+
+	.sak-input.sak-input-sm:not(table *) {
+		min-height: max(var(--sak-height-sm, 2rem), var(--sak-touch-size, 44px));
+	}
+
+	textarea.sak-input.sak-input:not(table *) {
+		min-height: 5.5rem;
+	}
+
+	/* An iPhone zooms the page into a field whose text is smaller than 16px. */
+	.sak-input.sak-input,
+	.sak-search input,
+	input.sak-multi-input {
+		font-size: max(var(--sak-font-size-sm, 0.8125rem), min(1rem, var(--sak-touch-size, 44px)));
+	}
+
+	/* These look the same, and the area around them can be pressed. It ends in the
+	   gap to a neighbour, so it never lies on one. */
+	.sak-btn.sak-btn-xs:not(.sak-btn-link, table *, .sak-toolbar *) {
+		position: relative;
+	}
+
+	.sak-btn.sak-btn-xs:not(.sak-btn-link, table *, .sak-toolbar *)::after {
+		position: absolute;
+		inset-block: max(-0.5rem, min(0px, (100% - var(--sak-touch-size, 44px)) / 2));
+		inset-inline: max(-0.25rem, min(0px, (100% - var(--sak-touch-size, 44px)) / 2));
+		content: '';
+	}
+
+	/* A row of its own height, and all of it belongs to the label: boxes that stand
+	   without a gap never lie on each other. Under the text, so a link in it works. */
+	.sak-check-row:has(> .sak-check-label):not(table *) {
+		position: relative;
+		isolation: isolate;
+		align-content: center;
+		min-height: min(2rem, var(--sak-touch-size, 44px));
+	}
+
+	.sak-check-row:not(table *) > .sak-check-label::after {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		content: '';
+	}
+}

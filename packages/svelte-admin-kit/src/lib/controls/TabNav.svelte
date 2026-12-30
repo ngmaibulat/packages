@@ -30,6 +30,7 @@
 </script>
 
 <script lang="ts">
+	import '../styles/touch.css';
 	// A tab strip made of real links. `ButtonGroup`'s sibling: same visual family
 	// and the same `--sak-*` vocabulary, but every segment is an <a>, so
 	// middle-click, open-in-new-tab, prefetch and browser history all work — none

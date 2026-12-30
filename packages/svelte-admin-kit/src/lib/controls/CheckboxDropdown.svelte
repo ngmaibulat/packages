@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { floating, type CloseReason } from '../overlay/floating';
 	import './inputSurface.css';
+	import '../styles/touch.css';
 
 	// A set of checkboxes folded behind a button the size of a field, for boxes
 	// that are touched once and then left alone, such as a filter.

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '../styles/touch.css';
 	import type { Snippet } from 'svelte';
 
 	// A checkbox with its label, laid out as one clickable row.

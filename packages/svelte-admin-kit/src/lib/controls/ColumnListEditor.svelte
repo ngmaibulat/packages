@@ -16,6 +16,7 @@
 	import Button from './Button.svelte';
 	import ReorderControls from './ReorderControls.svelte';
 	import './inputSurface.css';
+	import '../styles/touch.css';
 
 	// Declare the columns of a table: add, rename in place, reorder, remove,
 	// and mark exactly one as the designated ("index"/"key") column.

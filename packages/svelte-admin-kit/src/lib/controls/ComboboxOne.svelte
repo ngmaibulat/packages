@@ -13,6 +13,7 @@
 	import type { ComboboxOneProps } from './comboboxTypes';
 	import Field from './Field.svelte';
 	import './inputSurface.css';
+	import '../styles/touch.css';
 	import './combobox.css';
 
 	// Combobox for ONE item: a button that

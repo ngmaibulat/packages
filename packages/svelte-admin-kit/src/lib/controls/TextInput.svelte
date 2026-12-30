@@ -4,6 +4,7 @@
 	import Field from './Field.svelte';
 	import Icon from '../icon/Icon.svelte';
 	import './inputSurface.css';
+	import '../styles/touch.css';
 
 	// A labelled text input. `label` is optional so the same component serves
 	// both the standard labelled field and the bare input that sits in a filter

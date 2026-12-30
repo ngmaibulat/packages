@@ -2,6 +2,7 @@
 	import CharCounter from './CharCounter.svelte';
 	import Field from './Field.svelte';
 	import './inputSurface.css';
+	import '../styles/touch.css';
 
 	// A labelled textarea. `type` is not a prop here, so `bind:value` works
 	// directly (unlike TextInput — see the note there).

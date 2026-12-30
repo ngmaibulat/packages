@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import '../styles/touch.css';
 	import type { Snippet } from 'svelte';
 
 	// A segmented control: N mutually-exclusive options rendered as one joined
