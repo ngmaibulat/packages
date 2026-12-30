@@ -5,6 +5,8 @@
 		/** Set (true or false) on what can be on: the present tool, an open panel. */
 		pressed?: boolean;
 		disabled?: boolean;
+		/** Why it cannot be used now: disables it, and is shown on hover, focus and a tap. */
+		disabledReason?: string;
 		/** A number at the corner. 0 draws nothing. */
 		badge?: number;
 		/** What the badge counts, read after the label. Receives the number. */
@@ -18,6 +20,7 @@
 
 <script lang="ts" generics="T extends ToolbarItem">
 	import type { Snippet } from 'svelte';
+	import ReasonTip from '../overlay/ReasonTip.svelte';
 	import { moveIn } from './roving';
 
 	// Tools as data. One stop for Tab, and arrows between the tools, as the
@@ -56,6 +59,7 @@
 
 	let root = $state<HTMLElement>();
 	let last = $state<string | null>(null);
+	const buttons = $state<Record<string, HTMLButtonElement | undefined>>({});
 	/** The one that Tab comes to. */
 	const stop = $derived(
 		(items.find((i) => i.key === last) ?? items.find((i) => i.pressed) ?? items[0])?.key
@@ -87,18 +91,19 @@
 >
 	{#each items as item (item.key)}
 		<button
+			bind:this={buttons[item.key]}
 			type="button"
 			class={{ gap: item.gap, wide: item.wide }}
-			title={words === 'below' || item.wide ? undefined : item.label}
+			title={words === 'below' || item.wide || item.disabledReason ? undefined : item.label}
 			aria-label={item.badge && item.badgeLabel
 				? `${item.label}: ${item.badgeLabel(item.badge)}`
 				: item.label}
 			aria-pressed={item.pressed}
-			aria-disabled={item.disabled || undefined}
+			aria-disabled={item.disabled || !!item.disabledReason || undefined}
 			tabindex={item.key === stop ? 0 : -1}
 			onfocus={() => (last = item.key)}
 			onclick={(event) => {
-				if (!item.disabled) onselect(item.key, event.detail === 0);
+				if (!item.disabled && !item.disabledReason) onselect(item.key, event.detail === 0);
 			}}
 		>
 			{@render icon(item)}
@@ -107,6 +112,9 @@
 				</span>{/if}
 			{#if item.badge}<span class="badge" aria-hidden="true">{item.badge}</span>{/if}
 		</button>
+		{#if item.disabledReason}
+			<ReasonTip anchor={buttons[item.key]} text={item.disabledReason} />
+		{/if}
 	{/each}
 </div>
 

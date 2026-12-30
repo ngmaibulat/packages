@@ -38,7 +38,7 @@ deliberately still outside.
   as chips, "+N more", and a slot for the button that changes them. `Chip` is the one chip all
   of these draw: a label, an optional × (`onremove` + `removeLabel`, which is required with it),
   Badge's tones, and two sizes (`sm`, the entry chip; `md`, the bordered read-out chip).
-- **`./overlay`** — `Popover`, `Menu` and `ContextMenu` (see "Popovers and menus"), and
+- **`./overlay`** — `Popover`, `Menu` and `ContextMenu` (see "Popovers and menus"), `FloatingPanel`, and
   `Dialog`, `DialogBody`, `DialogPinned`, `DialogFooter`, `ConfirmDialog`, `Drawer`, `FilePreview` (see "Showing files"), over the native
   `<dialog>` element (which already gives focus trapping, page inertness, Escape-to-close and
   top-layer stacking). `Drawer` takes `side="end"` and a `width` to be a record side sheet
@@ -449,6 +449,48 @@ and answers `true`, `false`, or a promise of one:
 - `oncancel` works as before. With both, `onbeforeclose` is first, and `oncancel` hears only of an Escape that was agreed to.
 
 `Dialog` has two sizes for a work area: `xl` (72rem) and `full` (84rem, with a fixed height). Below 40rem they fill the screen.
+
+### Panels tied to something (0.26.0)
+
+`FloatingPanel` is a panel of any content beside something that is not its own button: a word of a text, a mark of a chart,
+a cell. For a button with a panel use `Popover`.
+
+```svelte
+<FloatingPanel
+	bind:open
+	anchor={mark}
+	ariaLabel="Footnote 3"
+	width="24rem"
+	sheetOnPhone
+	closeLabel="Close"
+>
+	…
+</FloatingPanel>
+```
+
+- `anchor` is an element (also one of an SVG), a point `{ x, y }`, or a function that gives a rectangle in the window. The
+  function is asked again when the page scrolls; when it gives `null` the panel is hidden until there is a place again.
+- `placement` is `below` (default), `above` or `over`, which covers the anchor as an editor covers its cell. The panel goes to
+  the other side when only that has the room, and never leaves the window.
+- `focus="panel"` moves the focus in, gives it back, and closes when a person tabs out. `focus="keep"` leaves it where it is.
+- It closes on Escape and on a press outside, and when its anchor leaves the page. `closeOnMove` closes it instead of
+  following the anchor. `persistent` leaves Escape and presses to the page: only the program closes it.
+- `sheetOnPhone` shows the same content as a `Sheet` below 40rem. That is decided when it opens.
+- Render it inside the component that opens it. In a modal dialog everything outside that dialog cannot be used.
+
+### A button that says why (0.26.0)
+
+`disabledReason` on `Button` disables it with a text: what the person has to do first. The button keeps the focus, runs
+nothing and never sends its form. The text shows after 300 ms under the mouse, at once on focus and on a tap, and a screen
+reader says it. An empty text is no reason. The items of `Toolbar`, `Menu` and `ContextMenu` take it too.
+
+```svelte
+<Button variant="primary" disabledReason={file ? '' : 'Choose a file first'} onclick={send}>
+	Import
+</Button>
+```
+
+`disabled` stays for a short state such as "saving".
 
 ### The auth layer
 

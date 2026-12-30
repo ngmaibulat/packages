@@ -5,6 +5,19 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.26.0
+
+### Added
+
+- `FloatingPanel`: a panel of any content tied to an element, a point or a rectangle such as selected text. See "Panels tied
+  to something" in the README. With the types `Anchor`, `AnchorRect`, `CloseReason`, `PlacementSide` and `Point`.
+- `disabledReason` on `Button` and on the items of `Toolbar`, `Menu` and `ContextMenu`: why it cannot be used now, for the
+  mouse, the keyboard, a finger and a screen reader.
+
+### Changed
+
+- `Popover`, `Menu`, `Combobox` and `CheckboxDropdown` close when their button is removed from the page.
+
 ## 0.25.0
 
 ### Added

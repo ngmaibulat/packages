@@ -35,6 +35,25 @@ describe('placePanel', () => {
 		expect(at).toMatchObject({ top: 74, maxHeight: 118 });
 	});
 
+	it('goes above when asked, and below when only that has the room', () => {
+		const above = { placement: 'above' } as const;
+		expect(placePanel(anchor(300, 300), panel, viewport, above).top).toBe(146);
+		expect(placePanel(anchor(300, 100), panel, viewport, above).top).toBe(134);
+	});
+
+	it('covers the anchor, and still stays in the window', () => {
+		const over = { placement: 'over' } as const;
+		expect(placePanel(anchor(300, 100), panel, viewport, over)).toEqual({
+			top: 100,
+			left: 300,
+			maxHeight: 584
+		});
+		expect(placePanel(anchor(950, 580), panel, viewport, over)).toMatchObject({
+			top: 442,
+			left: 792
+		});
+	});
+
 	it('stays 8 px inside every edge', () => {
 		expect(placePanel(anchor(-50, 100), panel, viewport).left).toBe(8);
 		expect(placePanel(anchor(950, 100), panel, viewport).left).toBe(792);

@@ -6,7 +6,12 @@
 export type AnchorRect = { top: number; bottom: number; left: number; right: number };
 export type Size = { width: number; height: number };
 
+/** `over`: the panel covers the anchor, corner on corner, as an editor covers a cell. */
+export type PlacementSide = 'below' | 'above' | 'over';
+
 export type PlaceOptions = {
+	/** The side that is tried first; the other one is taken when only that has the room. */
+	placement?: PlacementSide;
 	/** Which edge of the anchor the panel lines up with, in reading direction. */
 	align?: 'start' | 'end';
 	/** Between the anchor and the panel. A point has no gap. */
@@ -32,7 +37,7 @@ export function placePanel(
 	anchor: AnchorRect,
 	panel: Size,
 	viewport: Size,
-	{ align = 'start', gap = 4, margin = 8, rtl = false }: PlaceOptions = {}
+	{ placement = 'below', align = 'start', gap = 4, margin = 8, rtl = false }: PlaceOptions = {}
 ): Placement {
 	const isPoint = anchor.top === anchor.bottom && anchor.left === anchor.right;
 	const space = isPoint ? 0 : gap;
@@ -40,12 +45,16 @@ export function placePanel(
 	const above = anchor.top - space - margin;
 	const whole = Math.max(0, viewport.height - 2 * margin);
 
-	const flip = panel.height > below && above > below;
-	const room = clamp(flip ? above : below, 0, whole);
-	const maxHeight = isPoint && panel.height > room ? whole : room;
+	const over = placement === 'over';
+	const up =
+		placement === 'above'
+			? panel.height <= above || above >= below
+			: panel.height > below && above > below;
+	const room = clamp(up ? above : below, 0, whole);
+	const maxHeight = over || (isPoint && panel.height > room) ? whole : room;
 	const height = Math.min(panel.height, maxHeight);
 
-	const top = flip ? anchor.top - space - height : anchor.bottom + space;
+	const top = over ? anchor.top : up ? anchor.top - space - height : anchor.bottom + space;
 	const alignRight = (align === 'end') !== rtl;
 	const left = alignRight ? anchor.right - panel.width : anchor.left;
 

@@ -1,4 +1,4 @@
-import { placePanel, type AnchorRect } from './position';
+import { placePanel, type AnchorRect, type PlacementSide } from './position';
 import './floating.css';
 
 /*
@@ -14,12 +14,19 @@ import './floating.css';
  * runs the effect again and moves the panel.
  */
 
-export type CloseReason = 'escape' | 'outside' | 'moved';
+/** `removed`: the element the panel was tied to has left the page. */
+export type CloseReason = 'escape' | 'outside' | 'moved' | 'removed';
 export type Point = { x: number; y: number };
+/**
+ * What a panel is tied to: an element, a point, or a function that gives a rectangle, such as the
+ * one of the selected text. The function is asked again whenever the page scrolls; `null` hides the
+ * panel until there is something to point at again.
+ */
+export type Anchor = Element | Point | (() => AnchorRect | null);
 
 export type FloatingOptions = {
-	/** The trigger, or the point of a right-click. */
-	anchor: HTMLElement | Point | undefined;
+	anchor: Anchor | undefined;
+	placement?: PlacementSide;
 	align?: 'start' | 'end';
 	/** At least as wide as the anchor, and at least this many pixels. */
 	minWidth?: number;
@@ -27,6 +34,8 @@ export type FloatingOptions = {
 	maxHeight?: number;
 	/** Close when the anchor moves (a menu) instead of following it. */
 	closeOnMove?: boolean;
+	/** Only the program closes it: Escape and a press outside belong to the page. */
+	persistent?: boolean;
 	onclose: (reason: CloseReason) => void;
 };
 
@@ -48,20 +57,23 @@ function onEscape(event: KeyboardEvent) {
 	top.close('escape');
 }
 
-function isElement(anchor: FloatingOptions['anchor']): anchor is HTMLElement {
-	return anchor instanceof HTMLElement;
+function isElement(anchor: FloatingOptions['anchor']): anchor is Element {
+	return anchor instanceof Element;
 }
 
-function rectOf(anchor: HTMLElement | Point): AnchorRect {
+function rectOf(anchor: Anchor): AnchorRect | null {
+	if (typeof anchor === 'function') return anchor();
 	if (isElement(anchor)) return anchor.getBoundingClientRect();
 	return { top: anchor.y, bottom: anchor.y, left: anchor.x, right: anchor.x };
 }
 
 export function floating(node: HTMLElement, getOptions: () => FloatingOptions): () => void {
 	function place() {
-		const { anchor, align, minWidth, maxHeight } = getOptions();
+		const { anchor, placement, align, minWidth, maxHeight } = getOptions();
 		if (!anchor) return;
 		const rect = rectOf(anchor);
+		node.style.visibility = rect ? '' : 'hidden';
+		if (!rect) return;
 		const root = document.documentElement;
 		const viewport = {
 			width: root.clientWidth || window.innerWidth,
@@ -81,6 +93,7 @@ export function floating(node: HTMLElement, getOptions: () => FloatingOptions): 
 		node.style.maxHeight = maxHeight === undefined ? 'none' : `${maxHeight}px`;
 		const { width, height } = node.getBoundingClientRect();
 		const at = placePanel(rect, { width, height }, viewport, {
+			placement,
 			align,
 			rtl: getComputedStyle(node).direction === 'rtl'
 		});
@@ -92,8 +105,8 @@ export function floating(node: HTMLElement, getOptions: () => FloatingOptions): 
 
 	function onPointerDown(event: Event) {
 		const target = event.target as Node;
-		const { anchor, onclose } = getOptions();
-		if (node.contains(target)) return;
+		const { anchor, persistent, onclose } = getOptions();
+		if (persistent || node.contains(target)) return;
 		// The trigger closes the panel by its own click.
 		if (isElement(anchor) && anchor.contains(target)) return;
 		onclose('outside');
@@ -118,9 +131,22 @@ export function floating(node: HTMLElement, getOptions: () => FloatingOptions): 
 	}
 	place();
 
+	const { anchor: tiedTo, persistent } = getOptions();
+	const removal =
+		isElement(tiedTo) && tiedTo.isConnected
+			? new MutationObserver(() => {
+					if (tiedTo.isConnected) return;
+					removal?.disconnect();
+					getOptions().onclose('removed');
+				})
+			: null;
+	removal?.observe(document, { childList: true, subtree: true });
+
 	const panel: Panel = { node, close: (reason) => getOptions().onclose(reason) };
-	if (open.length === 0) document.addEventListener('keydown', onEscape, true);
-	open.push(panel);
+	if (!persistent) {
+		if (open.length === 0) document.addEventListener('keydown', onEscape, true);
+		open.push(panel);
+	}
 	document.addEventListener('pointerdown', onPointerDown, true);
 	window.addEventListener('scroll', onMove, true);
 	window.addEventListener('resize', onMove);
@@ -129,11 +155,13 @@ export function floating(node: HTMLElement, getOptions: () => FloatingOptions): 
 	observer?.observe(node);
 
 	return () => {
-		open.splice(open.indexOf(panel), 1);
-		if (open.length === 0) document.removeEventListener('keydown', onEscape, true);
+		const at = open.indexOf(panel);
+		if (at >= 0) open.splice(at, 1);
+		if (at >= 0 && open.length === 0) document.removeEventListener('keydown', onEscape, true);
 		document.removeEventListener('pointerdown', onPointerDown, true);
 		window.removeEventListener('scroll', onMove, true);
 		window.removeEventListener('resize', onMove);
 		observer?.disconnect();
+		removal?.disconnect();
 	};
 }
