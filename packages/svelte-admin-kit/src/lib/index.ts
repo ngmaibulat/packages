@@ -11,3 +11,4 @@ export * from './layout';
 export * from './feedback';
 export * from './data';
 export * from './overlay';
+export * from './drag';

@@ -1,0 +1,18 @@
+/* On <html> while something is dragged. `!important`: links and buttons under the
+   pointer have a cursor of their own. */
+html.sak-dragging,
+html.sak-dragging * {
+	cursor: var(--_sak-drag-cursor, grabbing) !important;
+	user-select: none !important;
+}
+
+.sak-drag-picture {
+	position: fixed !important;
+	z-index: 1000 !important;
+	box-sizing: border-box !important;
+	margin: 0 !important;
+	opacity: 0.85;
+	box-shadow: var(--sak-dialog-shadow, 0 25px 50px -12px rgb(15 23 42 / 0.25));
+	pointer-events: none !important;
+	transition: none !important;
+}

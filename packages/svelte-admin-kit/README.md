@@ -24,7 +24,7 @@ deliberately still outside.
   on a message that is already on screen at load makes a screen reader announce every standing
   caveat before the user has done anything, which is worse than silence. Set it only where the
   message appears _in response_ to an action. `Toast` is the message whose screen has moved on
-  ("Row deleted — Undo"): one optional action, a ✕, and a timer that stops while the pointer or
+  ("Row deleted — Undo"): up to two actions, a ✕, and a timer that stops while the pointer or
   focus is on it. It is not in the top layer, so show it after a modal dialog closes.
 - **`./data`** — `DataTable` (+ `Th`, `Td`, `Tr`, `RecordCard`), `Badge`, and `DescriptionList`,
   `Pagination` and `FilterChips` (see "Small controls"). `DataTable` owns
@@ -49,6 +49,7 @@ deliberately still outside.
   draft and hands it back only on Apply, and draws at most `cap` results (100) so a large
   directory never becomes a thousand rows. The matching, capping and draft moves are exported
   pure (`multiSelectDefaultFilter` and the `MultiSelectItem`/`MultiSelectFilter` types).
+- **`./drag`** — `dragItem`, an attachment for moving something with the pointer (see "Dragging").
 - **`./icon`** — `Icon`, a lightweight inline-SVG icon component driven by a caller-supplied
   icon registry (`Record<string, string>` of raw inner-`<svg>` path markup), plus
   `defaultIcons`, a small generic set of UI-chrome icons (menu, close, search, arrows, info,
@@ -350,6 +351,35 @@ what is chosen, because the boxes are hidden while it is closed.
 - **`ProgressBar`** without a `value` shows that something is running. `Meter` is for a level. Both take
   a `tone` and do not pick one: where "full" becomes a warning is for you to say.
 - **`FilterChips`** only reports: change `chips` in `onremove` and `onreset`.
+
+### Dragging (0.22.0)
+
+```svelte
+<li
+	{@attach dragItem(() => ({
+		disabled: !canMove,
+		targetAt: (x, y) =>
+			document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-lane]')?.dataset.lane,
+		onover: (lane) => (marked = lane),
+		ondrop: (lane) => {
+			marked = null;
+			move(card, lane);
+		},
+		oncancel: () => (marked = null)
+	}))}
+>
+```
+
+- **Every use needs a way without a mouse**, for example "Move to…" in a menu. `dragItem` has no keyboard way, and a
+  finger scrolls instead of dragging.
+- The options are a **function**. Do not read reactive values outside it: the attachment would run again and stop the drag.
+- `ondrop` or `oncancel` is called at the end of every drag, and nothing else. Escape, a lost pointer, a window that
+  loses the focus, an element that goes away and a release on no target are `oncancel`.
+- `onmove` gives the distance (`dx`, `dy`) for a bar or an edge. Without `targetAt`, `ondrop` comes on every release.
+- `touch: true` lets a finger drag. Only for a small handle that has `touch-action: none`.
+- `threshold: 0` for an edge, `scroll: false` where nothing may scroll at the sides, `picture: false` when the element
+  itself moves, `cursor` for another cursor.
+- A press in a field does not drag, and the innermost `dragItem` takes the press.
 
 ### The auth layer
 
