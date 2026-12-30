@@ -32,3 +32,6 @@ export { default as Toolbar } from './Toolbar.svelte';
 export type { ToolbarItem } from './Toolbar.svelte';
 export { default as DateRange } from './DateRange.svelte';
 export type { DateRangePreset } from './dateRange';
+export { default as ColorPicker } from './ColorPicker.svelte';
+export type { ColorOption } from './colorPicker';
+export { default as Switch } from './Switch.svelte';
