@@ -165,7 +165,9 @@ const PillMention = Mention.extend<MentionOptions & { kinds: Record<string, Ment
 		};
 	},
 	parseHTML() {
-		return [{ tag: 'a[data-type="mention"]' }];
+		// Before the rule of a link, which takes every `a` with an address: a copied mention came back
+		// as a link. 50 is the priority of a rule that names none.
+		return [{ tag: 'a[data-type="mention"]', priority: 60 }];
 	},
 	renderHTML({ node, HTMLAttributes }) {
 		const id = String(node.attrs.id ?? '');
