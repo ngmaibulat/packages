@@ -34,6 +34,11 @@ export const richtextIcons = {
 	imageRight: `<rect x="10" y="4" width="11" height="9" rx="1" /><path d="M3 17h18M3 20.5h12" />`,
 	imageBesideLeft: `<rect x="3" y="4" width="8" height="9" rx="1" /><path d="M14.5 5h6.5M14.5 8.5h6.5M14.5 12h6.5M3 17h18M3 20.5h12" />`,
 	imageBesideRight: `<rect x="13" y="4" width="8" height="9" rx="1" /><path d="M3 5h6.5M3 8.5h6.5M3 12h6.5M3 17h18M3 20.5h12" />`,
+	// Columns in the shares of each layout.
+	columnsTwo: `<rect x="3" y="4" width="8" height="16" rx="1" /><rect x="13" y="4" width="8" height="16" rx="1" />`,
+	columnsThree: `<rect x="2.5" y="4" width="5" height="16" rx="1" /><rect x="9.5" y="4" width="5" height="16" rx="1" /><rect x="16.5" y="4" width="5" height="16" rx="1" />`,
+	columnsNarrowLeft: `<rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="11" height="16" rx="1" />`,
+	columnsNarrowRight: `<rect x="3" y="4" width="11" height="16" rx="1" /><rect x="16" y="4" width="5" height="16" rx="1" />`,
 	crop: `<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" />`,
 	replace: `<path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5" />`,
 	bold: `<path d="M6 4h7a4 4 0 0 1 0 8H6zM6 12h8a4 4 0 0 1 0 8H6z" />`,

@@ -5,6 +5,27 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.35.0
+
+### Added
+
+- Columns: text beside text, in four layouts. Stored as a `table` of one row with the new attribute `layout`
+  (`COLUMN_LAYOUTS`), so a program that does not know them shows a table. In HTML: `table.rt-columns[data-layout]` with
+  `role="presentation"`; below 768px one below the other. `columnLayout()` says of a stored table whether it is columns: a
+  second row or a merged cell makes it a table again. The "/" menu offers them with the property `columns`; their line of tools
+  changes the layout or takes the columns away and keeps the text. No columns inside columns or in a cell. For the app:
+  `insertColumns`, `canInsertColumns`, `setColumnLayout`, `removeColumns`, `columnsAt` from `./richtext-editor`.
+- Code: with `codeLanguages`, a list of languages with search in the line of tools; with `codeHighlighter`, colours while the
+  code is edited. The kit has neither languages nor a highlighter of its own. The colours are not in the text.
+- Paste: checklists of GitLab and GitHub keep their ticks. Plain text becomes a list when every line of it is an item of a
+  Markdown list, and there are at least two; `Ctrl+Shift+V` and a block of code always take the text as it is.
+- Attributes `caption` of a table (drawn above it as `<caption>`; written with the property `tableCaptions`) and `refId` of a
+  table and a picture (`data-ref-id`), for references. `tableCaptionOf`, `TABLE_CAPTION_MAX`, `REF_ID`.
+- `disabledTools`: `columns`, `code`, `tableCaption`.
+
+All three attributes are `null` by default and then not stored (`withoutDefaults`). An app that keeps texts written by older
+versions of the editor must not let an old open page save such a text: it deletes what it does not know.
+
 ## 0.34.0
 
 ### Added

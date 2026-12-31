@@ -489,6 +489,14 @@ svg.rt-suggest-adorn {
 .rt-dark .rt-line-note {
 	color: #94a3b8;
 }
+/* While editing, the edges of columns can be seen; on a page they cannot. */
+.rt-content .ProseMirror[contenteditable='true'] table.rt-columns > tbody > tr > :is(td, th) {
+	outline: 1px dashed var(--sak-border, #cbd5e1);
+	outline-offset: 0.25rem;
+}
+.rt-table-line .rt-code-language {
+	width: 13rem;
+}
 .rt-image-panel {
 	display: grid;
 	gap: 0.875rem;

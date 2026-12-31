@@ -1,7 +1,6 @@
 import type { AnyExtension, Editor, Mark, Node } from '@tiptap/core';
 import { mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import { CodeBlock } from '@tiptap/extension-code-block';
 import { TableKit } from '@tiptap/extension-table';
 import { SizedTable } from './tables.js';
 import { TextAlignment } from './textAlign.js';
@@ -15,7 +14,9 @@ import { Placeholder } from '@tiptap/extensions';
 import type { SuggestionOptions } from '@tiptap/suggestion';
 import { BlockCommands, ListKeysInCells } from './blockCommands.js';
 import { Callout } from './callout.js';
+import { ColoredCodeBlock, type CodeHighlighter } from './code.js';
 import { RICHTEXT_LABEL_DEFAULTS } from './labels.js';
+import { ListPaste } from './pasteLists.js';
 import { ResizableImage } from './resizableImage.js';
 
 // The ONE extension list shared by the client editor (RichTextEditor.svelte)
@@ -259,6 +260,8 @@ export interface RichtextKitOptions {
 	 * Default `true`.
 	 */
 	undoRedo?: boolean;
+	/** Client only: the colours of code. On the server the app colours the finished HTML. */
+	codeHighlighter?: CodeHighlighter;
 	/** Client only: `false` switches the shortcuts of the alignment off for the moment. */
 	textAlignAllowed?: () => boolean;
 }
@@ -284,11 +287,6 @@ const SavedTaskItem = TaskItem.extend({
 		];
 	}
 });
-
-// Its Tab before that of a list item (100), or code inside an item could not be
-// indented. Below the paragraph (1000): the first node of the schema is what a
-// new block becomes.
-const IndentingCodeBlock = CodeBlock.extend({ priority: 150 });
 
 const DETAILS_LABELS = {
 	expand: RICHTEXT_LABEL_DEFAULTS.detailsExpand,
@@ -344,7 +342,11 @@ export function buildRichtextExtensions(options: RichtextKitOptions = {}): AnyEx
 			codeBlock: false,
 			...(options.undoRedo === false ? { undoRedo: false as const } : {})
 		}),
-		IndentingCodeBlock.configure({ enableTabIndentation: true, tabSize: 2 }),
+		ColoredCodeBlock.configure({
+			enableTabIndentation: true,
+			tabSize: 2,
+			highlight: options.codeHighlighter ?? null
+		}),
 		SizedTable.configure({ resizable: false }),
 		TableKit.configure({ table: false }),
 		TextAlignment.configure({ allowed: options.textAlignAllowed }),
@@ -362,6 +364,7 @@ export function buildRichtextExtensions(options: RichtextKitOptions = {}): AnyEx
 		Callout,
 		ListKeysInCells,
 		BlockCommands,
+		ListPaste,
 		ResizableImage,
 		PaletteHighlight,
 		TextLook,

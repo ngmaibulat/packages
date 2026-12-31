@@ -11,4 +11,11 @@ export {
 	type RichtextLabels
 } from './labels.js';
 export type { AppSlashItem, MentionCandidate } from './suggestions.js';
+export {
+	canInsertColumns,
+	columnsAt,
+	insertColumns,
+	removeColumns,
+	setColumnLayout
+} from './columns.js';
 export type { DisabledTools, RichtextTool, TableAction } from './tableActions.js';

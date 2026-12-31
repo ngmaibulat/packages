@@ -1,6 +1,7 @@
 import { mergeAttributes } from '@tiptap/core';
 import Image from '@tiptap/extension-image';
 import type { Node } from '@tiptap/pm/model';
+import { refId } from './refId.js';
 
 /** The longest description of a picture. */
 export const IMAGE_TEXT_MAX = 500;
@@ -85,6 +86,7 @@ export const ResizableImage = Image.extend({
 				},
 				renderHTML: (attributes) => (attributes.width ? { width: String(attributes.width) } : {})
 			},
+			refId,
 			// Transient upload marker — serialized so an aborted upload's
 			// placeholder can be recognized (and dropped) on the next load, but
 			// stripped again by the editor once the real URL is swapped in.
