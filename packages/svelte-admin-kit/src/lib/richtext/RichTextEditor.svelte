@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { CodeHighlighter, CodeLanguage } from './code.js';
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { Editor, type AnyExtension } from '@tiptap/core';
 	import { Node as ProseMirrorNode, type Schema } from '@tiptap/pm/model';
@@ -24,7 +25,8 @@
 	import Icon from '../icon/Icon.svelte';
 	import Button from '../controls/Button.svelte';
 	import Menu from '../overlay/Menu.svelte';
-	import { pastedTables } from './tables.js';
+	import { layoutOf } from './columns.js';
+	import { pastedTables, tableAt } from './tables.js';
 	import { currentAlign, withoutDefaults, type TextAlign } from './textAlign.js';
 	import { isTextColor, TEXT_COLORS, type TextColorName } from './textLook.js';
 	import type { DisabledTools } from './tableActions.js';
@@ -50,7 +52,11 @@
 		onContentError,
 		disabledTools = {},
 		tableNote,
-		slashItems = []
+		slashItems = [],
+		codeLanguages = [],
+		codeHighlighter,
+		columns = false,
+		tableCaptions = false
 	}: {
 		/**
 		 * Stringified tiptap JSON ('' ⇒ empty document). Ignored when
@@ -108,6 +114,14 @@
 		tableNote?: Snippet;
 		/** Lines that the app adds at the end of the "/" menu. */
 		slashItems?: readonly AppSlashItem[];
+		/** The languages that a block of code can have, in the order of the list. Read as it changes. */
+		codeLanguages?: readonly CodeLanguage[];
+		/** Colours the code while it is edited. Read once, when the editor is created. */
+		codeHighlighter?: CodeHighlighter;
+		/** The "/" menu offers columns: text beside text. */
+		columns?: boolean;
+		/** A table can be given a caption. */
+		tableCaptions?: boolean;
 	} = $props();
 
 	const L = $derived(resolveRichtextLabels(labels));
@@ -321,7 +335,8 @@
 					emojiSuggestion: buildEmojiSuggestion(L),
 					detailsLabels: { expand: L.detailsExpand, collapse: L.detailsCollapse },
 					undoRedo: !collaboration,
-					textAlignAllowed: () => !disabledTools.textAlign
+					textAlignAllowed: () => !disabledTools.textAlign,
+					codeHighlighter
 				}),
 				buildSlashExtension(
 					L,
@@ -333,7 +348,8 @@
 							else notice = L.imageUploadDisabled;
 						}
 					},
-					() => slashItems
+					() => slashItems,
+					() => columns && !disabledTools.columns
 				),
 				...extensions
 			],
@@ -620,7 +636,11 @@
 					title: L.table,
 					icon: 'table',
 					tone: 'block',
-					isActive: () => e.isActive('table'),
+					// Columns are stored as a table and are none.
+					isActive: () => {
+						const at = tableAt(e.state);
+						return at !== null && !layoutOf(at.table);
+					},
 					run: () => (sizeOpen = !sizeOpen)
 				}
 			],
@@ -783,6 +803,8 @@
 				disabled={disabledTools}
 				note={tableNote}
 				upload={uploadImage}
+				languages={codeLanguages}
+				captions={tableCaptions}
 			/>
 		{/if}
 	{/if}

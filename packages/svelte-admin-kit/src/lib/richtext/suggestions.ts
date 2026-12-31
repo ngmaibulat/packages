@@ -5,6 +5,7 @@ import { emojis, type EmojiItem } from '@tiptap/extension-emoji';
 import { FloatingSuggestionMenu, type SuggestionMenuItem } from './suggestionMenu.js';
 import { richtextIcons, type RichtextIconName } from './icons.js';
 import { insertDetails } from './editorActions.js';
+import { canInsertColumns, insertColumns } from './columns.js';
 import type { RichtextLabels } from './labels.js';
 
 // The three suggestion popups (@ mention, : emoji, / slash commands), all
@@ -202,6 +203,8 @@ export interface SlashCommandItem {
 	/** Name in `richtextIcons` — the same drawing the toolbar uses. */
 	icon: RichtextIconName;
 	run: (editor: Editor, range: Range) => void;
+	/** Left out of the menu where it could do nothing. */
+	allowed?: (editor: Editor) => boolean;
 }
 
 export interface SlashActions {
@@ -212,6 +215,18 @@ export interface SlashActions {
 	/** Open the image file picker (no-op when uploads are disabled). */
 	pickImage: () => void;
 }
+
+/** Text beside text: offered only where the app shows it (`columns` of the editor). */
+export const columnsItem = (labels: RichtextLabels): SlashCommandItem => ({
+	key: 'columns',
+	label: labels.columns,
+	icon: 'columnsTwo',
+	allowed: canInsertColumns,
+	run: (editor, range) => {
+		editor.chain().focus().deleteRange(range).run();
+		insertColumns(editor, 'two');
+	}
+});
 
 export function buildSlashItems(labels: RichtextLabels, actions: SlashActions): SlashCommandItem[] {
 	// Mirrors monacoSetup.ts's SLASH_COMMANDS (/table /code /quote /checklist
@@ -313,11 +328,14 @@ export function buildSlashExtension(
 	labels: RichtextLabels,
 	actions: SlashActions,
 	/** Asked at every opening, so that the list can follow the state of the app. */
-	appItems: () => readonly AppSlashItem[] = () => []
+	appItems: () => readonly AppSlashItem[] = () => [],
+	columns: () => boolean = () => false
 ): Extension {
 	const ownItems = buildSlashItems(labels, actions);
+	const forColumns = columnsItem(labels);
 	const allItems = (): SlashCommandItem[] => [
 		...ownItems,
+		...(columns() ? [forColumns] : []),
 		...appItems().map((item) => ({
 			...item,
 			run: (editor: Editor, range: Range) => {
@@ -340,10 +358,12 @@ export function buildSlashExtension(
 					allow: ({ state, range }) =>
 						suggestionAllowed(state, range) &&
 						state.doc.resolve(range.from).parent.type.name !== 'detailsSummary',
-					items: ({ query }) => {
+					items: ({ query, editor }) => {
 						const q = query.toLowerCase();
 						return allItems().filter(
-							(item) => item.key.startsWith(q) || item.label.toLowerCase().includes(q)
+							(item) =>
+								(item.key.startsWith(q) || item.label.toLowerCase().includes(q)) &&
+								(item.allowed?.(editor) ?? true)
 						);
 					},
 					command: ({ editor, range, props }) => props.run(editor, range),

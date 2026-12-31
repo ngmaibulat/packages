@@ -229,6 +229,11 @@
 	padding: 0.75rem;
 	overflow-x: auto;
 }
+/* A long line scrolls in the block. tiptap breaks it, with a rule as strong as the one above. */
+.rt-content .ProseMirror pre:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	white-space: pre;
+	overflow-wrap: normal;
+}
 .rt-dark .rt-content pre:not(:where([data-rt-plain], [data-rt-plain] *)) {
 	background: rgba(15, 23, 42, 0.8);
 }
@@ -488,6 +493,14 @@ svg.rt-suggest-adorn {
 }
 .rt-dark .rt-line-note {
 	color: #94a3b8;
+}
+/* While editing, the edges of columns can be seen; on a page they cannot. */
+.rt-content .ProseMirror[contenteditable='true'] table.rt-columns > tbody > tr > :is(td, th) {
+	outline: 1px dashed var(--sak-border, #cbd5e1);
+	outline-offset: 0.25rem;
+}
+.rt-table-line .rt-code-language {
+	width: 13rem;
 }
 .rt-image-panel {
 	display: grid;

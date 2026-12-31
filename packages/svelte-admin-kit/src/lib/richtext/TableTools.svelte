@@ -15,7 +15,12 @@
 		type DisabledTools,
 		type TableAction
 	} from './tableActions.js';
+	import CodeTools from './CodeTools.svelte';
+	import ColumnTools from './ColumnTools.svelte';
 	import ImageTools from './ImageTools.svelte';
+	import TableCaption from './TableCaption.svelte';
+	import { codeAt, type CodeLanguage } from './code.js';
+	import { layoutOf } from './columns.js';
 	import { selectedImage } from './imageActions.js';
 	import { moveEdge, withShare } from './tableWidths.js';
 	import {
@@ -28,11 +33,11 @@
 		tableElement
 	} from './tables.js';
 
-	// The line below the toolbar with the tools of the selected picture (ImageTools) or of the
-	// table around the cursor. For a table also a handle at the
+	// The line below the toolbar with the tools of the selected picture (ImageTools), of the code
+	// or columns around the cursor, or of the table there. For a table also a handle at the
 	// current row and column, the menu of a cell, and the edges of the columns. Internal.
 	//
-	// The line keeps its place while the text has a table or a picture, so that the text (and other
+	// The line keeps its place while the text has one of them, so that the text (and other
 	// people's cursors in it) does not move as the cursor goes in and out.
 
 	let {
@@ -42,7 +47,9 @@
 		L,
 		disabled,
 		note,
-		upload
+		upload,
+		languages = [],
+		captions = false
 	}: {
 		editor: Editor;
 		/** The editor's frame: the handles are placed in it. */
@@ -55,15 +62,20 @@
 		note?: Snippet;
 		/** Stores a picture; without it a picture can be neither cropped nor replaced. */
 		upload?: (file: File) => Promise<{ url: string }>;
+		/** The languages of code; without them there is nothing to choose. */
+		languages?: readonly CodeLanguage[];
+		/** Tables can be given a caption. */
+		captions?: boolean;
 	} = $props();
 
 	const has = $derived.by(() => {
 		void tick;
-		const found = { table: false, image: false };
+		const found = { table: false, image: false, code: false };
 		editor.state.doc.descendants((node) => {
 			if (node.type.name === 'table') found.table = true;
 			if (node.type.name === 'image') found.image = true;
-			return !(found.table && found.image) && !node.isTextblock;
+			if (node.type.spec.code && languages.length) found.code = true;
+			return !(found.table && found.image && found.code) && !node.isTextblock;
 		});
 		return found;
 	});
@@ -72,10 +84,17 @@
 		void tick;
 		return selectedImage(editor.state);
 	});
-	const rect = $derived.by(() => {
+	const code = $derived.by(() => {
+		void tick;
+		return languages.length ? codeAt(editor.state) : null;
+	});
+	const around = $derived.by(() => {
 		void tick;
 		return tableAt(editor.state);
 	});
+	/** Columns are stored as a table, but no row, cell or edge of them can be changed. */
+	const layout = $derived(around && layoutOf(around.table));
+	const rect = $derived(layout ? null : around);
 	const headers = $derived(rect ? headersOf(rect) : { row: false, column: false });
 	const canRun = (action: TableAction) => {
 		void tick;
@@ -185,6 +204,7 @@
 			);
 			const dom = editor.view.nodeDOM(tableStart - 1);
 			if (!at || at.tableStart !== tableStart || !(dom instanceof HTMLTableElement)) return null;
+			if (layoutOf(at.table)) return null;
 			return { rect: at, map: at.map, cell: at.map.map[at.top * at.map.width + at.left]!, dom };
 		}
 		return null;
@@ -314,23 +334,31 @@
 			if (!kept)
 				view.dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(at.pos))));
 		}
-		if (!tableAt(editor.state)) return;
+		const table = tableAt(editor.state);
+		if (!table || layoutOf(table.table)) return;
 		if (event.button === 2 && !cell) return;
 		event.preventDefault();
 		menu = { x: event.clientX, y: event.clientY, label: L.table, actions: TABLE_ACTIONS };
 	}
 </script>
 
-{#if has.table || has.image}
+{#if has.table || has.image || has.code}
 	<div
 		class="rt-toolbar rt-table-line"
 		role="toolbar"
-		aria-label={image ? L.imageTools : L.tableTools}
+		aria-label={image ? L.imageTools : code ? L.codeBlock : layout ? L.columns : L.tableTools}
 	>
 		{#if image}
 			<ImageTools {editor} {image} {L} {disabled} {upload} />
+		{:else if code}
+			<CodeTools {editor} {code} {languages} {L} {disabled} />
+		{:else if layout}
+			<ColumnTools {editor} {layout} {L} {disabled} />
 		{:else if rect}
 			<span class="rt-table-name">{L.table}</span>
+			{#if captions}
+				<TableCaption {editor} {rect} {L} reason={disabled.tableCaption} />
+			{/if}
 			{#each TOOLS as { action, tool, first } (action)}
 				{#if first}
 					<span class="rt-tb-sep"></span>

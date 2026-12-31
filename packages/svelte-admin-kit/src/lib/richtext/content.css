@@ -101,6 +101,68 @@
 	overflow-wrap: anywhere;
 }
 
+/* Words above a table. The number, if the app counts the tables, is `--rt-number` of the table. */
+.md-preview table > caption,
+.rt-content table > caption {
+	caption-side: top;
+	padding-bottom: 0.35rem;
+	font-size: 0.875em;
+	font-weight: 600;
+	text-align: left;
+}
+
+/* Columns: a table of one row that must not look like one. */
+.md-preview table.rt-columns,
+.rt-content table.rt-columns {
+	margin-inline: -0.75rem;
+	width: calc(100% + 1.5rem);
+	max-width: none;
+	border-collapse: separate;
+	border-spacing: 0.75rem 0;
+	font-size: inherit;
+}
+.md-preview table.rt-columns > tbody > tr,
+.rt-content table.rt-columns > tbody > tr {
+	border: 0;
+}
+.md-preview table.rt-columns > tbody > tr > :is(td, th),
+.rt-content table.rt-columns > tbody > tr > :is(td, th) {
+	border: 0;
+	padding: 0;
+	background: none;
+	font-weight: inherit;
+}
+.md-preview table.rt-columns > tbody > tr > :is(td, th) > :first-child,
+.rt-content table.rt-columns > tbody > tr > :is(td, th) > :first-child {
+	margin-top: 0;
+}
+@media (max-width: 767px) {
+	.md-preview table.rt-columns,
+	.rt-content table.rt-columns {
+		display: block;
+		margin-inline: 0;
+		width: 100%;
+		overflow-x: visible;
+	}
+	.md-preview table.rt-columns > tbody,
+	.rt-content table.rt-columns > tbody,
+	.md-preview table.rt-columns > tbody > tr,
+	.rt-content table.rt-columns > tbody > tr,
+	.md-preview table.rt-columns > tbody > tr > :is(td, th),
+	.rt-content table.rt-columns > tbody > tr > :is(td, th) {
+		display: block;
+		width: 100%;
+	}
+	.md-preview table.rt-columns > colgroup,
+	.rt-content table.rt-columns > colgroup {
+		display: none;
+	}
+	.md-preview table.rt-columns > tbody > tr > :is(td, th) + :is(td, th),
+	.rt-content table.rt-columns > tbody > tr > :is(td, th) + :is(td, th) {
+		margin-top: 0.75rem;
+	}
+}
+
 /* --- task lists -------------------------------------------------------- */
 ul[data-type='taskList'] {
 	margin: 0.5em 0;

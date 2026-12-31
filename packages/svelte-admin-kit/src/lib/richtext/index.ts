@@ -35,4 +35,14 @@ export {
 	type TextColorName
 } from './textLook.js';
 export { columnShares } from './tableWidths.js';
+export {
+	COLUMN_LAYOUTS,
+	COLUMN_LAYOUT_NAMES,
+	columnLayout,
+	isColumnLayout,
+	type ColumnLayout
+} from './columns.js';
+export { TABLE_CAPTION_MAX, tableCaptionOf } from './tables.js';
+export { REF_ID } from './refId.js';
+export type { CodeHighlighter, CodeLanguage, CodeToken } from './code.js';
 export { withoutDefaults, type TextAlign } from './textAlign.js';
