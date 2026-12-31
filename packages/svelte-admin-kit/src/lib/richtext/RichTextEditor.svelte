@@ -26,6 +26,7 @@
 	import Menu from '../overlay/Menu.svelte';
 	import { pastedTables } from './tables.js';
 	import { currentAlign, withoutDefaults, type TextAlign } from './textAlign.js';
+	import { isTextColor, TEXT_COLORS, type TextColorName } from './textLook.js';
 	import type { DisabledTools } from './tableActions.js';
 	import TableSize from './TableSize.svelte';
 	import TableTools from './TableTools.svelte';
@@ -412,6 +413,8 @@
 	type ToolbarButton = {
 		key: string;
 		title: string;
+		/** The key that does the same with Ctrl; said in the tip. */
+		keys?: string;
 		icon: RichtextIconName;
 		tone: ToolbarTone;
 		/** Said instead of the title's own words, with them: why it is off. */
@@ -420,6 +423,35 @@
 		isDisabled?: () => boolean;
 		run: () => void;
 	};
+
+	const COLOR_LABELS: Record<TextColorName, keyof RichtextLabels> = {
+		gray: 'textColorGray',
+		red: 'textColorRed',
+		orange: 'textColorOrange',
+		green: 'textColorGreen',
+		blue: 'textColorBlue',
+		violet: 'textColorViolet'
+	};
+	const color = $derived.by(() => {
+		void tick;
+		return TEXT_COLORS.find((name) => editor?.isActive('textColor', { color: name })) ?? null;
+	});
+	const colorItems = $derived([
+		...TEXT_COLORS.map((name) => ({
+			key: name as string,
+			label: L[COLOR_LABELS[name]],
+			labelClass: `rt-tc-${name}`,
+			checked: name === color
+		})),
+		{ key: '', label: L.textColorUsual, checked: color === null, separator: true }
+	]);
+	const setColor = (key: string) =>
+		editor
+			?.chain()
+			.focus()
+			.setTextColor(isTextColor(key) ? key : null)
+			.run();
+	const withKey = (title: string, key: string) => `${title}, ${mac ? '⌘' : 'Ctrl+'}${key}`;
 
 	const LEVELS = [1, 2, 3, 4, 5, 6] as const;
 	type Kind = 'text' | `h${(typeof LEVELS)[number]}`;
@@ -490,12 +522,38 @@
 					run: () => (highlightOpen = !highlightOpen)
 				},
 				{
+					key: 'superscript',
+					title: L.superscript,
+					keys: '.',
+					icon: 'superscript',
+					tone: 'mark',
+					isActive: () => e.isActive('superscript'),
+					run: () => chain().toggleSuperscript().run()
+				},
+				{
+					key: 'subscript',
+					title: L.subscript,
+					keys: ',',
+					icon: 'subscript',
+					tone: 'mark',
+					isActive: () => e.isActive('subscript'),
+					run: () => chain().toggleSubscript().run()
+				},
+				{
 					key: 'code',
 					title: L.inlineCode,
 					icon: 'inlineCode',
 					tone: 'code',
 					isActive: () => e.isActive('code'),
 					run: () => chain().toggleCode().run()
+				},
+				{
+					key: 'clearLook',
+					title: L.clearLook,
+					keys: '\\',
+					icon: 'clearLook',
+					tone: 'history',
+					run: () => chain().clearLook().run()
 				}
 			],
 			[
@@ -661,13 +719,31 @@
 						shape="square"
 						class="rt-tb-tone-{button.tone}{active ? ' rt-tb-active' : ''}"
 						disabled={button.isDisabled?.() ?? false}
-						title={button.reason ? `${button.title}: ${button.reason}` : button.title}
+						title={button.reason
+							? `${button.title}: ${button.reason}`
+							: button.keys
+								? withKey(button.title, button.keys)
+								: button.title}
 						ariaLabel={button.title}
 						ariaPressed={button.isActive ? active : undefined}
 						onclick={button.run}
 					>
 						<Icon name={button.icon} registry={richtextIcons} />
 					</Button>
+					{#if button.key === 'highlight'}
+						<Menu
+							size="sm"
+							variant="ghost"
+							class="rt-color-button"
+							label={color ? `${L.textColor}: ${L[COLOR_LABELS[color]]}` : L.textColor}
+							items={colorItems}
+							onselect={setColor}
+						>
+							{#snippet trigger()}<span class={['rt-color-sign', color && `rt-tc-${color}`]}>
+									<Icon name="textColor" registry={richtextIcons} />
+								</span>{/snippet}
+						</Menu>
+					{/if}
 				{/each}
 			{/each}
 			{#if sizeOpen}
@@ -699,7 +775,15 @@
 			</div>
 		{/if}
 		{#if editor && box}
-			<TableTools {editor} {box} {tick} {L} disabled={disabledTools} note={tableNote} />
+			<TableTools
+				{editor}
+				{box}
+				{tick}
+				{L}
+				disabled={disabledTools}
+				note={tableNote}
+				upload={uploadImage}
+			/>
 		{/if}
 	{/if}
 	<div

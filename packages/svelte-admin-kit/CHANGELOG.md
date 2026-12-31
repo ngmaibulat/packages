@@ -5,6 +5,20 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.34.0
+
+### Added
+
+- Marks `superscript`, `subscript` and `textColor`, with buttons in the toolbar. `Ctrl+.` and `Ctrl+,` set the first two.
+  A colour is one of six names (`data-tc="red"`), never CSS: `TEXT_COLORS`, `isTextColor`, `TEXT_COLOR_HEX`. Each can be read
+  on the page and on a callout, in both themes. A program that does not know the marks must not open such a text for editing.
+- "Clear formatting", `Ctrl+\`: takes every look off the letters; links and the marks of an app stay. `LOOK_MARKS`.
+- A selected picture: its place (left, centre, right, or with the text beside it), "Crop" and "Replace". New attribute
+  `place` of the node `image`, `null` by default and then not stored; in HTML it is `data-place`. `IMAGE_PLACES`, `placeOf`.
+  Below 768px the text is never beside a picture.
+- "Crop" makes a new file in the browser and sends it through `uploadImage`; the part that was cut off is not in it. Only for
+  a PNG, JPEG or WebP from the app's own address. The eight handles also move with the arrow keys.
+
 ## 0.33.0
 
 ### Added

@@ -16,6 +16,23 @@ const words = (value: unknown): string | null =>
 export const captionOf = (node: { attrs: Record<string, unknown> }): string | null =>
 	words(node.attrs.caption);
 
+/**
+ * Where a picture stands. Nothing stored = on the left, in a line of its own. `beside-left`: the
+ * picture is on the left and the text beside it, on a screen that is wide enough.
+ */
+export const IMAGE_PLACES = ['left', 'center', 'right', 'beside-left', 'beside-right'] as const;
+export type ImagePlace = (typeof IMAGE_PLACES)[number];
+
+export const placeOf = (node: { attrs?: Record<string, unknown> }): ImagePlace =>
+	(IMAGE_PLACES as readonly unknown[]).includes(node.attrs?.place)
+		? (node.attrs!.place as ImagePlace)
+		: 'left';
+/** For the attributes: the usual place is not written. */
+export const storedPlace = (place: unknown): ImagePlace | null => {
+	const found = placeOf({ attrs: { place } });
+	return found === 'left' ? null : found;
+};
+
 // The words of a picture: `alt` is its description for people who do not see it, `decorative`
 // says that it needs none, `caption` stands under it. All three are attributes, so a program that
 // knows no caption still shows the picture. Without a caption the HTML is a bare `img`, as before.
@@ -50,6 +67,14 @@ export const ResizableImage = Image.extend({
 					imgOf(element).getAttribute('data-decorative') === 'true' ? true : null,
 				renderHTML: (attributes) =>
 					attributes.decorative ? { alt: '', 'data-decorative': 'true' } : {}
+			},
+			place: {
+				default: null as ImagePlace | null,
+				rendered: false,
+				parseHTML: (element) =>
+					storedPlace(
+						element.getAttribute('data-place') ?? imgOf(element).getAttribute('data-place')
+					)
 			},
 			width: {
 				default: null as number | null,
@@ -92,10 +117,15 @@ export const ResizableImage = Image.extend({
 	},
 
 	renderHTML({ node, HTMLAttributes }) {
-		const img = ['img', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)] as const;
+		const place = storedPlace(node.attrs.place);
+		const stands = place ? { 'data-place': place } : {};
 		const caption = captionOf(node);
+		const img = [
+			'img',
+			mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, caption ? {} : stands)
+		] as const;
 		return caption
-			? ['figure', { class: 'rt-figure' }, img, ['figcaption', {}, caption]]
+			? ['figure', { class: 'rt-figure', ...stands }, img, ['figcaption', {}, caption]]
 			: (img as unknown as [string]);
 	},
 
@@ -121,6 +151,9 @@ export const ResizableImage = Image.extend({
 					else img.removeAttribute(name);
 				if (attrs.decorative || attrs.alt) img.alt = attrs.decorative ? '' : (attrs.alt as string);
 				else img.removeAttribute('alt');
+				const place = storedPlace(attrs.place);
+				if (place) container.dataset.place = place;
+				else delete container.dataset.place;
 				container.classList.toggle('rt-image-uploading', Boolean(attrs.uploading));
 				const text = captionOf({ attrs });
 				caption.textContent = text ?? '';
