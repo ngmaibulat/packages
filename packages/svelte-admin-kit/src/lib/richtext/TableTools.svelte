@@ -41,7 +41,8 @@
 		tick,
 		L,
 		disabled,
-		note
+		note,
+		upload
 	}: {
 		editor: Editor;
 		/** The editor's frame: the handles are placed in it. */
@@ -52,6 +53,8 @@
 		disabled: DisabledTools;
 		/** Shown at the end of the line, e.g. why the tools are off. */
 		note?: Snippet;
+		/** Stores a picture; without it a picture can be neither cropped nor replaced. */
+		upload?: (file: File) => Promise<{ url: string }>;
 	} = $props();
 
 	const has = $derived.by(() => {
@@ -325,7 +328,7 @@
 		aria-label={image ? L.imageTools : L.tableTools}
 	>
 		{#if image}
-			<ImageTools {editor} {image} {L} {disabled} />
+			<ImageTools {editor} {image} {L} {disabled} {upload} />
 		{:else if rect}
 			<span class="rt-table-name">{L.table}</span>
 			{#each TOOLS as { action, tool, first } (action)}

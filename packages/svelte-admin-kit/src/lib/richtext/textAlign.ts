@@ -118,7 +118,7 @@ export const TextAlignment = Extension.create({
 });
 
 /** Attributes that came later than the texts that are stored: `null` is not written. */
-const LATER = ['textAlign', 'caption', 'decorative'];
+const LATER = ['textAlign', 'caption', 'decorative', 'place'];
 
 /**
  * The document without `textAlign: null`, which the editor gives to every paragraph, and

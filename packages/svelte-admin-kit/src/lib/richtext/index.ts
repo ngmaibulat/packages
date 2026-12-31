@@ -19,6 +19,20 @@ export {
 } from './extensions.js';
 export { Callout, CALLOUT_KINDS, type CalloutKind } from './callout.js';
 export { normalizeLinkHref } from './linkHref.js';
-export { captionOf, IMAGE_TEXT_MAX, ResizableImage } from './resizableImage.js';
+export {
+	captionOf,
+	IMAGE_PLACES,
+	IMAGE_TEXT_MAX,
+	placeOf,
+	ResizableImage,
+	type ImagePlace
+} from './resizableImage.js';
+export {
+	isTextColor,
+	LOOK_MARKS,
+	TEXT_COLOR_HEX,
+	TEXT_COLORS,
+	type TextColorName
+} from './textLook.js';
 export { columnShares } from './tableWidths.js';
 export { withoutDefaults, type TextAlign } from './textAlign.js';

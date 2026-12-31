@@ -5,6 +5,7 @@ import { CodeBlock } from '@tiptap/extension-code-block';
 import { TableKit } from '@tiptap/extension-table';
 import { SizedTable } from './tables.js';
 import { TextAlignment } from './textAlign.js';
+import { TextLook } from './textLook.js';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details';
 import { Emoji, shortcodeToEmoji } from '@tiptap/extension-emoji';
@@ -61,7 +62,10 @@ export const RICHTEXT_MARK_TYPES = [
 	'underline',
 	'code',
 	'link',
-	'highlight'
+	'highlight',
+	'superscript',
+	'subscript',
+	'textColor'
 ] as const;
 
 /**
@@ -360,6 +364,7 @@ export function buildRichtextExtensions(options: RichtextKitOptions = {}): AnyEx
 		BlockCommands,
 		ResizableImage,
 		PaletteHighlight,
+		TextLook,
 		options.emojiSuggestion
 			? PlainEmoji.configure({ enableEmoticons: false, suggestion: options.emojiSuggestion })
 			: PlainEmoji.configure({ enableEmoticons: false }),

@@ -23,6 +23,19 @@ export const richtextIcons = {
 	// For lines that an app adds to the "/" menu.
 	date: `<path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4" />`,
 	choice: `<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 10.5l4 4 4-4" />`,
+	// A letter above a line in its colour.
+	textColor: `<path d="m7 15 5-11 5 11M8.8 11h6.4M4 20h16" />`,
+	superscript: `<path d="m4 8 8 10M12 8 4 18M16.5 4.8a1.8 1.8 0 0 1 3.4.8c0 1.3-3.4 2-3.4 3.9H20" />`,
+	subscript: `<path d="m4 5 8 10M12 5 4 15M16.5 15.8a1.8 1.8 0 0 1 3.4.8c0 1.3-3.4 2-3.4 3.9H20" />`,
+	clearLook: `<path d="M5 5h13M11.5 5 9 19M6.5 19H12M15 14l5 5M20 14l-5 5" />`,
+	// A picture and the lines of the text around it.
+	imageLeft: `<rect x="3" y="4" width="11" height="9" rx="1" /><path d="M3 17h18M3 20.5h12" />`,
+	imageCenter: `<rect x="6.5" y="4" width="11" height="9" rx="1" /><path d="M3 17h18M3 20.5h12" />`,
+	imageRight: `<rect x="10" y="4" width="11" height="9" rx="1" /><path d="M3 17h18M3 20.5h12" />`,
+	imageBesideLeft: `<rect x="3" y="4" width="8" height="9" rx="1" /><path d="M14.5 5h6.5M14.5 8.5h6.5M14.5 12h6.5M3 17h18M3 20.5h12" />`,
+	imageBesideRight: `<rect x="13" y="4" width="8" height="9" rx="1" /><path d="M3 5h6.5M3 8.5h6.5M3 12h6.5M3 17h18M3 20.5h12" />`,
+	crop: `<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" />`,
+	replace: `<path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5" />`,
 	bold: `<path d="M6 4h7a4 4 0 0 1 0 8H6zM6 12h8a4 4 0 0 1 0 8H6z" />`,
 	italic: `<path d="M19 4h-9M14 20H5M15 4 9 20" />`,
 	strike: `<path d="M4 12h16M16 6.5A4 4 0 0 0 12.5 5h-1A3.5 3.5 0 0 0 9.4 11M8 17.5A4 4 0 0 0 11.5 19h1a3.5 3.5 0 0 0 2.6-6" />`,

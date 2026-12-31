@@ -193,6 +193,38 @@ ul[data-type='taskList'] > li[data-checked='true'] > div > p {
 	font-weight: 600;
 }
 
+/* Where a picture stands: on the `img`, on its `figure`, or in the editor on the box around both. */
+:is(.md-preview, .rt-content)
+	:is(img, .rt-figure, .rt-image-wrap):is([data-place='center'], [data-place='right']) {
+	display: block;
+	width: fit-content;
+	margin-left: auto;
+}
+:is(.md-preview, .rt-content) :is(img, .rt-figure, .rt-image-wrap)[data-place='center'] {
+	margin-right: auto;
+}
+/* Text beside a picture needs a wide screen; below that the picture has its own line. */
+@media (min-width: 768px) {
+	:is(.md-preview, .rt-content) :is(img, .rt-figure, .rt-image-wrap)[data-place^='beside-'] {
+		max-width: 50%;
+		margin-top: 0.25rem;
+		margin-bottom: 0.5rem;
+	}
+	:is(.md-preview, .rt-content) :is(img, .rt-figure, .rt-image-wrap)[data-place='beside-left'] {
+		float: left;
+		margin-right: 1rem;
+	}
+	:is(.md-preview, .rt-content) :is(img, .rt-figure, .rt-image-wrap)[data-place='beside-right'] {
+		float: right;
+		margin-left: 1rem;
+	}
+	/* The text ends below its last picture. */
+	.md-preview:has([data-place^='beside-']),
+	.rt-content > .ProseMirror {
+		display: flow-root;
+	}
+}
+
 /* --- mention/emoji atoms ----------------------------------------------- */
 span[data-type='emoji'] {
 	line-height: 1;
@@ -247,4 +279,55 @@ span[data-type='emoji'] {
 [data-theme='dark'] .rt-hl-orange,
 .rt-dark .rt-hl-orange {
 	background-color: #7c2d12;
+}
+
+/* --- letters above and below the line, and their colours ------------------- */
+/* They do not push the lines apart. */
+:is(.md-preview, .rt-content) :is(sup, sub) {
+	font-size: 0.75em;
+	line-height: 0;
+}
+/* `<span data-tc="<name>">`: TEXT_COLOR_HEX has the light values. Each can be read on the page and
+   on a callout, in both themes (textLook.test.ts measures it). */
+.rt-tc-gray {
+	color: #475569;
+}
+.rt-tc-red {
+	color: #b91c1c;
+}
+.rt-tc-orange {
+	color: #b45309;
+}
+.rt-tc-green {
+	color: #15803d;
+}
+.rt-tc-blue {
+	color: #1d4ed8;
+}
+.rt-tc-violet {
+	color: #6d28d9;
+}
+[data-theme='dark'] .rt-tc-gray,
+.rt-dark .rt-tc-gray {
+	color: #94a3b8;
+}
+[data-theme='dark'] .rt-tc-red,
+.rt-dark .rt-tc-red {
+	color: #fca5a5;
+}
+[data-theme='dark'] .rt-tc-orange,
+.rt-dark .rt-tc-orange {
+	color: #fdba74;
+}
+[data-theme='dark'] .rt-tc-green,
+.rt-dark .rt-tc-green {
+	color: #86efac;
+}
+[data-theme='dark'] .rt-tc-blue,
+.rt-dark .rt-tc-blue {
+	color: #93c5fd;
+}
+[data-theme='dark'] .rt-tc-violet,
+.rt-dark .rt-tc-violet {
+	color: #c4b5fd;
 }
