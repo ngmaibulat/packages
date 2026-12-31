@@ -8,6 +8,10 @@ export type MenuItem = {
 	icon?: Snippet;
 	tone?: 'default' | 'danger';
 	disabled?: boolean;
+	/** The keys that do the same, at the end of the line: only shown, the page listens to them. */
+	shortcut?: string;
+	/** A class of the label, for a menu whose lines show the look that they set. */
+	labelClass?: string;
 	/** Shown under the label, and read with it. */
 	hint?: string;
 	/** Why the item cannot be used now. Disables it, and is shown in place of `hint`. */

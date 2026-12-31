@@ -5,6 +5,25 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.33.0
+
+### Added
+
+- `RichTextEditor`: one list "Text, Heading 1 … Heading 6" in place of the three heading buttons. `Ctrl+Alt+0` … `6` set
+  the kind; pressed twice, they no longer make a heading a paragraph again. All six levels have a look of their own.
+- A selected picture has a line of tools below the toolbar: "Description" (`alt`, up to 500 characters, or "only for
+  decoration") and "Caption". New attributes of the node `image`: `caption` and `decorative`, both `null` by default and
+  then not stored (`withoutDefaults`). With a caption the HTML is `figure.rt-figure` with a `figcaption`; without one it is
+  the bare `img` as before. `data-number` of the `figcaption`, or `--rt-number` in the editor, puts a number before it.
+- `slashItems` of `RichTextEditor`: lines that the app adds to the "/" menu. Type `AppSlashItem`.
+- `disabledTools.picture`: the reason why pictures in the text cannot be changed now.
+- `MenuItem.shortcut` and `MenuItem.labelClass`.
+- `./richtext`: `captionOf`, `IMAGE_TEXT_MAX`.
+
+### Changed
+
+- The third heading is 17px and bold, so that the fourth has room below it.
+
 ## 0.32.1
 
 The release of 0.32.0 stopped before it was published; this is the same content.

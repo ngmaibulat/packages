@@ -184,7 +184,20 @@
 	font-weight: 700;
 }
 .rt-content h3:not(:where([data-rt-plain], [data-rt-plain] *)) {
-	font-size: 1.1rem;
+	font-size: 1.0625rem;
+	font-weight: 700;
+}
+.rt-content h4:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	font-size: 1rem;
+}
+.rt-content h5:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	font-size: 0.9375rem;
+	color: var(--sak-text-muted, #475569);
+}
+.rt-content h6:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	font-size: 0.875rem;
+	font-style: italic;
+	color: var(--sak-text-muted, #475569);
 }
 .rt-content
 	:is(ul, ol):not(:where([data-type='taskList'])):not(:where([data-rt-plain], [data-rt-plain] *)) {
@@ -303,8 +316,13 @@
 
 /* --- image resize handle ----------------------------------------------- */
 .rt-image-wrap {
-	position: relative;
 	display: inline-block;
+	max-width: 100%;
+}
+.rt-image-frame {
+	position: relative;
+	display: block;
+	width: fit-content;
 	max-width: 100%;
 }
 .rt-image-wrap img {
@@ -403,6 +421,82 @@ svg.rt-suggest-adorn {
 }
 .rt-hidden-input {
 	display: none;
+}
+
+/* --- kind of text ----------------------------------------------------------
+ * The button keeps its width, so that the tools do not move with the cursor. Each line
+ * of the menu shows the look that it sets. */
+.rt-toolbar .rt-kind-button {
+	justify-content: space-between;
+	width: 8rem;
+	font-weight: 500;
+}
+.rt-kind-now {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.rt-kind {
+	line-height: 1.3;
+	font-weight: 600;
+}
+.rt-kind-text {
+	font-weight: 400;
+}
+.rt-kind-h1 {
+	font-size: 1.375rem;
+	font-weight: 700;
+}
+.rt-kind-h2 {
+	font-size: 1.125rem;
+	font-weight: 700;
+}
+.rt-kind-h3 {
+	font-size: 1rem;
+	font-weight: 700;
+}
+.rt-kind-h4 {
+	font-size: 0.9375rem;
+}
+.rt-kind-h5,
+.rt-kind-h6 {
+	font-size: 0.875rem;
+	color: var(--sak-text-muted, #475569);
+}
+.rt-kind-h6 {
+	font-size: 0.8125rem;
+	font-style: italic;
+}
+
+/* An app whose tokens know no dark theme still gets readable words in a dark editor. */
+.rt-dark .rt-toolbar :is(.rt-kind-button, .rt-image-buttons button) {
+	color: inherit;
+}
+.rt-dark .rt-content :is(h5, h6):not(:where([data-rt-plain], [data-rt-plain] *)) {
+	color: #94a3b8;
+}
+
+/* --- words of a picture ---------------------------------------------------- */
+.rt-image-buttons {
+	display: inline-flex;
+	gap: 0.25rem;
+}
+.rt-line-note {
+	margin-left: auto;
+	padding-inline: 0.5rem;
+	color: var(--sak-text-muted, #475569);
+}
+.rt-dark .rt-line-note {
+	color: #94a3b8;
+}
+.rt-image-panel {
+	display: grid;
+	gap: 0.875rem;
+}
+.rt-image-end {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5rem;
 }
 
 /* --- highlight palette ---------------------------------------------------

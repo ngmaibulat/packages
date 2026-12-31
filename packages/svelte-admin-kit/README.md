@@ -66,7 +66,8 @@ deliberately still outside.
   extension for, it shows an error, stays read-only and calls `onContentError(error)`.
   The kit does not depend on Yjs: the app brings `yjs` and `@tiptap/extension-collaboration`
   at the same tiptap version as the kit. `disabledTools` switches single tools off, each with a
-  reason to show; `tableNote` stands at the end of a table's tools.
+  reason to show; `tableNote` stands at the end of a table's tools. `slashItems` adds lines of the
+  app to the "/" menu.
 - **`./richtext`** — the framework-agnostic half of the same kit: `buildRichtextExtensions`
   and the `RICHTEXT_NODE_TYPES`/`RICHTEXT_MARK_TYPES` allowlists, so a **server** can render
   and sanitise the editor's documents against the exact same schema the client wrote them
@@ -83,9 +84,9 @@ If you render stored rich-text content anywhere, import
 `@aibulat/svelte-admin-kit/richtext/content.css` **once at your app root**. Read-only content
 appears on pages that never load the editor bundle, so its styles cannot ship with the editor.
 
-It styles only what plain HTML has no look for: callouts, task lists, sections. Headings, lists and
-links of rendered text are the app's. The editor brings its own look for them (1.5rem, 1.25rem and
-1.1rem headings, `disc` and `decimal` lists).
+It styles only what plain HTML has no look for: callouts, task lists, sections, captions of pictures. Headings, lists and
+links of rendered text are the app's. The editor brings its own look for them (headings of 24,
+20, 17, 16, 15 and 14px, `disc` and `decimal` lists).
 
 - An element that your app draws **inside** the editor, such as a chart, gets `data-rt-plain`. The
   editor's styles then leave it and everything in it alone.

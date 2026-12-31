@@ -19,6 +19,6 @@ export {
 } from './extensions.js';
 export { Callout, CALLOUT_KINDS, type CalloutKind } from './callout.js';
 export { normalizeLinkHref } from './linkHref.js';
-export { ResizableImage } from './resizableImage.js';
+export { captionOf, IMAGE_TEXT_MAX, ResizableImage } from './resizableImage.js';
 export { columnShares } from './tableWidths.js';
 export { withoutDefaults, type TextAlign } from './textAlign.js';

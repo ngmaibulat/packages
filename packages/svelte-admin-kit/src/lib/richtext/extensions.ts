@@ -1,4 +1,4 @@
-import type { AnyExtension, Mark } from '@tiptap/core';
+import type { AnyExtension, Editor, Mark, Node } from '@tiptap/core';
 import { mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { CodeBlock } from '@tiptap/extension-code-block';
@@ -304,6 +304,16 @@ function buildMention(options: RichtextKitOptions): AnyExtension {
 		: PillMention.configure({ kinds });
 }
 
+/** The keys set the kind. tiptap's own ones make a heading a paragraph again at the second press. */
+function headingKeys(this: { editor: Editor }) {
+	return Object.fromEntries(
+		([1, 2, 3, 4, 5, 6] as const).map((level) => [
+			`Mod-Alt-${level}`,
+			() => this.editor.commands.setHeading({ level })
+		])
+	);
+}
+
 /**
  * Inline code has no other look of ours. tiptap says "no other mark at all", which also refuses
  * the marks an app adds: text in code could not carry a comment or a suggestion.
@@ -312,7 +322,11 @@ const RichtextStarterKit = StarterKit.extend({
 	addExtensions() {
 		const looks = RICHTEXT_MARK_TYPES.join(' ');
 		return (this.parent?.() ?? []).map((extension) =>
-			extension.name === 'code' ? (extension as Mark).extend({ excludes: looks }) : extension
+			extension.name === 'code'
+				? (extension as Mark).extend({ excludes: looks })
+				: extension.name === 'heading'
+					? (extension as Node).extend({ addKeyboardShortcuts: headingKeys })
+					: extension
 		);
 	}
 });

@@ -1,5 +1,25 @@
+import { mergeAttributes } from '@tiptap/core';
 import Image from '@tiptap/extension-image';
+import type { Node } from '@tiptap/pm/model';
 
+/** The longest description of a picture. */
+export const IMAGE_TEXT_MAX = 500;
+
+/** The picture itself: a caption puts a `figure` round it. */
+const imgOf = (element: HTMLElement): HTMLElement =>
+	element.tagName === 'IMG' ? element : (element.querySelector('img') ?? element);
+
+const words = (value: unknown): string | null =>
+	(typeof value === 'string' && value.replace(/\s+/g, ' ').trim()) || null;
+
+/** The caption that is drawn under the picture, or null. */
+export const captionOf = (node: { attrs: Record<string, unknown> }): string | null =>
+	words(node.attrs.caption);
+
+// The words of a picture: `alt` is its description for people who do not see it, `decorative`
+// says that it needs none, `caption` stands under it. All three are attributes, so a program that
+// knows no caption still shows the picture. Without a caption the HTML is a bare `img`, as before.
+//
 // Image with a persisted `width` attribute (pixels) and an interactive
 // corner-drag resize handle. Also carries a transient `uploading` flag used by
 // the paste/drop upload flow (RichTextEditor) to mark a placeholder image
@@ -13,11 +33,28 @@ import Image from '@tiptap/extension-image';
 export const ResizableImage = Image.extend({
 	addAttributes() {
 		return {
-			...this.parent?.(),
+			...Object.fromEntries(
+				Object.entries((this.parent?.() ?? {}) as Record<string, object>).map(([name, spec]) => [
+					name,
+					{ ...spec, parseHTML: (element: HTMLElement) => imgOf(element).getAttribute(name) }
+				])
+			),
+			caption: {
+				default: null as string | null,
+				rendered: false,
+				parseHTML: (element) => words(element.querySelector('figcaption')?.textContent)
+			},
+			decorative: {
+				default: null as true | null,
+				parseHTML: (element) =>
+					imgOf(element).getAttribute('data-decorative') === 'true' ? true : null,
+				renderHTML: (attributes) =>
+					attributes.decorative ? { alt: '', 'data-decorative': 'true' } : {}
+			},
 			width: {
 				default: null as number | null,
 				parseHTML: (element) => {
-					const raw = element.getAttribute('width');
+					const raw = imgOf(element).getAttribute('width');
 					const parsed = raw ? Number.parseInt(raw, 10) : NaN;
 					return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 				},
@@ -28,10 +65,38 @@ export const ResizableImage = Image.extend({
 			// stripped again by the editor once the real URL is swapped in.
 			uploading: {
 				default: false,
-				parseHTML: (element) => element.getAttribute('data-uploading') === 'true',
+				parseHTML: (element) => imgOf(element).getAttribute('data-uploading') === 'true',
 				renderHTML: (attributes) => (attributes.uploading ? { 'data-uploading': 'true' } : {})
 			}
 		};
+	},
+
+	parseHTML() {
+		return [
+			{
+				tag: 'figure',
+				// One picture and its caption; a figure with a table or several pictures is its content.
+				getAttrs: (element) => {
+					const images = element.querySelectorAll('img');
+					const src = images[0]?.getAttribute('src');
+					return images.length === 1 &&
+						src &&
+						!src.startsWith('data:') &&
+						!element.querySelector('table')
+						? null
+						: false;
+				}
+			},
+			...(this.parent?.() ?? [])
+		];
+	},
+
+	renderHTML({ node, HTMLAttributes }) {
+		const img = ['img', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)] as const;
+		const caption = captionOf(node);
+		return caption
+			? ['figure', { class: 'rt-figure' }, img, ['figcaption', {}, caption]]
+			: (img as unknown as [string]);
 	},
 
 	addNodeView() {
@@ -39,13 +104,30 @@ export const ResizableImage = Image.extend({
 			const container = document.createElement('span');
 			container.className = 'rt-image-wrap';
 
+			// The handle belongs to the corner of the picture, not of the caption.
+			const frame = document.createElement('span');
+			frame.className = 'rt-image-frame';
+			container.appendChild(frame);
 			const img = document.createElement('img');
-			img.src = node.attrs.src as string;
-			if (node.attrs.alt) img.alt = node.attrs.alt as string;
-			if (node.attrs.title) img.title = node.attrs.title as string;
-			if (node.attrs.width) img.width = node.attrs.width as number;
-			if (node.attrs.uploading) container.classList.add('rt-image-uploading');
-			container.appendChild(img);
+			frame.appendChild(img);
+			// Its number, if the app counts the figures, is `--rt-number` of the container.
+			const caption = document.createElement('span');
+			caption.className = 'rt-figcaption';
+
+			const show = ({ attrs }: Node) => {
+				if (img.getAttribute('src') !== attrs.src) img.src = attrs.src as string;
+				for (const name of ['title', 'width'] as const)
+					if (attrs[name]) img.setAttribute(name, String(attrs[name]));
+					else img.removeAttribute(name);
+				if (attrs.decorative || attrs.alt) img.alt = attrs.decorative ? '' : (attrs.alt as string);
+				else img.removeAttribute('alt');
+				container.classList.toggle('rt-image-uploading', Boolean(attrs.uploading));
+				const text = captionOf({ attrs });
+				caption.textContent = text ?? '';
+				if (text) container.appendChild(caption);
+				else caption.remove();
+			};
+			show(node);
 
 			// Always created: `editable` can change while the image is on screen.
 			// richtext.css hides the handle in a read-only editor.
@@ -83,16 +165,13 @@ export const ResizableImage = Image.extend({
 				window.addEventListener('pointermove', onMove);
 				window.addEventListener('pointerup', onUp);
 			});
-			container.appendChild(handle);
+			frame.appendChild(handle);
 
 			return {
 				dom: container,
 				update: (updated) => {
 					if (updated.type.name !== node.type.name) return false;
-					img.src = updated.attrs.src as string;
-					if (updated.attrs.width) img.width = updated.attrs.width as number;
-					else img.removeAttribute('width');
-					container.classList.toggle('rt-image-uploading', Boolean(updated.attrs.uploading));
+					show(updated);
 					return true;
 				}
 			};

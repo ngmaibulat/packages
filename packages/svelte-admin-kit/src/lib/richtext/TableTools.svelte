@@ -15,6 +15,8 @@
 		type DisabledTools,
 		type TableAction
 	} from './tableActions.js';
+	import ImageTools from './ImageTools.svelte';
+	import { selectedImage } from './imageActions.js';
 	import { moveEdge, withShare } from './tableWidths.js';
 	import {
 		headersOf,
@@ -26,10 +28,11 @@
 		tableElement
 	} from './tables.js';
 
-	// The tools of a table: a line below the toolbar while the cursor is in one, a handle at the
+	// The line below the toolbar with the tools of the selected picture (ImageTools) or of the
+	// table around the cursor. For a table also a handle at the
 	// current row and column, the menu of a cell, and the edges of the columns. Internal.
 	//
-	// The line keeps its place while the text has a table, so that the text (and other
+	// The line keeps its place while the text has a table or a picture, so that the text (and other
 	// people's cursors in it) does not move as the cursor goes in and out.
 
 	let {
@@ -51,14 +54,20 @@
 		note?: Snippet;
 	} = $props();
 
-	const hasTable = $derived.by(() => {
+	const has = $derived.by(() => {
 		void tick;
-		let found = false;
+		const found = { table: false, image: false };
 		editor.state.doc.descendants((node) => {
-			found ||= node.type.name === 'table';
-			return !found && !node.isTextblock;
+			if (node.type.name === 'table') found.table = true;
+			if (node.type.name === 'image') found.image = true;
+			return !(found.table && found.image) && !node.isTextblock;
 		});
 		return found;
+	});
+	const hasTable = $derived(has.table);
+	const image = $derived.by(() => {
+		void tick;
+		return selectedImage(editor.state);
 	});
 	const rect = $derived.by(() => {
 		void tick;
@@ -309,9 +318,15 @@
 	}
 </script>
 
-{#if hasTable}
-	<div class="rt-toolbar rt-table-line" role="toolbar" aria-label={L.tableTools}>
-		{#if rect}
+{#if has.table || has.image}
+	<div
+		class="rt-toolbar rt-table-line"
+		role="toolbar"
+		aria-label={image ? L.imageTools : L.tableTools}
+	>
+		{#if image}
+			<ImageTools {editor} {image} {L} {disabled} />
+		{:else if rect}
 			<span class="rt-table-name">{L.table}</span>
 			{#each TOOLS as { action, tool, first } (action)}
 				{#if first}

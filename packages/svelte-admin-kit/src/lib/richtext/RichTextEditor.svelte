@@ -15,6 +15,7 @@
 		buildEntitySuggestion,
 		buildMentionSuggestion,
 		buildSlashExtension,
+		type AppSlashItem,
 		type MentionCandidate
 	} from './suggestions.js';
 	import { resolveRichtextLabels, type RichtextLabels } from './labels.js';
@@ -22,6 +23,7 @@
 	import { richtextIcons, type RichtextIconName } from './icons.js';
 	import Icon from '../icon/Icon.svelte';
 	import Button from '../controls/Button.svelte';
+	import Menu from '../overlay/Menu.svelte';
 	import { pastedTables } from './tables.js';
 	import { currentAlign, withoutDefaults, type TextAlign } from './textAlign.js';
 	import type { DisabledTools } from './tableActions.js';
@@ -46,7 +48,8 @@
 		ariaLabel,
 		onContentError,
 		disabledTools = {},
-		tableNote
+		tableNote,
+		slashItems = []
 	}: {
 		/**
 		 * Stringified tiptap JSON ('' ⇒ empty document). Ignored when
@@ -102,6 +105,8 @@
 		disabledTools?: DisabledTools;
 		/** Stands at the end of the table's tools, e.g. a button that switches them on. */
 		tableNote?: Snippet;
+		/** Lines that the app adds at the end of the "/" menu. */
+		slashItems?: readonly AppSlashItem[];
 	} = $props();
 
 	const L = $derived(resolveRichtextLabels(labels));
@@ -317,14 +322,18 @@
 					undoRedo: !collaboration,
 					textAlignAllowed: () => !disabledTools.textAlign
 				}),
-				buildSlashExtension(L, {
-					addLink,
-					addTable: () => (sizeOpen = true),
-					pickImage: () => {
-						if (uploadImage) fileInput?.click();
-						else notice = L.imageUploadDisabled;
-					}
-				}),
+				buildSlashExtension(
+					L,
+					{
+						addLink,
+						addTable: () => (sizeOpen = true),
+						pickImage: () => {
+							if (uploadImage) fileInput?.click();
+							else notice = L.imageUploadDisabled;
+						}
+					},
+					() => slashItems
+				),
 				...extensions
 			],
 			editable,
@@ -398,7 +407,7 @@
 	   happens to sit in the row. richtext.css turns each one into a `color` rule;
 	   the pressed state then tints itself from `currentColor`, so a tone needs no
 	   second entry anywhere. */
-	type ToolbarTone = 'mark' | 'heading' | 'list' | 'code' | 'block' | 'insert' | 'history';
+	type ToolbarTone = 'mark' | 'list' | 'code' | 'block' | 'insert' | 'history';
 
 	type ToolbarButton = {
 		key: string;
@@ -411,6 +420,33 @@
 		isDisabled?: () => boolean;
 		run: () => void;
 	};
+
+	const LEVELS = [1, 2, 3, 4, 5, 6] as const;
+	type Kind = 'text' | `h${(typeof LEVELS)[number]}`;
+	const kindLabel = (kind: Kind) =>
+		kind === 'text' ? L.blockText : L[`heading${kind[1]}` as 'heading1'];
+	/** The kind that all selected blocks have; null for several kinds, or for none of these. */
+	const kind = $derived.by((): Kind | null => {
+		void tick;
+		if (!editor) return null;
+		const level = LEVELS.find((l) => editor!.isActive('heading', { level: l }));
+		return level ? `h${level}` : editor.isActive('paragraph') ? 'text' : null;
+	});
+	const kindItems = $derived(
+		(['text', ...LEVELS.map((l) => `h${l}` as const)] as Kind[]).map((key, i) => ({
+			key,
+			label: kindLabel(key),
+			labelClass: `rt-kind rt-kind-${key}`,
+			shortcut: `${mac ? '⌘⌥' : 'Ctrl+Alt+'}${i}`,
+			checked: key === kind
+		}))
+	);
+	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+	function setKind(key: string) {
+		const chain = editor?.chain().focus();
+		if (key === 'text') chain?.setParagraph().run();
+		else chain?.setHeading({ level: Number(key[1]) as 1 }).run();
+	}
 
 	const toolbarGroups = $derived.by((): ToolbarButton[][] => {
 		void tick; // re-derive active states after transactions (see queueTick)
@@ -462,17 +498,6 @@
 					run: () => chain().toggleCode().run()
 				}
 			],
-			[1, 2, 3].map((level) => ({
-				key: `h${level}`,
-				title: L[`heading${level}` as 'heading1'],
-				icon: `heading${level}` as RichtextIconName,
-				tone: 'heading' as const,
-				isActive: () => e.isActive('heading', { level }),
-				run: () =>
-					chain()
-						.toggleHeading({ level: level as 1 | 2 | 3 })
-						.run()
-			})),
 			[
 				{
 					key: 'bulletList',
@@ -613,8 +638,21 @@
 <div class={['rt-editor', dark && 'rt-dark', !canEdit && 'rt-readonly']} bind:this={box}>
 	{#if canEdit}
 		<div class="rt-toolbar" role="toolbar" aria-label={L.toolbar}>
+			<Menu
+				size="sm"
+				variant="ghost"
+				class="rt-kind-button"
+				label={kind ? `${L.blockKind}: ${kindLabel(kind)}` : L.blockKind}
+				items={kindItems}
+				onselect={setKind}
+			>
+				{#snippet trigger()}
+					<span class="rt-kind-now">{kind ? kindLabel(kind) : L.blockKind}</span>
+					<Icon name="chevronDown" size="1rem" />
+				{/snippet}
+			</Menu>
 			{#each toolbarGroups as group, gi (gi)}
-				{#if gi > 0}<span class="rt-tb-sep"></span>{/if}
+				<span class="rt-tb-sep"></span>
 				{#each group as button (button.key)}
 					{@const active = button.isActive?.() ?? false}
 					<Button

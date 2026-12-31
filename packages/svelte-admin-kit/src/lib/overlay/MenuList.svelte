@@ -128,11 +128,12 @@
 			</span>
 		{/if}
 		<span class="sak-menu-text">
-			<span class="sak-menu-label">{item.label}</span>
+			<span class={['sak-menu-label', item.labelClass]}>{item.label}</span>
 			{#if hintOf(item)}
 				<span class="sak-menu-hint" id="{id}-{item.key}-hint">{hintOf(item)}</span>
 			{/if}
 		</span>
+		{#if item.shortcut}<kbd class="sak-menu-keys">{item.shortcut}</kbd>{/if}
 		{#if item.icon && item.checked}
 			<span class="sak-menu-mark" aria-hidden="true"><Icon name="check" size="1rem" /></span>
 		{/if}
@@ -248,6 +249,23 @@
 	.sak-menu-heading {
 		font-size: var(--sak-font-size-xs, 0.75rem);
 		color: var(--sak-text-subtle, #64748b);
+	}
+
+	.sak-menu-keys {
+		flex: none;
+		align-self: center;
+		margin-inline-start: 1rem;
+		font-family: inherit;
+		font-size: var(--sak-font-size-xs, 0.75rem);
+		font-weight: 400;
+		color: var(--sak-text-subtle, #64748b);
+	}
+
+	/* There is no keyboard. */
+	@media (pointer: coarse) {
+		.sak-menu-keys {
+			display: none;
+		}
 	}
 
 	.sak-menu-hint {
