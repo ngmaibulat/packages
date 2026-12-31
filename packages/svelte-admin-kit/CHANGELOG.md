@@ -5,6 +5,14 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.32.0
+
+### Added
+
+- `FileList` (`./controls`): files that wait, are being uploaded, are ready or failed, with "try again" and "remove".
+  It uploads nothing; `FileDropzone` is unchanged and stands above it. Types `FileListItem` and `FileListState`,
+  helpers `splitFileName` (a name whose ending is never cut) and `fileKind`.
+
 ## 0.31.0
 
 ### Added

@@ -7,7 +7,7 @@ deliberately still outside.
 ## What's in the box
 
 - **`./controls`** — the form and action primitives: `Button`, `ButtonGroup`, `Field`,
-  `TextInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `CheckboxDropdown`, `Radio`, `RadioGroup`, `FileDropzone`,
+  `TextInput`, `Textarea`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `CheckboxDropdown`, `Radio`, `RadioGroup`, `FileDropzone`, `FileList`,
   `ReorderControls`, `ColumnListEditor`, `TabNav`, `Card`, `CopyButton`, plus the helpers `copyText`, `formatBytes`,
   `fileMatchesAccept` and `toColumnDrafts`. Every string these render is a prop — the package
   carries no translator (see "No i18n" below). `CheckboxGroup` stacks its boxes one per row and
