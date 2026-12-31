@@ -117,9 +117,13 @@ export const TextAlignment = Extension.create({
 	addOptions: () => ({ allowed: undefined as ((editor: Editor) => boolean) | undefined })
 });
 
+/** Attributes that came later than the texts that are stored: `null` is not written. */
+const LATER = ['textAlign', 'caption', 'decorative'];
+
 /**
- * The document without `textAlign: null`, which the editor gives to every paragraph: a
- * text that nobody aligned is stored as it was before there was an alignment.
+ * The document without `textAlign: null`, which the editor gives to every paragraph, and
+ * the same for the words of a picture: a text that does not use them is stored as it was
+ * before they existed.
  */
 export function withoutDefaults<T>(value: T): T {
 	if (Array.isArray(value)) return value.map(withoutDefaults) as T;
@@ -128,7 +132,7 @@ export function withoutDefaults<T>(value: T): T {
 		attrs?: Record<string, unknown>;
 		content?: unknown[];
 	};
-	const own = attrs && Object.entries(attrs).filter(([k, v]) => k !== 'textAlign' || v !== null);
+	const own = attrs && Object.entries(attrs).filter(([k, v]) => v !== null || !LATER.includes(k));
 	return {
 		...rest,
 		...(own?.length ? { attrs: Object.fromEntries(own) } : {}),

@@ -299,8 +299,33 @@ export function buildSlashItems(labels: RichtextLabels, actions: SlashActions): 
 	];
 }
 
-export function buildSlashExtension(labels: RichtextLabels, actions: SlashActions): Extension {
-	const allItems = buildSlashItems(labels, actions);
+/** A line of the "/" menu that the app adds. */
+export interface AppSlashItem {
+	/** Found by its beginning, like `/table`; and by any part of `label`. */
+	key: string;
+	label: string;
+	icon: RichtextIconName;
+	/** The typed `/…` is gone already, and the cursor stands in its place. */
+	run: () => void;
+}
+
+export function buildSlashExtension(
+	labels: RichtextLabels,
+	actions: SlashActions,
+	/** Asked at every opening, so that the list can follow the state of the app. */
+	appItems: () => readonly AppSlashItem[] = () => []
+): Extension {
+	const ownItems = buildSlashItems(labels, actions);
+	const allItems = (): SlashCommandItem[] => [
+		...ownItems,
+		...appItems().map((item) => ({
+			...item,
+			run: (editor: Editor, range: Range) => {
+				editor.chain().focus().deleteRange(range).run();
+				item.run();
+			}
+		}))
+	];
 	const menu = new FloatingSuggestionMenu<SuggestionMenuItem & { source: SlashCommandItem }>(
 		labels.noResults
 	);
@@ -317,7 +342,7 @@ export function buildSlashExtension(labels: RichtextLabels, actions: SlashAction
 						state.doc.resolve(range.from).parent.type.name !== 'detailsSummary',
 					items: ({ query }) => {
 						const q = query.toLowerCase();
-						return allItems.filter(
+						return allItems().filter(
 							(item) => item.key.startsWith(q) || item.label.toLowerCase().includes(q)
 						);
 					},

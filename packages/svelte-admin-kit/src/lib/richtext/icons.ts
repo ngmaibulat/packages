@@ -20,6 +20,9 @@ import type { IconRegistry } from '../icon/icons.js';
 export const richtextIcons = {
 	// A marker pen over a stroke — the highlight button.
 	highlight: `<path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" />`,
+	// For lines that an app adds to the "/" menu.
+	date: `<path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4" />`,
+	choice: `<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 10.5l4 4 4-4" />`,
 	bold: `<path d="M6 4h7a4 4 0 0 1 0 8H6zM6 12h8a4 4 0 0 1 0 8H6z" />`,
 	italic: `<path d="M19 4h-9M14 20H5M15 4 9 20" />`,
 	strike: `<path d="M4 12h16M16 6.5A4 4 0 0 0 12.5 5h-1A3.5 3.5 0 0 0 9.4 11M8 17.5A4 4 0 0 0 11.5 19h1a3.5 3.5 0 0 0 2.6-6" />`,
