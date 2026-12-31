@@ -59,7 +59,7 @@ function cursorIn(value: string) {
 	editor.commands.setTextSelection(at);
 }
 /** The document as nested names: `ul(li(p"a"))`. */
-function shape(nodes = editor.getJSON().content ?? []): string {
+function shape(nodes: JSONContent[] = editor.getJSON().content ?? []): string {
 	const SHORT: Record<string, string> = {
 		paragraph: 'p',
 		bulletList: 'ul',
@@ -146,6 +146,8 @@ describe('columns', () => {
 		cursorIn('b');
 		tab();
 		expect(shape()).toBe('table:two(tr(td(p("a")) td(p("b")))) p("end")');
+		// Out of the last column, into the text below.
+		expect(editor.state.selection.$from.parent.textContent).toBe('end');
 		cursorIn('a');
 		tab();
 		expect(columnsAt(editor.state)?.column).toBe(1);

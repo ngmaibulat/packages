@@ -57,3 +57,4 @@
 >
 	{L.columnsRemove}
 </Button>
+{#if disabled.columns}<span class="rt-line-note">{disabled.columns}</span>{/if}

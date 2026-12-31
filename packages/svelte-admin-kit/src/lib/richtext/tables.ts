@@ -10,7 +10,7 @@ import {
 	type TableRect
 } from '@tiptap/pm/tables';
 import type { EditorView, NodeView } from '@tiptap/pm/view';
-import { COLUMN_LAYOUTS, columnsAt, isColumnLayout, layoutOf } from './columns.js';
+import { COLUMN_LAYOUTS, columnsAt, isColumnLayout, layoutOf, leaveColumns } from './columns.js';
 import { refId } from './refId.js';
 import { columnShares, storedWidths } from './tableWidths.js';
 
@@ -113,12 +113,12 @@ export const SizedTable = Table.extend({
 		const parent = this.parent?.() ?? {};
 		return {
 			...parent,
-			// In a table, Tab in the last cell adds a row. Columns have one row.
+			// In a table, Tab in the last cell adds a row. Columns have one row: it goes to the text below.
 			Tab: (props) => {
 				const columns = columnsAt(this.editor.state);
 				const inner = tableAt(this.editor.state);
 				if (!columns || inner?.tableStart !== columns.pos + 1) return parent.Tab?.(props) ?? false;
-				return this.editor.commands.goToNextCell();
+				return this.editor.commands.goToNextCell() || leaveColumns(this.editor);
 			}
 		};
 	},

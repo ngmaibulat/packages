@@ -16,7 +16,7 @@ change is listed here.
   changes the layout or takes the columns away and keeps the text. No columns inside columns or in a cell. For the app:
   `insertColumns`, `canInsertColumns`, `setColumnLayout`, `removeColumns`, `columnsAt` from `./richtext-editor`.
 - Code: with `codeLanguages`, a list of languages with search in the line of tools; with `codeHighlighter`, colours while the
-  code is edited. The kit has neither languages nor a highlighter of its own. The colours are not in the text.
+  code is edited. A long line scrolls inside the block and is no longer broken. The kit has neither languages nor a highlighter of its own. The colours are not in the text.
 - Paste: checklists of GitLab and GitHub keep their ticks. Plain text becomes a list when every line of it is an item of a
   Markdown list, and there are at least two; `Ctrl+Shift+V` and a block of code always take the text as it is.
 - Attributes `caption` of a table (drawn above it as `<caption>`; written with the property `tableCaptions`) and `refId` of a

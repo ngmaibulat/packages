@@ -354,7 +354,6 @@
 			<CodeTools {editor} {code} {languages} {L} {disabled} />
 		{:else if layout}
 			<ColumnTools {editor} {layout} {L} {disabled} />
-			{@render note?.()}
 		{:else if rect}
 			<span class="rt-table-name">{L.table}</span>
 			{#if captions}

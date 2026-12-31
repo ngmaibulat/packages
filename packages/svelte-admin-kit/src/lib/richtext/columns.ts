@@ -128,6 +128,17 @@ export function setColumnLayout(editor: Editor, layout: ColumnLayout): boolean {
 	return true;
 }
 
+/** The cursor goes to the text below the columns. */
+export function leaveColumns(editor: Editor): boolean {
+	const found = columnsAt(editor.state);
+	if (!found) return false;
+	const { tr } = editor.state;
+	const end = found.pos + found.node.nodeSize;
+	const next = TextSelection.findFrom(tr.doc.resolve(end), 1, true);
+	if (next) editor.view.dispatch(tr.setSelection(next).scrollIntoView());
+	return true;
+}
+
 const isBlank = (cell: Node) =>
 	cell.childCount === 1 && cell.firstChild!.isTextblock && !cell.firstChild!.content.size;
 

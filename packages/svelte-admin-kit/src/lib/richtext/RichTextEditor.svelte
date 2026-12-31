@@ -25,7 +25,8 @@
 	import Icon from '../icon/Icon.svelte';
 	import Button from '../controls/Button.svelte';
 	import Menu from '../overlay/Menu.svelte';
-	import { pastedTables } from './tables.js';
+	import { layoutOf } from './columns.js';
+	import { pastedTables, tableAt } from './tables.js';
 	import { currentAlign, withoutDefaults, type TextAlign } from './textAlign.js';
 	import { isTextColor, TEXT_COLORS, type TextColorName } from './textLook.js';
 	import type { DisabledTools } from './tableActions.js';
@@ -635,7 +636,11 @@
 					title: L.table,
 					icon: 'table',
 					tone: 'block',
-					isActive: () => e.isActive('table'),
+					// Columns are stored as a table and are none.
+					isActive: () => {
+						const at = tableAt(e.state);
+						return at !== null && !layoutOf(at.table);
+					},
 					run: () => (sizeOpen = !sizeOpen)
 				}
 			],

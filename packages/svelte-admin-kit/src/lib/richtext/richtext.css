@@ -229,6 +229,11 @@
 	padding: 0.75rem;
 	overflow-x: auto;
 }
+/* A long line scrolls in the block. tiptap breaks it, with a rule as strong as the one above. */
+.rt-content .ProseMirror pre:not(:where([data-rt-plain], [data-rt-plain] *)) {
+	white-space: pre;
+	overflow-wrap: normal;
+}
 .rt-dark .rt-content pre:not(:where([data-rt-plain], [data-rt-plain] *)) {
 	background: rgba(15, 23, 42, 0.8);
 }
