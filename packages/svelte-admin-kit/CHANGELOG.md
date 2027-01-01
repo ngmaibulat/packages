@@ -12,6 +12,13 @@ change is listed here.
 - A list pasted from Word becomes a list with the same levels, bullets or numbers, and the same first number: from Word for
   the computer and from Word in the browser. Letters and Roman numbers become 1, 2, 3. A heading with a number stays a heading.
 
+## 0.35.2
+
+### Fixed
+
+- `dragItem` in a zoomed area (a whiteboard): the picture of the dragged element has the zoom of the area. Its box was
+  zoomed, but its text had the full size.
+
 ## 0.35.1
 
 ### Fixed

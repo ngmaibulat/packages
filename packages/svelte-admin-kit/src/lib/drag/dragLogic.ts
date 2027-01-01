@@ -25,3 +25,12 @@ export function edgeStep(at: number, from: number, to: number): number {
 	if (at > to - zone) return speed(at - (to - zone));
 	return 0;
 }
+
+/**
+ * How much larger an element is on the screen than in its layout: the zoom of the area it stands
+ * in. A part of a pixel is no zoom, and an element without a layout size has none.
+ */
+export function pictureZoom(onScreen: number, inLayout: number | undefined): number {
+	const zoom = inLayout ? onScreen / inLayout : 1;
+	return Math.abs(zoom - 1) < 0.01 || !Number.isFinite(zoom) || zoom <= 0 ? 1 : zoom;
+}
