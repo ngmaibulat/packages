@@ -5,6 +5,15 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.38.0
+
+### Added
+
+- `TriStateFilter` (`./controls`): a filter in which every value is Default, Include or Exclude, with a search for a long list.
+- `FilterPanel` (`./controls`): filters in groups, described as data: three states, a select, or a yes/no button.
+- `FilterFlag` (`./controls`): a yes/no filter as one button, with a number.
+- `./filters`: the rule of the three states and its text for an address, without Svelte, for a server too.
+
 ## 0.37.0
 
 ### Added
