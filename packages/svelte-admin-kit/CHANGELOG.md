@@ -5,6 +5,13 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.36.0
+
+### Added
+
+- A list pasted from Word becomes a list with the same levels, bullets or numbers, and the same first number: from Word for
+  the computer and from Word in the browser. Letters and Roman numbers become 1, 2, 3. A heading with a number stays a heading.
+
 ## 0.35.2
 
 ### Fixed
