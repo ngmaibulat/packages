@@ -521,6 +521,33 @@ the window. Tables and a `Toolbar` keep their sizes. Give a dense part of the pa
 - `DateRange` has days, `YYYY-MM-DD`, without a zone. It does not call `onchange` while the end is before the start, or while
   a year is still being typed. Work out `presets` in the reader's own time zone.
 
+### Filters with three states, and filters as data (0.38.0)
+
+```svelte
+<FilterPanel
+	id="filters"
+	label="Filters"
+	groups={[
+		{
+			id: 'state',
+			label: 'State',
+			controls: [
+				{ kind: 'tri', name: 'status', label: 'Status', all: 'All', options, value: parseTriState(text, ids) },
+				{ kind: 'flag', name: 'late', label: 'Late', count: 3, on: late }
+			]
+		}
+	]}
+	onchange={(name, text) => setParameter(name, text)}
+	triLabels={(all) => ({ all, except: 'All except {list}', … })}
+/>
+```
+
+- In `TriStateFilter` a row is shown unless its value is excluded. The first Include excludes all others ("only this").
+- The state is one short text, `open,~waiting` or `!closed`: `parseTriState` and `serializeTriState` from
+  `@aibulat/svelte-admin-kit/filters`. `passesTriState` is the same rule for the rows, in the browser and on a server.
+- Nothing is kept inside, so the address of the page can be the state. `null` in `onchange` means: not set.
+- `matches` decides what the search finds, for names with their own rules of writing.
+
 ### Chosen rows (0.28.0)
 
 ```svelte
