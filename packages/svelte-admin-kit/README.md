@@ -574,6 +574,34 @@ the window. Tables and a `Toolbar` keep their sizes. Give a dense part of the pa
 - The edge is a `separator`: arrows change it by 16 px (48 with Shift), Home and End go to the limits, a double click gives
   `defaultWidth`. `--sak-side-top` and `--sak-side-height` place it below a header.
 
+### A tree of folders (0.37.0)
+
+```svelte
+<FolderSidebar
+	storageKey="files-tree"
+	{folders}
+	{items}
+	currentItemId={id}
+	folderHref={(id) => (id ? `/files?folder=${id}` : '/files')}
+	menuFor={(target) => (target.kind === 'item' ? [] : [{ key: 'new', label: 'New folder' }])}
+	onmenu={(key, target) => create(target)}
+	canDrag={(target) => target.kind === 'item'}
+	ondrop={(what, folderId) => move(what, folderId)}
+	labels={{ tree: 'Folders', root: 'All files', shortcut: 'Ctrl+B', … }}
+>
+	<!-- the page -->
+</FolderSidebar>
+```
+
+- It asks nobody and decides nothing. What a person may do comes from `menuFor`, `canDrag` and the `disabled` of
+  `FolderPickerDialog`; your server must check it again.
+- Every row is a link. With a router that needs a call for the Enter key pass `onopen`; for its attributes, `linkAttributes`.
+- Dragging must not be the only way: put "Move to…" into the menu and open a `FolderPickerDialog`.
+- With `labels.shortcut` Ctrl+B (Cmd+B on a Mac) shows and hides the tree, but not in a field or an editor.
+- `icon`, `itemIcon` and `icons` work as in `Icon`: names, and the registry they come from.
+- `@aibulat/svelte-admin-kit/folders` has the rules alone: `cleanFolderName`, `checkPlacement`, `buildFolderTree`, `folderPath`,
+  `resolveFolderPath`, `descendantIds` and others. The limits, 8 levels and 80 characters, are arguments.
+
 ### Waiting (0.28.0)
 
 - **`Skeleton`**: the first load of a list or a chart. `kind` is `text`, `table`, `cards` or `chart`; `height`

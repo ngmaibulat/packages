@@ -5,6 +5,17 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.37.0
+
+### Added
+
+- `FolderSidebar` (`./layout`): a tree of folders and items in a panel beside the page, with the keyboard, a menu for each row,
+  dragging, and its state kept on the device. Below 64rem it is a drawer.
+- `FolderPickerDialog` (`./overlay`): "Move to…", the same tree as a list of choices.
+- `./folders`: the rules of such a tree without Svelte, for a server too: names, depth, no folder inside itself, paths.
+- `isTypingTarget` and `isMacPlatform` (`./layout`), for a shortcut of your own.
+- Icons `chevronRight`, `folder`, `folderOpen`, `layers`, `more` and `file`.
+
 ## 0.36.0
 
 ### Added

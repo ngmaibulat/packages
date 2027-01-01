@@ -7,6 +7,7 @@ export { default as DialogFooter } from './DialogFooter.svelte';
 export { default as DialogPinned } from './DialogPinned.svelte';
 export { default as Drawer } from './Drawer.svelte';
 export { default as FilePreview } from './FilePreview.svelte';
+export { default as FolderPickerDialog } from './FolderPickerDialog.svelte';
 export { default as FloatingPanel } from './FloatingPanel.svelte';
 export type { Anchor, CloseReason, Point } from './floating';
 export type { AnchorRect, PlacementSide } from './position';
