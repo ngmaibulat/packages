@@ -14,7 +14,8 @@
 	.sak-btn:is(.sak-btn-sm, .sak-btn-md, .sak-btn-lg):not(.sak-btn-link, table *, .sak-toolbar *),
 	.sak-group:not(table *, .sak-toolbar *) .sak-group-item,
 	.sak-tab:not(table *),
-	.sak-search:not(table *) {
+	.sak-search:not(table *),
+	.sak-folders-show {
 		box-sizing: border-box;
 		min-height: var(--sak-touch-size, 44px);
 	}
