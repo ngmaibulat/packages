@@ -1,4 +1,4 @@
-import { edgeStep, isDrag } from './dragLogic';
+import { edgeStep, isDrag, pictureZoom } from './dragLogic';
 import './drag.css';
 
 // Dragging something with the pointer, as an attachment:
@@ -88,6 +88,9 @@ function visibleBox(el: Element) {
 
 function pictureOf(el: HTMLElement) {
 	const box = el.getBoundingClientRect();
+	// Inside a zoomed area the box is zoomed and the text is not: the copy stands outside that area.
+	const zoom = pictureZoom(box.width, el.offsetWidth);
+	const scale = zoom === 1 ? '' : ` scale(${zoom})`;
 	const copy = el.cloneNode(true) as HTMLElement;
 	// A second id, or a second radio of the same group, would act on the page.
 	for (const node of [copy, ...copy.querySelectorAll('*')]) {
@@ -103,13 +106,15 @@ function pictureOf(el: HTMLElement) {
 	Object.assign(copy.style, {
 		left: `${box.left}px`,
 		top: `${box.top}px`,
-		width: `${box.width}px`,
-		height: `${box.height}px`
+		width: `${box.width / zoom}px`,
+		height: `${box.height / zoom}px`,
+		...(scale && { transformOrigin: '0 0', transform: scale })
 	});
 	// Beside a modal dialog's content, or its backdrop would cover the picture.
 	(el.closest('dialog[open]') ?? document.body).append(copy);
 	return {
-		move: (dx: number, dy: number) => (copy.style.transform = `translate(${dx}px, ${dy}px)`),
+		move: (dx: number, dy: number) =>
+			(copy.style.transform = `translate(${dx}px, ${dy}px)${scale}`),
 		remove: () => copy.remove()
 	};
 }
