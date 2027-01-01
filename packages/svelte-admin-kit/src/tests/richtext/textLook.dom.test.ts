@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Editor, Mark } from '@tiptap/core';
 import { NodeSelection } from '@tiptap/pm/state';
 import { buildRichtextExtensions } from '../../lib/richtext/extensions.js';
@@ -8,8 +8,15 @@ import { withoutDefaults } from '../../lib/richtext/textAlign.js';
 // 0.34.0: looks of letters, the place of a picture, another file for it.
 
 const App = Mark.create({ name: 'app', renderHTML: () => ['ins', 0] });
-const editorOf = (content: unknown) =>
-	new Editor({ extensions: [...buildRichtextExtensions(), App], content: content as object });
+const open: Editor[] = [];
+function editorOf(content: unknown): Editor {
+	const extensions = [...buildRichtextExtensions(), App];
+	const editor = new Editor({ extensions, content: content as object });
+	open.push(editor);
+	return editor;
+}
+// An editor that stays open runs its timers after the page of the test is gone.
+afterEach(() => open.splice(0).forEach((editor) => editor.destroy()));
 const words = (text: string, ...marks: object[]) => ({ type: 'text', text, marks });
 const p = (...content: object[]) => ({ type: 'doc', content: [{ type: 'paragraph', content }] });
 const press = (e: Editor, key: string) =>
