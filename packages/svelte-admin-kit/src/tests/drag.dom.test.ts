@@ -83,6 +83,19 @@ describe('dragItem', () => {
 		expect(document.documentElement.classList.contains('sak-dragging')).toBe(false);
 	});
 
+	it('shows a card of a zoomed area with its whole content zoomed, not only its box', () => {
+		attach();
+		Object.defineProperty(card, 'offsetWidth', { value: 200 });
+		card.getBoundingClientRect = () => new DOMRect(30, 40, 100, 50);
+		fire(card, 'pointerdown', 40, 50);
+		fire(window, 'pointermove', 60, 55);
+		const { left, width, height, transform, transformOrigin } = picture()!.style;
+		expect([left, width, height]).toEqual(['30px', '200px', '100px']);
+		expect(transform).toBe('translate(20px, 5px) scale(0.5)');
+		expect(transformOrigin).toContain('0');
+		fire(window, 'pointerup', 60, 55);
+	});
+
 	it('released on no target is a cancel; without targetAt it is a drop', () => {
 		attach();
 		fire(card, 'pointerdown', 10, 10);

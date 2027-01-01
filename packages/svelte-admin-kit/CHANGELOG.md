@@ -5,6 +5,13 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.35.2
+
+### Fixed
+
+- `dragItem` in a zoomed area (a whiteboard): the picture of the dragged element has the zoom of the area. Its box was
+  zoomed, but its text had the full size.
+
 ## 0.35.1
 
 ### Fixed

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAG_MAX_STEP, edgeStep, isDrag } from '../lib/drag/dragLogic';
+import { DRAG_MAX_STEP, edgeStep, isDrag, pictureZoom } from '../lib/drag/dragLogic';
 
 describe('isDrag', () => {
 	it('is a click below 4 px and a drag from there', () => {
@@ -32,5 +32,19 @@ describe('edgeStep', () => {
 	it('keeps a quiet middle in a small area, and ignores an empty one', () => {
 		expect(edgeStep(30, 0, 60)).toBe(0);
 		expect(edgeStep(5, 10, 10)).toBe(0);
+	});
+});
+
+describe('pictureZoom', () => {
+	it('is the size on the screen against the size of the layout', () => {
+		expect(pictureZoom(100, 200)).toBe(0.5);
+		expect(pictureZoom(300, 200)).toBe(1.5);
+	});
+
+	it('is 1 for a part of a pixel, and for an element without a size', () => {
+		expect(pictureZoom(200.4, 200)).toBe(1);
+		expect(pictureZoom(200, 0)).toBe(1);
+		expect(pictureZoom(200, undefined)).toBe(1);
+		expect(pictureZoom(0, 200)).toBe(1);
 	});
 });
