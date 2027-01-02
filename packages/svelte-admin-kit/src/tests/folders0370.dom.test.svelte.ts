@@ -188,6 +188,59 @@ describe('FolderSidebar', () => {
 	});
 });
 
+describe('FolderSidebar, one order of folders and items (0.39.0)', () => {
+	const mixedBase = (more = {}) =>
+		base({
+			mixed: true,
+			folders: [
+				folder('a', null, { position: 1 }),
+				folder('b', 'a'),
+				folder('c', null, { position: 3 })
+			],
+			items: [item('one', null, { position: 0 }), item('two', null, { position: 2 })],
+			canDrag: () => true,
+			labels: { ...labels, placed: (n: string, at: number, of: number) => `${n}, ${at} of ${of}` },
+			...more
+		});
+
+	it('draws both by their position', () => {
+		show(FolderSidebar, mixedBase());
+		expect(keys()).toEqual(['root', 'i:one', 'f:a', 'i:two', 'f:c']);
+	});
+
+	it('Alt and an arrow move the row, say so, and keep the focus', async () => {
+		const onplace = vi.fn(async () => true);
+		show(FolderSidebar, mixedBase({ onplace, currentItemId: 'two' }));
+		await press('ArrowDown', { altKey: true });
+		expect(onplace).toHaveBeenLastCalledWith(
+			{ kind: 'item', id: 'two' },
+			{ folderId: null, after: { kind: 'folder', id: 'c' } }
+		);
+		await vi.waitFor(() =>
+			expect(document.querySelector('[role=status]')!.textContent).toBe('two, 4 of 4')
+		);
+		expect(document.activeElement).toBe(row('i:two'));
+	});
+
+	it('does not say what was refused, nor asks where it cannot go', async () => {
+		const onplace = vi.fn(async () => false);
+		show(FolderSidebar, mixedBase({ onplace, currentItemId: 'one' }));
+		await press('ArrowUp', { altKey: true });
+		expect(onplace).not.toHaveBeenCalled();
+		await press('ArrowDown', { altKey: true });
+		await tick();
+		expect(onplace).toHaveBeenCalledOnce();
+		expect(document.querySelector('[role=status]')!.textContent).toBe('');
+	});
+
+	it('without the right nothing is asked', async () => {
+		const onplace = vi.fn();
+		show(FolderSidebar, mixedBase({ onplace, canDrag: () => false, currentItemId: 'two' }));
+		await press('ArrowUp', { altKey: true });
+		expect(onplace).not.toHaveBeenCalled();
+	});
+});
+
 describe('FolderPickerDialog', () => {
 	const words = { root: 'All', move: 'Move', cancel: 'Cancel', close: 'Close' };
 	const picker = (more = {}) => {

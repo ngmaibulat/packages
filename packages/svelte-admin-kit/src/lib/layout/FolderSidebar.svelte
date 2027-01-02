@@ -20,6 +20,8 @@
 		/** Instead of `itemIcon`. */
 		icon?: string;
 		href: string;
+		/** With `mixed`: its place among the folders and items beside it. */
+		position?: number;
 	};
 	export type SidebarTarget =
 		{ kind: 'root' } | { kind: 'folder'; id: string } | { kind: 'item'; id: string };
@@ -37,6 +39,8 @@
 		menu: string;
 		/** In place of a tree with no folder and no item. */
 		empty: string;
+		/** Said after Alt + ↑ / ↓, such as "Rules, place 2 of 5". */
+		placed?: (name: string, place: number, total: number) => string;
 	};
 </script>
 
@@ -45,7 +49,21 @@
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { dragItem } from '../drag/dragItem';
-	import { ancestors, buildFolderTree, byIdMap, type TreeNode } from '../folders/folderTree';
+	import {
+		ancestors,
+		buildFolderTree,
+		byIdMap,
+		descendantIds,
+		type TreeNode
+	} from '../folders/folderTree';
+	import {
+		dropPlace,
+		mixedChildren,
+		stepPlace,
+		type PlaceRow,
+		type ShownRow,
+		type TreePlace
+	} from '../folders/order';
 	import { isMacPlatform, resolveSidebarPrefs, shouldToggleSidebar } from '../folders/sidebar';
 	import { defaultIcons, type IconRegistry } from '../icon/icons';
 	import Icon from '../icon/Icon.svelte';
@@ -62,6 +80,8 @@
 	// - Shown or hidden, the width and the opened folders are kept on the device, with `storageKey`.
 	// - Below 64rem it is a drawer (SidePanel).
 	// - A folder with nothing in it is pale, and is still there: everybody sees the same folders.
+	// - With `mixed` folders and items stand in one order, and with `onplace` a person changes it: by
+	//   dropping a row between two others, or with Alt + ↑ / ↓ on the row.
 	// - Dragging is a second way to move something, never the only one. A finger does not drag, and a
 	//   tablet has no right click, so without a mouse each row has a button for its menu.
 
@@ -77,6 +97,8 @@
 		onmenu,
 		canDrag,
 		ondrop,
+		mixed = false,
+		onplace,
 		collapsed = false,
 		itemIcon = 'file',
 		icons = defaultIcons,
@@ -99,6 +121,16 @@
 		onmenu: (key: string, target: SidebarTarget) => void;
 		canDrag?: (target: SidebarTarget) => boolean;
 		ondrop?: (dragged: SidebarTarget, folderId: string | null) => void;
+		/** Folders and items of one folder are one list by `position`. Without it folders come first. */
+		mixed?: boolean;
+		/**
+		 * With `mixed`: a row was put between two others, by dragging or with Alt + ↑ / ↓, when `canDrag`
+		 * allows it. Return a promise, and the tree waits for it; `false`: it was refused.
+		 */
+		onplace?: (
+			dragged: SidebarTarget,
+			place: TreePlace
+		) => void | boolean | Promise<void | boolean>;
 		/**
 		 * This page starts with the panel hidden, whatever is stored. It can be shown, and that is
 		 * not stored: other pages keep their own state.
@@ -162,6 +194,8 @@
 
 	const byId = $derived(byIdMap(folders));
 	const tree = $derived(buildFolderTree(folders, items, (i) => i.label));
+	const byParent = $derived(mixed ? mixedChildren(folders, items) : null);
+	const places = $derived(mixed && !!onplace);
 	/** The items below, the pages of folders among them; its own page is not one of them. */
 	const below = (n: TreeNode<SidebarFolder, SidebarItem>): number =>
 		n.items.length + n.children.reduce((sum, c) => sum + below(c) + (c.folder.href ? 1 : 0), 0);
@@ -218,7 +252,21 @@
 			}
 			for (const it of list) out.push({ kind: 'item', key: `i:${it.id}`, item: it, level });
 		};
-		walk(tree.roots, tree.items, 2);
+		const walkMixed = (folderId: string | null, nodes: typeof tree.roots, level: number) => {
+			const byFolder = new Map(nodes.map((n) => [n.folder.id, n]));
+			for (const child of byParent!.get(folderId) ?? []) {
+				if (child.kind === 'item') {
+					out.push({ kind: 'item', key: `i:${child.id}`, item: child.item, level });
+					continue;
+				}
+				const node = byFolder.get(child.id);
+				if (!node) continue;
+				out.push({ kind: 'folder', key: `f:${child.id}`, node, level });
+				if (expanded.has(child.id)) walkMixed(child.id, node.children, level + 1);
+			}
+		};
+		if (byParent) walkMixed(null, tree.roots, 2);
+		else walk(tree.roots, tree.items, 2);
 		return out;
 	});
 
@@ -277,6 +325,11 @@
 		const at = rows.findIndex((r) => r.key === tabKey);
 		const row = rows[at];
 		if (!row) return;
+		if (places && event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+			event.preventDefault();
+			void step(row, event.key === 'ArrowUp' ? -1 : 1);
+			return;
+		}
 		const move = (i: number) => {
 			event.preventDefault();
 			focusRow(rows[Math.max(0, Math.min(rows.length - 1, i))].key);
@@ -323,6 +376,32 @@
 		}
 	}
 
+	let stepping = false;
+	let said = $state('');
+
+	/** Alt + ↑ / ↓: one place among the rows of its folder. */
+	async function step(row: Row, by: -1 | 1) {
+		const target = targetOf(row);
+		if (stepping || row.kind === 'root' || target.kind === 'root' || !canDrag?.(target)) return;
+		const parent = row.kind === 'folder' ? row.node.folder.parentId : row.item.folderId;
+		const folderId = parent && byId.has(parent) ? parent : null;
+		const siblings = byParent?.get(folderId) ?? [];
+		const to = stepPlace(siblings, target, by);
+		if (!to) return;
+		stepping = true;
+		try {
+			if ((await onplace?.(target, { folderId, after: to.after })) === false) return;
+			await tick();
+			// A row that is moved in the page loses the focus.
+			const at = document.activeElement;
+			if (!at || at === document.body || treeEl?.contains(at)) focusRow(row.key);
+			const name = row.kind === 'folder' ? row.node.folder.name : row.item.label;
+			said = labels.placed?.(name, to.index + 1, siblings.length) ?? '';
+		} finally {
+			stepping = false;
+		}
+	}
+
 	// --- the context menu ----------------------------------------------------
 
 	let menu = $state<{
@@ -362,8 +441,15 @@
 
 	// --- drag and drop -------------------------------------------------------
 
-	/** The row a dragged one would be dropped on. */
-	let dropKey = $state<string | null>(null);
+	/** Where a dragged row would go: into the folder of this row, or between two rows. */
+	type Drop = { key: string; into: true } | ({ key: string; into: false; top: boolean } & Place);
+	type Place = TreePlace & { level: number };
+	// As text, because `dragItem` asks whether the target is still the same one.
+	let dropText = $state<string | null>(null);
+	const drop = $derived(dropText === null ? null : (JSON.parse(dropText) as Drop));
+
+	const INDENT = 14;
+	const indentOf = (level: number) => (level - 1) * INDENT + 4;
 
 	function dropFolderOf(row: Row): string | null | undefined {
 		if (row.kind === 'root') return null;
@@ -371,17 +457,58 @@
 		return undefined;
 	}
 
-	/** The folder's row (or the root's) under the pointer, by its key. */
-	function dropRowAt(dragged: Row, x: number, y: number): string | null {
-		const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-key]');
-		if (!el || !treeEl?.contains(el) || el.dataset.key === dragged.key) return null;
-		const row = rows.find((r) => r.key === el.dataset.key);
-		return row && dropFolderOf(row) !== undefined ? row.key : null;
+	const shown = $derived(
+		rows.map((r): ShownRow => {
+			if (r.kind === 'root') return { kind: 'root', id: '', level: 1 };
+			if (r.kind === 'item') return { kind: 'item', id: r.item.id, level: r.level };
+			const { id } = r.node.folder;
+			return { kind: 'folder', id, level: r.level, open: expanded.has(id) };
+		})
+	);
+
+	/** The edges of a row mean "between", the middle of a folder "inside". */
+	function placeAt(dragged: Row, index: number, el: HTMLElement, x: number, y: number) {
+		const row = rows[index];
+		const box = el.getBoundingClientRect();
+		const part = (y - box.top) / box.height;
+		const edge = row.kind === 'item' ? 0.5 : 0.25;
+		const top = part < edge;
+		if (!top && part < 1 - edge) return null;
+		const rtl = getComputedStyle(el).direction === 'rtl';
+		const level = Math.floor(((rtl ? box.right - x : x - box.left) - 4) / INDENT) + 1;
+		return {
+			top,
+			place: dropPlace(shown, index, top ? 'above' : 'below', level, targetOf(dragged) as PlaceRow)
+		};
 	}
 
-	function dropOn(dragged: Row, key: string) {
-		dropKey = null;
-		const row = rows.find((r) => r.key === key);
+	/** What is under the pointer. */
+	function dropAt(dragged: Row, x: number, y: number): string | null {
+		const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-key]');
+		if (!el || !treeEl?.contains(el)) return null;
+		const index = rows.findIndex((r) => r.key === el.dataset.key);
+		const row = rows[index];
+		if (!row) return null;
+		const text = (d: Drop) => JSON.stringify(d);
+		if (places) {
+			const at = placeAt(dragged, index, el, x, y);
+			if (at) return at.place && text({ key: row.key, into: false, top: at.top, ...at.place });
+		}
+		const folderId = dropFolderOf(row);
+		if (row.key === dragged.key || folderId === undefined || !ondrop) return null;
+		if (places && folderId && dragged.kind === 'folder')
+			if (descendantIds(dragged.node.folder.id, folders).has(folderId)) return null;
+		return text({ key: row.key, into: true });
+	}
+
+	function dropOn(dragged: Row, text: string) {
+		dropText = null;
+		const d = JSON.parse(text) as Drop;
+		if (!d.into) {
+			void onplace?.(targetOf(dragged), { folderId: d.folderId, after: d.after });
+			return;
+		}
+		const row = rows.find((r) => r.key === d.key);
 		const to = row && dropFolderOf(row);
 		if (to !== undefined) ondrop?.(targetOf(dragged), to);
 	}
@@ -413,19 +540,19 @@
 		aria-current={isCurrent ? 'page' : undefined}
 		aria-expanded={isFolder ? folderOpen : undefined}
 		{@attach dragItem<string>(() => ({
-			disabled: row.kind === 'root' || !ondrop || !canDrag?.(targetOf(row)),
-			targetAt: (x, y) => dropRowAt(row, x, y),
-			onover: (key) => (dropKey = key),
-			ondrop: (key) => dropOn(row, key),
-			oncancel: () => (dropKey = null)
+			disabled: row.kind === 'root' || !(ondrop || places) || !canDrag?.(targetOf(row)),
+			targetAt: (x, y) => dropAt(row, x, y),
+			onover: (text) => (dropText = text),
+			ondrop: (text) => dropOn(row, text),
+			oncancel: () => (dropText = null)
 		}))}
 		class={[
 			'sak-folders-row',
 			isCurrent && 'sak-folders-current',
 			muted && 'sak-folders-pale',
-			dropKey === row.key && 'sak-folders-drop'
+			drop?.into && drop.key === row.key && 'sak-folders-drop'
 		]}
-		style:padding-inline-start="{(row.level - 1) * 14 + 4}px"
+		style:padding-inline-start="{indentOf(row.level)}px"
 		onfocus={() => (focusKey = row.key)}
 		oncontextmenu={(e) => onRowContextmenu(e, row)}
 		onclick={() => (drawerOpen = false)}
@@ -525,9 +652,18 @@
 				onkeydown={onTreeKeydown}
 			>
 				{#each rows as row (row.key)}
-					<li role="none">{@render treeRow(row)}</li>
+					<li role="none">
+						{@render treeRow(row)}
+						{#if drop && !drop.into && drop.key === row.key}
+							<span
+								class={['sak-folders-line', drop.top && 'sak-folders-line-top']}
+								style:inset-inline-start="{indentOf(drop.level)}px"
+							></span>
+						{/if}
+					</li>
 				{/each}
 			</ul>
+			{#if places}<p class="sak-folders-said" role="status">{said}</p>{/if}
 			{#if !folders.length && !items.length}
 				<p class="sak-folders-empty">{labels.empty}</p>
 			{/if}
@@ -587,7 +723,47 @@
 	}
 
 	.sak-folders-tree > li {
+		position: relative;
 		min-width: 0;
+	}
+
+	/* Between two rows; the ring at its start shows the level. */
+	.sak-folders-line {
+		position: absolute;
+		inset-inline-end: 0;
+		bottom: -1.5px;
+		z-index: 1;
+		height: 2px;
+		background: var(--sak-link-text, #2563eb);
+		pointer-events: none;
+	}
+
+	.sak-folders-line-top {
+		top: -1.5px;
+		bottom: auto;
+	}
+
+	.sak-folders-line::before {
+		content: '';
+		position: absolute;
+		inset-block-start: -3px;
+		inset-inline-start: -4px;
+		box-sizing: border-box;
+		width: 8px;
+		height: 8px;
+		border: 2px solid var(--sak-link-text, #2563eb);
+		border-radius: 50%;
+		background: var(--sak-surface, #fff);
+	}
+
+	.sak-folders-said {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.sak-folders-row {
@@ -627,6 +803,7 @@
 	}
 
 	.sak-folders-drop {
+		background: var(--sak-selected-bg, #dbeafe);
 		box-shadow: 0 0 0 2px var(--sak-link-text, #2563eb);
 	}
 

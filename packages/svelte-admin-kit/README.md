@@ -624,6 +624,9 @@ the window. Tables and a `Toolbar` keep their sizes. Give a dense part of the pa
   `FolderPickerDialog`; your server must check it again.
 - Every row is a link. With a router that needs a call for the Enter key pass `onopen`; for its attributes, `linkAttributes`.
 - Dragging must not be the only way: put "Move to…" into the menu and open a `FolderPickerDialog`.
+- With `mixed` folders and items stand together by `position`. Add `onplace={(what, { folderId, after }) => …}`, and a row can be
+  dropped between two others or moved with Alt + ↑ / ↓; `after` is a row, or `null` for the first place. Put "Higher" and
+  "Lower" into the menu too, with `stepPlace()`.
 - With `labels.shortcut` Ctrl+B (Cmd+B on a Mac) shows and hides the tree, but not in a field or an editor.
 - `icon`, `itemIcon` and `icons` work as in `Icon`: names, and the registry they come from.
 - `@aibulat/svelte-admin-kit/folders` has the rules alone: `cleanFolderName`, `checkPlacement`, `buildFolderTree`, `folderPath`,
