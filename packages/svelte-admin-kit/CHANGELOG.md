@@ -5,6 +5,18 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.39.0
+
+### Added
+
+- `FolderSidebar`: `mixed` draws folders and items of one folder as one list by `position`, and `onplace` lets a person change
+  that order: a row is dropped between two others, or moved with Alt + ↑ / ↓. `labels.placed` is said to a screen reader.
+- `./folders`: `mixedChildren`, `stepPlace` and `dropPlace`, the rules of that order without Svelte.
+
+### Changed
+
+- `FolderSidebar`: the row into which something would be dropped is also filled.
+
 ## 0.38.0
 
 ### Added
