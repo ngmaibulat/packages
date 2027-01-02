@@ -26,6 +26,7 @@
 	import Button from '../controls/Button.svelte';
 	import Menu from '../overlay/Menu.svelte';
 	import { layoutOf } from './columns.js';
+	import { isProperties } from './properties.js';
 	import { pastedTables, tableAt } from './tables.js';
 	import { currentAlign, withoutDefaults, type TextAlign } from './textAlign.js';
 	import { isTextColor, TEXT_COLORS, type TextColorName } from './textLook.js';
@@ -52,6 +53,8 @@
 		onContentError,
 		disabledTools = {},
 		tableNote,
+		propertyNames = [],
+		propertiesNote,
 		slashItems = [],
 		codeLanguages = [],
 		codeHighlighter,
@@ -112,6 +115,10 @@
 		disabledTools?: DisabledTools;
 		/** Stands at the end of the table's tools, e.g. a button that switches them on. */
 		tableNote?: Snippet;
+		/** Names that "Add property" proposes, e.g. the ones that similar documents use. */
+		propertyNames?: readonly string[];
+		/** Stands in the line of the properties, e.g. what they are used for. */
+		propertiesNote?: Snippet;
 		/** Lines that the app adds at the end of the "/" menu. */
 		slashItems?: readonly AppSlashItem[];
 		/** The languages that a block of code can have, in the order of the list. Read as it changes. */
@@ -636,10 +643,10 @@
 					title: L.table,
 					icon: 'table',
 					tone: 'block',
-					// Columns are stored as a table and are none.
+					// Columns and properties are stored as a table and are none.
 					isActive: () => {
 						const at = tableAt(e.state);
-						return at !== null && !layoutOf(at.table);
+						return at !== null && !layoutOf(at.table) && !isProperties(at.table);
 					},
 					run: () => (sizeOpen = !sizeOpen)
 				}
@@ -802,6 +809,8 @@
 				{L}
 				disabled={disabledTools}
 				note={tableNote}
+				{propertyNames}
+				{propertiesNote}
 				upload={uploadImage}
 				languages={codeLanguages}
 				captions={tableCaptions}

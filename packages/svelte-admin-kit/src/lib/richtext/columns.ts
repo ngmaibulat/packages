@@ -77,6 +77,12 @@ export function insertColumns(editor: Editor, layout: ColumnLayout): boolean {
 	const { schema } = editor.state;
 	const cells = COLUMN_LAYOUTS[layout].map(() => cellOf(schema));
 	const node = schema.nodes.table!.create({ layout }, schema.nodes.tableRow!.create(null, cells));
+	return insertTableNode(editor, node, 2);
+}
+
+/** Put a table at the cursor, which goes `inside` positions behind its start, and a line below it. */
+export function insertTableNode(editor: Editor, node: Node, inside: number): boolean {
+	const { schema } = editor.state;
 	return editor
 		.chain()
 		.focus()
@@ -90,11 +96,11 @@ export function insertColumns(editor: Editor, layout: ColumnLayout): boolean {
 				return start < 0;
 			});
 			if (start >= 0) {
-				// Nothing below the columns: a person could not write there.
+				// Nothing below: a person could not write there.
 				const end = start + node.nodeSize;
 				if (tr.doc.resolve(end).nodeAfter === null)
 					tr.insert(end, schema.nodes.paragraph!.create());
-				tr.setSelection(TextSelection.near(tr.doc.resolve(start + 3))).scrollIntoView();
+				tr.setSelection(TextSelection.near(tr.doc.resolve(start + 1 + inside))).scrollIntoView();
 			}
 			return true;
 		})

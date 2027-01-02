@@ -17,10 +17,12 @@
 	} from './tableActions.js';
 	import CodeTools from './CodeTools.svelte';
 	import ColumnTools from './ColumnTools.svelte';
+	import PropertyTools from './PropertyTools.svelte';
 	import ImageTools from './ImageTools.svelte';
 	import TableCaption from './TableCaption.svelte';
 	import { codeAt, type CodeLanguage } from './code.js';
 	import { layoutOf } from './columns.js';
+	import { isProperties } from './properties.js';
 	import { selectedImage } from './imageActions.js';
 	import { moveEdge, withShare } from './tableWidths.js';
 	import {
@@ -47,6 +49,8 @@
 		L,
 		disabled,
 		note,
+		propertyNames = [],
+		propertiesNote,
 		upload,
 		languages = [],
 		captions = false
@@ -60,6 +64,8 @@
 		disabled: DisabledTools;
 		/** Shown at the end of the line, e.g. why the tools are off. */
 		note?: Snippet;
+		propertyNames?: readonly string[];
+		propertiesNote?: Snippet;
 		/** Stores a picture; without it a picture can be neither cropped nor replaced. */
 		upload?: (file: File) => Promise<{ url: string }>;
 		/** The languages of code; without them there is nothing to choose. */
@@ -94,7 +100,9 @@
 	});
 	/** Columns are stored as a table, but no row, cell or edge of them can be changed. */
 	const layout = $derived(around && layoutOf(around.table));
-	const rect = $derived(layout ? null : around);
+	/** Properties too: their shape stays two columns. */
+	const properties = $derived(around && isProperties(around.table) ? around.table : null);
+	const rect = $derived(layout || properties ? null : around);
 	const headers = $derived(rect ? headersOf(rect) : { row: false, column: false });
 	const canRun = (action: TableAction) => {
 		void tick;
@@ -204,7 +212,7 @@
 			);
 			const dom = editor.view.nodeDOM(tableStart - 1);
 			if (!at || at.tableStart !== tableStart || !(dom instanceof HTMLTableElement)) return null;
-			if (layoutOf(at.table)) return null;
+			if (layoutOf(at.table) || isProperties(at.table)) return null;
 			return { rect: at, map: at.map, cell: at.map.map[at.top * at.map.width + at.left]!, dom };
 		}
 		return null;
@@ -335,7 +343,7 @@
 				view.dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(at.pos))));
 		}
 		const table = tableAt(editor.state);
-		if (!table || layoutOf(table.table)) return;
+		if (!table || layoutOf(table.table) || isProperties(table.table)) return;
 		if (event.button === 2 && !cell) return;
 		event.preventDefault();
 		menu = { x: event.clientX, y: event.clientY, label: L.table, actions: TABLE_ACTIONS };
@@ -346,7 +354,15 @@
 	<div
 		class="rt-toolbar rt-table-line"
 		role="toolbar"
-		aria-label={image ? L.imageTools : code ? L.codeBlock : layout ? L.columns : L.tableTools}
+		aria-label={image
+			? L.imageTools
+			: code
+				? L.codeBlock
+				: layout
+					? L.columns
+					: properties
+						? L.properties
+						: L.tableTools}
 	>
 		{#if image}
 			<ImageTools {editor} {image} {L} {disabled} {upload} />
@@ -354,6 +370,15 @@
 			<CodeTools {editor} {code} {languages} {L} {disabled} />
 		{:else if layout}
 			<ColumnTools {editor} {layout} {L} {disabled} />
+		{:else if properties}
+			<PropertyTools
+				{editor}
+				table={properties}
+				names={propertyNames}
+				note={propertiesNote}
+				{L}
+				{disabled}
+			/>
 		{:else if rect}
 			<span class="rt-table-name">{L.table}</span>
 			{#if captions}

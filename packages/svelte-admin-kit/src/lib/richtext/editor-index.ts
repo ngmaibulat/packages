@@ -18,4 +18,5 @@ export {
 	removeColumns,
 	setColumnLayout
 } from './columns.js';
+export { addProperty, canInsertProperties, insertProperties, propertiesAt } from './properties.js';
 export type { DisabledTools, RichtextTool, TableAction } from './tableActions.js';
