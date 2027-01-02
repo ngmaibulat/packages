@@ -5,6 +5,15 @@ All notable changes to `@aibulat/svelte-admin-kit`.
 The package is pre-1.0: minor versions may change or remove an export. Every such
 change is listed here.
 
+## 0.40.0
+
+### Added
+
+- Properties in the rich-text editor: a block of names and values, stored as a table of two columns with `layout: 'properties'`.
+  `insertProperties`, `canInsertProperties`, `addProperty` and `propertiesAt` (`./richtext-editor`), a line of tools, and the
+  props `propertyNames` (names to propose) and `propertiesNote` of `RichTextEditor`. An older version shows a table.
+- `isPropertiesTable`, `PROPERTIES_LAYOUT` and `PROPERTY_SHARES` (`./richtext`) for a program that reads the stored text.
+
 ## 0.39.0
 
 ### Added

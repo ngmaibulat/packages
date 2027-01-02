@@ -23,10 +23,17 @@ export type TableAction = (typeof TABLE_ACTIONS)[number];
 /**
  * Tools an app can switch off, each with the reason that is shown to the person.
  * `picture`: every tool of a picture that is in the text already. `columns`: the layout of
- * columns and "Remove columns". `code`: the language of a block of code.
+ * columns and "Remove columns". `properties`: adding and deleting properties. `code`: the language of a block of code.
  */
 export type RichtextTool =
-	TableAction | 'columnWidth' | 'tableCaption' | 'columns' | 'code' | 'textAlign' | 'picture';
+	| TableAction
+	| 'columnWidth'
+	| 'tableCaption'
+	| 'columns'
+	| 'properties'
+	| 'code'
+	| 'textAlign'
+	| 'picture';
 export type DisabledTools = Partial<Record<RichtextTool, string>>;
 
 type Spec = {

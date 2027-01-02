@@ -11,6 +11,7 @@ import {
 } from '@tiptap/pm/tables';
 import type { EditorView, NodeView } from '@tiptap/pm/view';
 import { COLUMN_LAYOUTS, columnsAt, isColumnLayout, layoutOf, leaveColumns } from './columns.js';
+import { isProperties, PROPERTIES_LAYOUT, propertiesAt, PROPERTY_SHARES } from './properties.js';
 import { refId } from './refId.js';
 import { columnShares, storedWidths } from './tableWidths.js';
 
@@ -20,18 +21,22 @@ const cellsOf = (row: Node | null | undefined) =>
 /** Percent for each column of a table node, or null. */
 export const sharesOf = (table: Node): number[] | null => {
 	const layout = layoutOf(table);
+	if (isProperties(table)) return [...PROPERTY_SHARES];
 	return layout ? [...COLUMN_LAYOUTS[layout]] : columnShares(cellsOf(table.firstChild));
 };
 
+const isTableLayout = (value: unknown): value is string =>
+	value === PROPERTIES_LAYOUT || isColumnLayout(value);
+
 /** The longest caption of a table. */
 export const TABLE_CAPTION_MAX = 500;
-/** The caption that is drawn above a table, or null. Columns have none. */
+/** The caption that is drawn above a table, or null. Columns and properties have none. */
 export const tableCaptionOf = (table: {
 	attrs?: Record<string, unknown> | null;
 }): string | null => {
 	const { caption, layout } = table.attrs ?? {};
 	return (
-		(!isColumnLayout(layout) &&
+		(!isTableLayout(layout) &&
 			typeof caption === 'string' &&
 			caption.replace(/\s+/g, ' ').trim()) ||
 		null
@@ -40,8 +45,11 @@ export const tableCaptionOf = (table: {
 
 /** Marks a table that is columns. */
 export const COLUMNS = 'rt-columns';
-/** For a screen reader columns are text, not a table. */
-const columnAttributes = (node: Node): Record<string, string> => {
+/** Marks a table that is properties. */
+export const PROPERTIES = 'rt-properties';
+/** For a screen reader columns are text, not a table. Properties are one: each name heads its row. */
+const layoutAttributes = (node: Node): Record<string, string> => {
+	if (isProperties(node)) return { class: PROPERTIES, 'data-layout': PROPERTIES_LAYOUT };
 	const layout = layoutOf(node);
 	return layout ? { class: COLUMNS, 'data-layout': layout, role: 'presentation' } : {};
 };
@@ -73,7 +81,7 @@ export const SizedTable = Table.extend({
 				rendered: false,
 				parseHTML: (element: HTMLElement) => {
 					const layout = element.getAttribute('data-layout');
-					return isColumnLayout(layout) ? layout : null;
+					return isTableLayout(layout) ? layout : null;
 				}
 			},
 			refId
@@ -94,10 +102,10 @@ export const SizedTable = Table.extend({
 			return [drawn[0], drawn[1], ...above, ...drawn.slice(2)] as unknown as [string];
 		}
 		const { class: own, ...rest } = props.HTMLAttributes as Record<string, unknown>;
-		const { class: columns, ...layout } = columnAttributes(props.node);
+		const { class: kind, ...layout } = layoutAttributes(props.node);
 		return [
 			'table',
-			{ ...rest, ...layout, class: [SIZED, columns, own].filter(Boolean).join(' ') },
+			{ ...rest, ...layout, class: [SIZED, kind, own].filter(Boolean).join(' ') },
 			...above,
 			['colgroup', {}, ...shares.map((s) => ['col', { style: `width: ${s}%` }] as const)],
 			['tbody', 0]
@@ -125,14 +133,19 @@ export const SizedTable = Table.extend({
 
 	addProseMirrorPlugins() {
 		return [
-			// Cells pasted into columns are a table in the column, not more columns.
+			// Cells pasted into columns are a table in the column, not more columns; the same for
+			// cells that would make a third column of properties.
 			new Plugin({
 				props: {
 					handlePaste(view, _event, slice) {
+						const inner = tableAt(view.state);
 						const columns = columnsAt(view.state);
-						if (!columns || tableAt(view.state)?.tableStart !== columns.pos + 1) return false;
+						const properties = propertiesAt(view.state);
+						if (!inner || (!properties && inner.tableStart !== (columns?.pos ?? -2) + 1))
+							return false;
 						const table = tableIn(slice);
 						if (!table) return false;
+						if (properties && inner.left + widthOf(table) <= 2) return false;
 						view.dispatch(
 							view.state.tr.replaceSelection(table).scrollIntoView().setMeta('uiEvent', 'paste')
 						);
@@ -162,6 +175,16 @@ function tableIn(slice: Slice): Slice | null {
 	return new Slice(Fragment.from(table!.create(null, rows)), 0, 0);
 }
 
+/** The number of columns of the first table in a slice. */
+function widthOf(slice: Slice): number {
+	let width = 0;
+	slice.content.descendants((node) => {
+		if (!width && node.type.spec.tableRole === 'table') width = TableMap.get(node).width;
+		return !width;
+	});
+	return width;
+}
+
 function withoutCaption(table: globalThis.Node): HTMLElement {
 	const copy = table.cloneNode(true) as HTMLElement;
 	copy.querySelector(':scope > caption')?.remove();
@@ -189,8 +212,8 @@ class SizedTableView implements NodeView {
 		this.#caption.textContent = caption;
 		if (caption) this.dom.prepend(this.#caption);
 		else this.#caption.remove();
-		const { class: columns, ...layout } = columnAttributes(this.#node);
-		this.dom.classList.toggle(COLUMNS, columns !== undefined);
+		const { class: kind, ...layout } = layoutAttributes(this.#node);
+		for (const name of [COLUMNS, PROPERTIES]) this.dom.classList.toggle(name, kind === name);
 		for (const name of ['data-layout', 'role'])
 			if (layout[name]) this.dom.setAttribute(name, layout[name]);
 			else this.dom.removeAttribute(name);

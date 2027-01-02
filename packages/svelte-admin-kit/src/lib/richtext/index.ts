@@ -42,6 +42,7 @@ export {
 	isColumnLayout,
 	type ColumnLayout
 } from './columns.js';
+export { isPropertiesTable, PROPERTIES_LAYOUT, PROPERTY_SHARES } from './properties.js';
 export { TABLE_CAPTION_MAX, tableCaptionOf } from './tables.js';
 export { REF_ID } from './refId.js';
 export type { CodeHighlighter, CodeLanguage, CodeToken } from './code.js';
